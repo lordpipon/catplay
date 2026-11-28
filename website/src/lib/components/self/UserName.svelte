@@ -8,6 +8,7 @@
 		name: string;
 		nameColor?: string | null;
 		username?: string | null;
+		founderBadge?: boolean;
 		class?: string;
 		truncate?: boolean;
 	}

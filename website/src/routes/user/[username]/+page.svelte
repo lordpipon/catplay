@@ -27,6 +27,7 @@
 		UserGroupIcon,
 		Globe02Icon,
 		Locker01Icon,
+		Message01Icon,
 		SentIcon,
 		UserAdd01Icon,
 		UserCheck01Icon,
@@ -73,29 +74,39 @@
 	let isBlocked = $state(false);
 	let blockLoading = $state(false);
 	let sendMoneyOpen = $state(false);
+	let linkCopied = $state(false);
+
+	async function loadRelationship() {
+		if (!$USER_DATA || isOwnProfile || !profileData?.profile) {
+			isBlocked = false;
+			return;
+		}
+		const target = username;
+		try {
+			const res = await fetch(`/api/user/${encodeURIComponent(target)}/relationship`);
+			if (!res.ok || target !== username) return;
+			const d = await res.json();
+			isBlocked = !!d.isBlocked;
+			const current = untrack(() => followData);
+			if (current) {
+				followData = {
+					...current,
+					isFollowing: !!d.isFollowing,
+					followersCount: Number(d.followers ?? current.followersCount ?? 0),
+					followingCount: Number(d.following ?? current.followingCount ?? 0)
+				};
+			}
+		} catch {
+			// Relationship is optional metadata; ignore transient failures.
+		}
+	}
 
 	$effect(() => {
 		if (!$USER_DATA || isOwnProfile || !profileData?.profile) {
 			isBlocked = false;
 			return;
 		}
-		const target = username;
-		fetch(`/api/user/${encodeURIComponent(target)}/relationship`)
-			.then(async (res) => {
-				if (!res.ok || target !== username) return;
-				const d = await res.json();
-				isBlocked = !!d.isBlocked;
-				const current = untrack(() => followData);
-				if (current) {
-					followData = {
-						...current,
-						isFollowing: !!d.isFollowing,
-						followersCount: Number(d.followers ?? current.followersCount ?? 0),
-						followingCount: Number(d.following ?? current.followingCount ?? 0)
-					};
-				}
-			})
-			.catch(() => {});
+		void loadRelationship();
 	});
 
 	async function openSendMoney() {

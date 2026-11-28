@@ -71,7 +71,6 @@
 	let watched = $state(false);
 	let watchBusy = $state(false);
 
-	let holdingController: AbortController | null = null;
 	let countdown = $state<number | null>(null);
 	let countdownInterval = $state<NodeJS.Timeout | null>(null);
 
@@ -114,7 +113,6 @@
 		userHolding = 0;
 		userCostBasis = 0;
 		void loadUserHolding();
-		return () => holdingController?.abort();
 	});
 
 	$effect(() => {
@@ -776,7 +774,7 @@
 					<HoverCard.Root>
 						<HoverCard.Trigger
 							role="link"
-							tabindex="0"
+							tabindex={0}
 							class="flex max-w-[200px] min-w-0 cursor-pointer items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-8 sm:max-w-[250px]"
 							onclick={() => goto(`/user/${coin.creatorUsername}`)}
 							onkeydown={(event) => {
