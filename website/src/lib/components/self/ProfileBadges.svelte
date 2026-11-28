@@ -15,7 +15,6 @@
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { getPrestigeName, getPrestigeColor } from '$lib/utils';
 	import { hasFlag } from '$lib/data/flags';
-	import type { SeasonTrophyTier } from '$lib/data/seasons';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 
 	let {
@@ -36,20 +35,9 @@
 
 	let best = $derived(user.bestTrophy ?? null);
 	let seasonTrophies = $derived(
-		(user.seasonTrophies ?? []) as Array<{ seasonName: string; rank: number }>
-	);
-
-	let trophyColor = $derived(
-		best
-			? {
-					CHAMPION: 'text-yellow-500',
-					RUNNER_UP: 'text-slate-400',
-					THIRD: 'text-amber-700',
-					TOP_10: 'text-purple-500',
-					TOP_100: 'text-blue-500',
-					PARTICIPANT: 'text-muted-foreground'
-				}[best.tier as SeasonTrophyTier]
-			: 'text-muted-foreground'
+		[...(user.seasonTrophies ?? [])]
+			.map((trophy) => ({ seasonNumber: trophy.seasonNumber, rank: trophy.rank }))
+			.sort((a, b) => b.seasonNumber - a.seasonNumber)
 	);
 </script>
 
@@ -83,8 +71,9 @@
 	{#if best}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
-				<div class="cursor-pointer rounded-full p-1 opacity-80 hover:opacity-100 {trophyColor} {badgeClass}">
-					<HugeiconsIcon icon={ChampionIcon} class="h-4 w-4" />
+				<div class="flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-1 opacity-80 hover:opacity-100 {badgeClass}">
+					<HugeiconsIcon icon={ChampionIcon} class="h-4 w-4 text-white" />
+					<span>Seasons</span>
 				</div>
 			</Tooltip.Trigger>
 			<Tooltip.Content
@@ -92,9 +81,14 @@
 				arrowClasses="bg-secondary"
 			>
 				<div class="space-y-1">
-					{#each seasonTrophies as trophy (trophy.seasonName)}
-						<p>{trophy.seasonName}: #{trophy.rank}</p>
-					{/each}
+					<p class="font-medium">Seasons</p>
+					{#if seasonTrophies.length}
+						{#each seasonTrophies as trophy (trophy.seasonNumber)}
+							<p>{trophy.seasonNumber} #{trophy.rank}</p>
+						{/each}
+					{:else}
+						<p>{best.seasonNumber} #{best.rank}</p>
+					{/if}
 				</div>
 			</Tooltip.Content>
 		</Tooltip.Root>
