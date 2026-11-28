@@ -170,7 +170,8 @@
 					image: rendered.image,
 					name: rendered.name,
 					username: rendered.username,
-					nameColor: rendered.nameColor
+					nameColor: rendered.nameColor,
+					founderBadge: rendered.founderBadge
 				};
 			}
 			if (typeof rendered === 'string') {
