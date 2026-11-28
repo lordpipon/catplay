@@ -9,7 +9,7 @@
 		Rocket01Icon,
 		ChampionIcon,
 		BinaryCodeIcon,
-		Award01Icon,
+		Key01Icon,
 		UserGroupIcon
 	} from '@hugeicons/core-free-icons';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
@@ -108,6 +108,6 @@
 		<SilentBadge icon={BinaryCodeIcon} text="Developer" class="text-violet-400 {badgeClass}" />
 	{/if}
 	{#if hasFlag(user.flags, 'OWNER_BADGE')}
-		<SilentBadge icon={Award01Icon} text="Owner" class="text-amber-400 {badgeClass}" />
+		<SilentBadge icon={Key01Icon} text="Owner" class="text-amber-400 {badgeClass}" />
 	{/if}
 </div>
