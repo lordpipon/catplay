@@ -79,15 +79,17 @@
 				class="bg-secondary text-secondary-foreground ring-border ring-1"
 				arrowClasses="bg-secondary"
 			>
-				<div class="space-y-1">
+				<div>
 					<p class="font-medium">Seasons</p>
-					{#if seasonTrophies.length}
-						{#each seasonTrophies as trophy (trophy.seasonNumber)}
-							<p>{trophy.seasonNumber} #{trophy.rank}</p>
-						{/each}
-					{:else}
-						<p>{best.seasonNumber} #{best.rank}</p>
-					{/if}
+					<div class="mt-2 space-y-1">
+						{#if seasonTrophies.length}
+							{#each seasonTrophies as trophy (trophy.seasonNumber)}
+								<p>Season {trophy.seasonNumber} #{trophy.rank}</p>
+							{/each}
+						{:else}
+							<p>Season {best.seasonNumber} #{best.rank}</p>
+						{/if}
+					</div>
 				</div>
 			</Tooltip.Content>
 		</Tooltip.Root>
