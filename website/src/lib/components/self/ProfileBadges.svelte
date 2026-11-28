@@ -71,9 +71,8 @@
 	{#if best}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
-				<div class="flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-1 opacity-80 hover:opacity-100 {badgeClass}">
+				<div class="cursor-pointer rounded-full p-1 opacity-80 hover:opacity-100 {badgeClass}">
 					<HugeiconsIcon icon={ChampionIcon} class="h-4 w-4 text-white" />
-					<span>Seasons</span>
 				</div>
 			</Tooltip.Trigger>
 			<Tooltip.Content

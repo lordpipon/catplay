@@ -30,7 +30,15 @@
 		Sun01Icon,
 		MessageQuestionIcon,
 		StarIcon,
-		Clock01Icon
+		Clock01Icon,
+		Money01Icon,
+		UserGroupIcon,
+		Message01Icon,
+		News01Icon,
+		LegalHammerIcon,
+		BookOpen01Icon,
+		Layout01Icon,
+		ShieldUserIcon
 	} from '@hugeicons/core-free-icons';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { mode, setMode } from 'mode-watcher';
@@ -60,21 +68,34 @@
 		{ title: 'Arcade: Mines', url: '/arcade?game=mines', icon: Joystick04Icon, keywords: 'game' },
 		{ title: 'Arcade: Dice', url: '/arcade?game=dice', icon: Joystick04Icon, keywords: 'game' },
 		{ title: 'Arcade: Tower', url: '/arcade?game=tower', icon: Joystick04Icon, keywords: 'game' },
+		{ title: 'Lottery', url: '/lottery', icon: Money01Icon, keywords: 'tickets draw' },
 		{ title: 'Leaderboard', url: '/leaderboard', icon: ChampionIcon, keywords: 'top rich' },
 		{ title: 'Season', url: '/season', icon: ChampionIcon, keywords: 'ranked' },
 		{ title: 'Live Trades', url: '/live', icon: Activity01Icon, keywords: 'stream feed' },
 		{ title: 'Treemap', url: '/treemap', icon: Analytics01Icon },
 		{ title: 'Shop', url: '/shop', icon: ShoppingBasket01Icon, keywords: 'gems crates cosmetics' },
 		{ title: 'Achievements', url: '/achievements', icon: Award05Icon },
+		{ title: 'Groups', url: '/groups', icon: UserGroupIcon, keywords: 'clans teams community' },
 		{ title: 'Create coin', url: '/coin/create', icon: Coins02Icon, keywords: 'new launch' },
 		{ title: 'Notifications', url: '/notifications', icon: Notification01Icon, auth: true },
+		{ title: 'Messages', url: '/chat', icon: Message01Icon, auth: true, keywords: 'chat dm inbox' },
+		{ title: 'Friends', url: '/friends', icon: UserGroupIcon, auth: true, keywords: 'followers following' },
+		{ title: 'VIP', url: '/vip', icon: CrownIcon, keywords: 'membership crown' },
+		{ title: 'Battlepass', url: '/battlepass', icon: Award05Icon, keywords: 'battle pass rewards season pass' },
+		{ title: 'Updates', url: '/updates', icon: News01Icon, keywords: 'news changelog announcements' },
 		{ title: 'Prestige', url: '/prestige', icon: CrownIcon, auth: true },
 		{ title: 'Settings', url: '/settings', icon: Settings01Icon, auth: true, keywords: 'account profile' },
 		{ title: 'API', url: '/api', icon: Key01Icon, auth: true, keywords: 'keys developer' },
+		{ title: 'Terms of Service', url: '/legal/terms', icon: LegalHammerIcon, keywords: 'legal tos' },
+		{ title: 'Privacy Policy', url: '/legal/privacy', icon: BookOpen01Icon, keywords: 'legal privacy' },
 		{ title: 'About', url: '/about', icon: InformationCircleIcon },
+		{ title: 'Admin: Dashboard', url: '/admin', icon: Layout01Icon, admin: true },
+		{ title: 'Admin: Head', url: '/admin/head', icon: ShieldUserIcon, admin: true },
 		{ title: 'Admin: Users', url: '/admin/users', icon: Shield01Icon, admin: true },
 		{ title: 'Admin: Promo codes', url: '/admin/promo', icon: Shield01Icon, admin: true },
-		{ title: 'Admin: Seasons', url: '/admin/seasons', icon: Shield01Icon, admin: true }
+		{ title: 'Admin: Seasons', url: '/admin/seasons', icon: Shield01Icon, admin: true },
+		{ title: 'Admin: Transactions', url: '/admin/transactions', icon: ReceiptDollarIcon, admin: true },
+		{ title: 'Admin: Logs', url: '/admin/logs', icon: Shield01Icon, admin: true }
 	];
 
 	const FILTERS = [
