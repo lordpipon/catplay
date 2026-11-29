@@ -25,6 +25,7 @@ import {
 	sendVerificationCodeEmail
 } from './server/email';
 import { clearExpiredBan, isBanActive } from './server/ban';
+import { sendSignInAlertOnce } from './server/sign-in-alert';
 import { CONTACT_EMAIL, SITE_NAME, SITE_ORIGIN } from './site';
 
 if (!privateEnv.GOOGLE_CLIENT_ID) throw new Error('GOOGLE_CLIENT_ID is not set');
@@ -278,6 +279,15 @@ function isDisposableEmail(email: string): boolean {
 	return DISPOSABLE_DOMAINS.has(domain);
 }
 
+function authSessionToken(context: any): string | undefined {
+	return (
+		context?.session?.session?.token ??
+		context?.session?.token ??
+		context?.newSession?.token ??
+		context?.returned?.token
+	);
+}
+
 export const auth = betterAuth({
 	//    baseURL: publicEnv.PUBLIC_BETTER_AUTH_URL,
 	secret: privateEnv.PRIVATE_BETTER_AUTH_SECRET,
@@ -298,10 +308,10 @@ export const auth = betterAuth({
 	plugins: [
 		apiKey({
 			defaultPrefix: 'ctpl_',
+			// Enforced in $lib/server/api-auth.ts so @lordpipon can be exempt and
+			// usage resets on a UTC day even for keys created before this config.
 			rateLimit: {
-				enabled: true,
-				timeWindow: 1000 * 60 * 60 * 24, // 1 day
-				maxRequests: 2000 // 2000 requests per day
+				enabled: false
 			},
 			permissions: {
 				defaultPermissions: {
@@ -371,7 +381,15 @@ export const auth = betterAuth({
 				);
 			};
 
-			if (path === '/change-email' || path === '/email-otp/change-email') {
+			if (
+				path === '/two-factor/verify-totp' ||
+				path === '/two-factor/verify-otp' ||
+				path === '/two-factor/verify-backup-code' ||
+				path === '/sign-in/email-otp' ||
+				path === '/email-otp/sign-in'
+			) {
+				void sendSignInAlertOnce(authSessionToken(ctx.context), sessionEmail);
+			} else if (path === '/change-email' || path === '/email-otp/change-email') {
 				notify(sessionEmail, 'EMAIL_CHANGED', [
 					{ label: 'Requested email', value: String(body.newEmail ?? '') }
 				]);
@@ -499,11 +517,19 @@ export const auth = betterAuth({
 					if (!Number.isFinite(userId)) return;
 
 					const [record] = await db
-						.select({ email: schema.user.email })
+						.select({
+							email: schema.user.email,
+							twoFactorEnabled: schema.user.twoFactorEnabled,
+							emailCodeRequired: schema.user.emailCodeRequired
+						})
 						.from(schema.user)
 						.where(eq(schema.user.id, userId))
 						.limit(1);
 					if (!record?.email) return;
+
+					// A second factor is still pending here. Send the notice only after
+					// the authenticator/email code is verified, not when the session starts.
+					if (record.twoFactorEnabled || record.emailCodeRequired) return;
 
 					const details: { label: string; value: string }[] = [];
 					const ip = String((session as any)?.ipAddress ?? '').trim();
@@ -511,8 +537,10 @@ export const auth = betterAuth({
 					if (ip) details.push({ label: 'IP address', value: ip });
 					if (userAgent) details.push({ label: 'Device', value: userAgent.slice(0, 160) });
 
-					void sendSecurityAlertEmail(record.email, 'SIGNED_IN', details).catch((error) =>
-						console.error('[security-email] Failed to send sign-in alert:', error)
+					void sendSignInAlertOnce(
+						authSessionToken({ session }),
+						record.email,
+						details
 					);
 				}
 			}

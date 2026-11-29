@@ -8,6 +8,7 @@
 	} from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import VerificationCodeInput from '$lib/components/self/VerificationCodeInput.svelte';
 	import { client, signIn, signUp } from '$lib/auth-client';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -67,6 +68,7 @@
 	let loginCode = $state('');
 	let showPassword = $state(false);
 	let loading = $state(false);
+	let codeError = $state(false);
 	let loginGateChecked = false;
 
 	const callbackURL = `${page.url.pathname}?signIn=1`;
@@ -77,6 +79,7 @@
 			stage = 'twoFactor';
 			twoFactorCode = '';
 			twoFactorEmailRequested = false;
+			codeError = false;
 			toast.info('Enter your two-factor code to finish signing in.');
 		};
 		window.addEventListener('catplay:two-factor-required', handler);
@@ -95,7 +98,9 @@
 		stage = 'credentials';
 		otp = '';
 		twoFactorCode = '';
+		loginCode = '';
 		twoFactorEmailRequested = false;
+		codeError = false;
 		loading = false;
 	}
 
@@ -129,6 +134,7 @@
 		verifyPurpose = purpose;
 		stage = 'verify';
 		otp = '';
+		codeError = false;
 		loading = true;
 		try {
 			const res = await client.emailOtp.sendVerificationOtp({ email: target, type: purpose });
@@ -224,6 +230,7 @@
 	async function verifyCode() {
 		if (!otp.trim() || loading) return;
 		loading = true;
+		codeError = false;
 		try {
 			if (verifyPurpose === 'sign-in') {
 				const res = await client.signIn.emailOtp({ email: email.trim(), otp: otp.trim() });
@@ -234,6 +241,7 @@
 			}
 			finish();
 		} catch (err) {
+			codeError = true;
 			toast.error(err instanceof Error ? err.message : 'Invalid code');
 		} finally {
 			loading = false;
@@ -246,6 +254,7 @@
 			return;
 		}
 		loading = true;
+		codeError = false;
 		try {
 			const res = await client.emailOtp.requestPasswordReset({ email: email.trim() });
 			if (res.error) throw new Error(res.error.message || 'Could not send reset code');
@@ -266,6 +275,7 @@
 			return;
 		}
 		loading = true;
+		codeError = false;
 		try {
 			const res = await client.emailOtp.resetPassword({
 				email: email.trim(),
@@ -282,6 +292,7 @@
 			}
 			finish();
 		} catch (err) {
+			codeError = true;
 			toast.error(err instanceof Error ? err.message : 'Could not reset password');
 		} finally {
 			loading = false;
@@ -290,6 +301,7 @@
 
 	async function requestLoginCode(openOnRequired = false) {
 		loading = true;
+		codeError = false;
 		try {
 			const res = await fetch('/api/user/send-login-code', {
 				method: 'POST',
@@ -318,6 +330,7 @@
 		const code = loginCode.trim();
 		if (code.length < 6 || loading) return;
 		loading = true;
+		codeError = false;
 		try {
 			const res = await fetch('/api/user/check-email-code', {
 				method: 'POST',
@@ -329,6 +342,7 @@
 			toast.success('Login confirmed.');
 			finish();
 		} catch (err) {
+			codeError = true;
 			toast.error(err instanceof Error ? err.message : 'Invalid code');
 		} finally {
 			loading = false;
@@ -339,6 +353,7 @@
 		const code = twoFactorCode.trim();
 		if (code.length < 6 || loading) return;
 		loading = true;
+		codeError = false;
 		try {
 			const authenticator = await client.twoFactor.verifyTotp({ code });
 			if (!authenticator.error) {
@@ -355,6 +370,7 @@
 			}
 			throw new Error(authenticator.error.message || 'Invalid code');
 		} catch (err) {
+			codeError = true;
 			toast.error(err instanceof Error ? err.message : 'Invalid code');
 		} finally {
 			loading = false;
@@ -363,6 +379,7 @@
 
 	async function emailTwoFactorCode() {
 		loading = true;
+		codeError = false;
 		try {
 			const res = await client.twoFactor.sendOtp();
 			if (res.error) throw new Error(res.error.message || 'Could not send code');
@@ -583,13 +600,7 @@
 			</div>
 		{:else if stage === 'verify'}
 			<div class="flex flex-col gap-3 py-2">
-				<Input
-					placeholder="6-digit code"
-					inputmode="numeric"
-					maxlength={6}
-					bind:value={otp}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && verifyCode()}
-				/>
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit code" />
 				<Button onclick={verifyCode} disabled={loading || otp.trim().length < 6}>Verify Code</Button>
 				<div class="flex justify-between text-xs">
 					<button
@@ -606,12 +617,7 @@
 			</div>
 		{:else if stage === 'reset'}
 			<div class="flex flex-col gap-3 py-2">
-				<Input
-					placeholder="6-digit reset code"
-					inputmode="numeric"
-					maxlength={6}
-					bind:value={otp}
-				/>
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit reset code" />
 				<div class="relative">
 					<Input
 						type={showPassword ? 'text' : 'password'}
@@ -663,19 +669,12 @@
 			</div>
 		{:else if stage === 'loginCode'}
 			<div class="flex flex-col gap-3 py-2">
-				<Input
-					placeholder="6-digit login code"
-					inputmode="numeric"
-					autocomplete="one-time-code"
-					maxlength={6}
-					bind:value={loginCode}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && verifyLoginCode()}
-				/>
+				<VerificationCodeInput bind:value={loginCode} error={codeError} ariaLabel="6-digit login code" />
 				<Button onclick={verifyLoginCode} disabled={loading || loginCode.trim().length < 6}>
 					Verify
 				</Button>
 				<div class="flex justify-between text-xs">
-					<button type="button" class="text-primary cursor-pointer" onclick={requestLoginCode}>
+					<button type="button" class="text-primary cursor-pointer" onclick={() => requestLoginCode()}>
 						Resend code
 					</button>
 					<button
@@ -691,13 +690,10 @@
 			</div>
 		{:else}
 			<div class="flex flex-col gap-3 py-2">
-				<Input
-					placeholder="Authenticator or emailed code"
-					inputmode="numeric"
-					autocomplete="one-time-code"
-					maxlength={6}
+				<VerificationCodeInput
 					bind:value={twoFactorCode}
-					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && verifyTwoFactor()}
+					error={codeError}
+					ariaLabel="Authenticator or emailed code"
 				/>
 				<div class="flex gap-2">
 					<Button

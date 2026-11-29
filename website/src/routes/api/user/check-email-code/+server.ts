@@ -1,6 +1,7 @@
 import { auth } from '$lib/auth';
 import { json } from '@sveltejs/kit';
 import { authSessionToken, markLoginVerified } from '$lib/server/login-verification';
+import { sendSignInAlertOnce } from '$lib/server/sign-in-alert';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
@@ -24,7 +25,9 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 		});
 
 		if (purpose === 'login') {
-			markLoginVerified(cookies, authSessionToken(session));
+			const token = authSessionToken(session);
+			markLoginVerified(cookies, token);
+			void sendSignInAlertOnce(token, session.user.email);
 		}
 		return json({ ok: true });
 	} catch (error) {

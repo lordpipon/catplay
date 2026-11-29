@@ -24,9 +24,12 @@
 	let credits = $state(data.apiKey?.remaining || 0);
 	let todayUsage = $state(data.todayUsage || 0);
 	let shouldSignIn = $state(false);
+	let unlimited = $state(data.unlimited ?? false);
 
-	const maxDailyRequests = 2000;
-	const usagePercentage = $derived((todayUsage / maxDailyRequests) * 100);
+	const maxDailyRequests = data.maxDailyRequests ?? 2000;
+	const usagePercentage = $derived(
+		unlimited ? 100 : Math.min(100, (todayUsage / maxDailyRequests) * 100)
+	);
 
 	let loading = $state(false);
 
@@ -112,14 +115,25 @@
 			</CardHeader>
 			<CardContent>
 				<div class="space-y-2">
-					<div class="flex justify-between text-sm">
-						<span>{todayUsage.toLocaleString()} requests</span>
-						<span>{maxDailyRequests.toLocaleString()} max</span>
-					</div>
-					<Progress value={usagePercentage} class="h-2" />
-					<p class="text-muted-foreground text-xs">
-						{Math.max(0, maxDailyRequests - todayUsage).toLocaleString()} requests remaining today
-					</p>
+					{#if unlimited}
+						<div class="flex justify-between text-sm">
+							<span>{todayUsage.toLocaleString()} requests today</span>
+							<span>Unlimited</span>
+						</div>
+						<Progress value={usagePercentage} class="h-2" />
+						<p class="text-muted-foreground text-xs">
+							@lordpipon has unlimited API access.
+						</p>
+					{:else}
+						<div class="flex justify-between text-sm">
+							<span>{todayUsage.toLocaleString()} requests</span>
+							<span>{maxDailyRequests.toLocaleString()} max</span>
+						</div>
+						<Progress value={usagePercentage} class="h-2" />
+						<p class="text-muted-foreground text-xs">
+							{Math.max(0, maxDailyRequests - todayUsage).toLocaleString()} requests remaining today
+						</p>
+					{/if}
 				</div>
 			</CardContent>
 		</Card>

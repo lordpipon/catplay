@@ -1,5 +1,6 @@
 import { auth } from '$lib/auth';
 import { error } from '@sveltejs/kit';
+import { apiKeyOwnerId, consumeApiRequest } from '$lib/server/api-usage';
 
 export async function verifyApiKeyAndGetUser(request: Request) {
 	const authHeader = request.headers.get('Authorization');
@@ -20,5 +21,11 @@ export async function verifyApiKeyAndGetUser(request: Request) {
 		throw error(401, 'Invalid API key');
 	}
 
-	return key.userId;
+	const ownerId = apiKeyOwnerId(key);
+	const usage = await consumeApiRequest(key.id, ownerId);
+	if (!usage.allowed) {
+		throw error(429, 'Daily API limit of 2,000 requests reached. Try again tomorrow.');
+	}
+
+	return ownerId;
 }

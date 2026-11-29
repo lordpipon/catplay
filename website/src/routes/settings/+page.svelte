@@ -6,6 +6,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import VerificationCodeInput from '$lib/components/self/VerificationCodeInput.svelte';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as Card from '$lib/components/ui/card';
 	import { Slider } from '$lib/components/ui/slider';
@@ -1434,14 +1435,10 @@
 								<p class="text-muted-foreground text-xs">
 									For your security, enter the 6-digit code sent to your email.
 								</p>
-								<div class="flex gap-2">
-									<Input
-										placeholder="6-digit email code"
-										inputmode="numeric"
-										autocomplete="one-time-code"
-										maxlength="6"
+								<div class="space-y-2">
+									<VerificationCodeInput
 										bind:value={dangerCodes.password}
-										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && changePassword()}
+										ariaLabel="6-digit email code"
 									/>
 									<Button
 										variant="outline"
@@ -1494,14 +1491,10 @@
 							<p class="text-muted-foreground text-xs">
 								For your security, enter the 6-digit code sent to your current email address.
 							</p>
-							<div class="flex gap-2">
-								<Input
-									placeholder="6-digit email code"
-									inputmode="numeric"
-									autocomplete="one-time-code"
-									maxlength="6"
+							<div class="space-y-2">
+								<VerificationCodeInput
 									bind:value={dangerCodes.email}
-									onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && changeEmail()}
+									ariaLabel="6-digit email code"
 								/>
 								<Button
 									variant="outline"
@@ -1585,12 +1578,9 @@
 									placeholder="Current password"
 									bind:value={twoFactorDisablePassword}
 								/>
-								<Input
-									inputmode="numeric"
-									autocomplete="one-time-code"
-									maxlength="6"
-									placeholder="6-digit code from authenticator"
+								<VerificationCodeInput
 									bind:value={twoFactorDisableCode}
+									ariaLabel="6-digit code from authenticator"
 								/>
 								<Button
 									variant="outline"
@@ -1658,10 +1648,9 @@
 											Works with Google Authenticator, Authy, and other TOTP apps.
 										</p>
 									</div>
-									<Input
-										placeholder="6-digit code from authenticator"
+									<VerificationCodeInput
 										bind:value={twoFactorCode}
-										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && confirmTwoFactor()}
+										ariaLabel="6-digit code from authenticator"
 									/>
 									<div class="flex gap-2">
 										<Button
@@ -1781,16 +1770,12 @@
 				/>
 			</div>
 			<div class="space-y-2">
-				<Label for="delete-email-code">6-digit email code:</Label>
+				<Label>6-digit email code:</Label>
+				<VerificationCodeInput
+					bind:value={dangerCodes.delete}
+					ariaLabel="6-digit email code"
+				/>
 				<div class="flex gap-2">
-					<Input
-						id="delete-email-code"
-						placeholder="Email code"
-						inputmode="numeric"
-						autocomplete="one-time-code"
-						maxlength="6"
-						bind:value={dangerCodes.delete}
-					/>
 					<Button
 						variant="outline"
 						size="sm"

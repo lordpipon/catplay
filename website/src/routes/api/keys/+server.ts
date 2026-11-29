@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { auth } from '$lib/auth';
+import { normalizeApiKeys } from '$lib/server/api-usage';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async (event) => {
@@ -11,9 +12,11 @@ export const GET: RequestHandler = async (event) => {
 		throw error(401, 'Not authenticated');
 	}
 
-	const keys = await auth.api.listApiKeys({
-		headers: event.request.headers
-	});
+	const keys = normalizeApiKeys(
+		await auth.api.listApiKeys({
+			headers: event.request.headers
+		})
+	);
 
 	return json(keys);
 };
@@ -27,9 +30,11 @@ export const POST: RequestHandler = async (event) => {
 		throw error(401, 'Not authenticated');
 	}
 
-	const existingKeys = await auth.api.listApiKeys({
-		headers: event.request.headers
-	});
+	const existingKeys = normalizeApiKeys(
+		await auth.api.listApiKeys({
+			headers: event.request.headers
+		})
+	);
 
 	if (existingKeys.length > 0) {
 		throw error(400, 'You can only have one API key at a time');
