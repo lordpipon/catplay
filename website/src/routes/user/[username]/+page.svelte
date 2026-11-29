@@ -46,6 +46,9 @@
 	import { haptic } from '$lib/stores/haptics';
 	import { formatTimezone, getTimezoneDate } from '$lib/utils/timezones.js';
 
+	const cardMotion =
+		'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 transition-all duration-200 hover:shadow-sm';
+
 	let { data } = $props();
 	let username = $derived(data.username);
 
@@ -747,7 +750,7 @@
 			</div>
 		</div>
 	{:else}
-		<Card.Root class="mb-6 py-0">
+		<Card.Root class="mb-6 py-0 {cardMotion}">
 			<Card.Content class="p-4 sm:p-6">
 				<div class="flex flex-col gap-4 sm:flex-row sm:items-start">
 					<div class="flex-shrink-0">
@@ -940,7 +943,7 @@
 		</Card.Root>
 
 		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Total Portfolio</div>
@@ -950,7 +953,7 @@
 					<p class="text-muted-foreground text-xs">{profileData.stats.holdingsCount} holdings</p>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Liquid Value</div>
@@ -961,7 +964,7 @@
 					<p class="text-muted-foreground text-xs">Available cash</p>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Illiquid Value</div>
@@ -972,7 +975,7 @@
 					<p class="text-muted-foreground text-xs">Coin holdings</p>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Buy/Sell Ratio</div>
@@ -992,7 +995,7 @@
 		</div>
 
 		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-foreground text-sm font-medium">Buy Activity</div>
@@ -1008,7 +1011,7 @@
 					</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-foreground text-sm font-medium">Sell Activity</div>
@@ -1024,7 +1027,7 @@
 					</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Total Trading Volume</div>
@@ -1036,7 +1039,7 @@
 					</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">24h Trading Volume</div>
@@ -1051,7 +1054,7 @@
 		</div>
 
 		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-foreground text-sm font-medium">Total Wins</div>
@@ -1061,7 +1064,7 @@
 					<div class="text-muted-foreground text-xs">Total arcade winnings</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-foreground text-sm font-medium">Total Losses</div>
@@ -1071,7 +1074,7 @@
 					<div class="text-muted-foreground text-xs">Total arcade losses</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Win Rate</div>
@@ -1081,7 +1084,7 @@
 					<div class="text-muted-foreground text-xs">Percentage of wins</div>
 				</Card.Content>
 			</Card.Root>
-			<Card.Root class="py-0">
+			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
 				<Card.Content class="p-3 sm:p-4">
 					<div class="flex items-start justify-between gap-2">
 						<div class="text-muted-foreground text-sm font-medium">Net Profit</div>
@@ -1101,7 +1104,7 @@
 		</div>
 
 		{#if userAchievements.length > 0}
-			<Card.Root class="mb-6">
+			<Card.Root class="mb-6 {cardMotion}">
 				<Card.Header class="pb-3">
 					<div class="flex items-center justify-between">
 						<Card.Title class="flex items-center gap-2">
@@ -1143,7 +1146,7 @@
 		{/if}
 
 		{#if groupsLoading || userGroups.length > 0}
-			<Card.Root class="mb-6">
+			<Card.Root class="mb-6 {cardMotion}">
 				<Card.Header class="pb-3">
 					<div class="flex items-center justify-between">
 						<Card.Title class="flex items-center gap-2">
@@ -1197,10 +1200,13 @@
 		{/if}
 
 		{#if holdings.length > 0}
-			<Card.Root class="mb-6">
+			<Card.Root class="group mb-6 overflow-hidden {cardMotion}">
 				<Card.Header class="pb-3">
 					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={Briefcase01Icon} class="h-5 w-5" />
+						<HugeiconsIcon
+							icon={Briefcase01Icon}
+							class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
+						/>
 						Holdings ({profileData.stats.holdingsCount})
 					</Card.Title>
 					<Card.Description>
@@ -1209,7 +1215,7 @@
 							: `Coins held by ${profileData.profile.name}`}
 					</Card.Description>
 				</Card.Header>
-				<Card.Content class="p-0">
+				<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
 					<DataTable
 						columns={holdingsColumns}
 						mobileColumnOrder={['coin', 'value', 'change24h']}
@@ -1221,15 +1227,18 @@
 		{/if}
 
 		{#if hasCreatedCoins}
-			<Card.Root class="mb-6">
+			<Card.Root class="group mb-6 overflow-hidden {cardMotion}">
 				<Card.Header class="pb-3">
 					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={Coins01Icon} class="h-5 w-5" />
+						<HugeiconsIcon
+							icon={Coins01Icon}
+							class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
+						/>
 						Created Coins ({profileData.createdCoins.length})
 					</Card.Title>
 					<Card.Description>Coins launched by {profileData.profile.name}</Card.Description>
 				</Card.Header>
-				<Card.Content class="p-0">
+				<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
 					<DataTable
 						columns={createdCoinsColumns}
 						mobileColumnOrder={['coin', 'currentPrice', 'change24h']}
@@ -1240,15 +1249,18 @@
 			</Card.Root>
 		{/if}
 
-		<Card.Root>
+		<Card.Root class="group overflow-hidden {cardMotion}">
 			<Card.Header class="pb-3">
 				<Card.Title class="flex items-center gap-2">
-					<HugeiconsIcon icon={Activity01Icon} class="h-5 w-5" />
+					<HugeiconsIcon
+						icon={Activity01Icon}
+						class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
+					/>
 					Recent Trading Activity
 				</Card.Title>
 				<Card.Description>Latest transactions by {profileData.profile.name}</Card.Description>
 			</Card.Header>
-			<Card.Content class="p-0">
+			<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
 				<DataTable
 					columns={transactionsColumns}
 					mobileColumnOrder={['type', 'coin', 'totalBaseCurrencyAmount']}
