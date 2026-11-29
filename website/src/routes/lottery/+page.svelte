@@ -321,9 +321,6 @@
 	let pickedTotalCost = $derived(pickedCombinations * weeklyTicketPrice);
 	let userWeeklyTickets = $derived(weekly?.userTickets ?? []);
 	let ticketsExpanded = $state(false);
-	let weeklyTicketWinnings = $derived(
-		userWeeklyTickets.reduce((sum, t) => sum + Number(t.winnings ?? 0), 0)
-	);
 </script>
 
 <SEO title="{$_('page_names.lottery')} - Catplay" description={$_('lottery.seo_description')} />
@@ -708,9 +705,6 @@
 											{userWeeklyTickets.length.toLocaleString()}
 										</span>
 										<span class="truncate">{$_('lottery.weekly.ticket_count').replace('{{n}}', userWeeklyTickets.length.toLocaleString())}</span>
-										{#if weeklyTicketWinnings > 0}
-											<Badge variant="success">{formatValue(weeklyTicketWinnings)}</Badge>
-										{/if}
 									</span>
 									<span class="text-muted-foreground shrink-0 text-xs">
 										{ticketsExpanded ? $_('lottery.weekly.hide_tickets') : $_('lottery.weekly.view_tickets')}
