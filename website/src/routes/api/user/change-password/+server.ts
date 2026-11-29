@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	try {
-		await verifyDangerCode(session.user.email, body?.code, request.headers);
+		await verifyDangerCode(session.user.email, body?.code, request.headers, session.user.id);
 		await auth.api.changePassword({
 			body: { currentPassword, newPassword, revokeOtherSessions: true },
 			headers: request.headers

@@ -6,7 +6,6 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import VerificationCodeInput from '$lib/components/self/VerificationCodeInput.svelte';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as Card from '$lib/components/ui/card';
 	import { Slider } from '$lib/components/ui/slider';
@@ -401,10 +400,8 @@
 	let totpUri = $state('');
 	let totpQrDataUrl = $state('');
 	let backupCodes = $state<string[]>([]);
-	let twoFactorCode = $state('');
 	let twoFactorPassword = $state('');
 	let twoFactorDisablePassword = $state('');
-	let twoFactorDisableCode = $state('');
 	let twoFactorBusy = $state(false);
 
 	type SecurityToggle =
@@ -420,6 +417,48 @@
 		delete: ''
 	});
 	let sendingDangerCode = $state<DangerPurpose | null>(null);
+
+	type CodePromptPurpose = 'password' | 'email' | 'disable2fa' | 'enable2fa';
+	let codePromptOpen = $state(false);
+	let codePromptPurpose = $state<CodePromptPurpose>('password');
+	let codePromptValue = $state('');
+	let codePromptError = $state(false);
+	let codePromptBusy = $state(false);
+	let twoFactorEmailRequested = $state(false);
+
+	const codePromptTitle = $derived(
+		codePromptPurpose === 'password'
+			? 'Confirm password change'
+			: codePromptPurpose === 'email'
+				? 'Confirm email change'
+				: codePromptPurpose === 'disable2fa'
+					? 'Disable two-factor authentication'
+					: 'Confirm authenticator code'
+	);
+	const codePromptDescription = $derived(
+		codePromptPurpose === 'enable2fa'
+			? 'Enter the 6-digit code from your authenticator app to finish setup.'
+			: codePromptPurpose === 'disable2fa' || secStatus?.twoFactorEnabled
+				? 'Enter a code from your authenticator app, or request an emailed code.'
+				: 'Enter the 6-digit code sent to your email address.'
+	);
+	const codePromptConfirmLabel = $derived(
+		codePromptPurpose === 'password'
+			? 'Update Password'
+			: codePromptPurpose === 'email'
+				? 'Update Email'
+				: codePromptPurpose === 'disable2fa'
+					? 'Disable 2FA'
+					: 'Confirm & Enable'
+	);
+	const codePromptAllowsEmail = $derived(codePromptPurpose !== 'enable2fa');
+	const codePromptHint = $derived(
+		codePromptPurpose === 'enable2fa'
+			? 'Codes come from Google Authenticator, Authy, or another TOTP app.'
+			: codePromptPurpose === 'disable2fa' || secStatus?.twoFactorEnabled
+				? "Use your authenticator app, or request an email code if you can't access it."
+				: `A code is sent to ${$USER_DATA?.email ?? 'your email address'}.`
+	);
 
 	async function loadSecurity() {
 		try {
@@ -458,11 +497,11 @@
 		}
 	}
 
-	async function sendDangerCode(purpose: DangerPurpose) {
+	async function sendDangerCode(purpose: DangerPurpose): Promise<boolean> {
 		const target = secStatus?.email || $USER_DATA?.email;
 		if (!target) {
 			toast.error('No email address on this account');
-			return;
+			return false;
 		}
 		sendingDangerCode = purpose;
 		try {
@@ -472,10 +511,79 @@
 			});
 			if (res.error) throw new Error(res.error.message || 'Could not send code');
 			toast.success(`Code sent to ${target}`);
+			return true;
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			return false;
+		} finally {
+			sendingDangerCode = null;
+		}
+	}
+
+	function openCodePrompt(purpose: CodePromptPurpose) {
+		codePromptPurpose = purpose;
+		codePromptValue = '';
+		codePromptError = false;
+		codePromptBusy = false;
+		twoFactorEmailRequested = false;
+		codePromptOpen = true;
+	}
+
+	function closeCodePrompt() {
+		codePromptOpen = false;
+		codePromptValue = '';
+		codePromptError = false;
+		codePromptBusy = false;
+		twoFactorEmailRequested = false;
+	}
+
+	async function sendPromptCode() {
+		if (codePromptBusy) return;
+		codePromptBusy = true;
+		codePromptError = false;
+		try {
+			if (codePromptPurpose === 'disable2fa') {
+				const res = await client.twoFactor.sendOtp();
+				if (res.error) throw new Error(res.error.message || 'Could not send code');
+				twoFactorEmailRequested = true;
+				toast.success('Two-factor code sent to your email.');
+				return;
+			}
+
+			const purpose: DangerPurpose = codePromptPurpose === 'password' ? 'password' : 'email';
+			await sendDangerCode(purpose);
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : 'Could not send code');
 		} finally {
-			sendingDangerCode = null;
+			codePromptBusy = false;
+		}
+	}
+
+	async function confirmPromptCode() {
+		if (codePromptBusy) return;
+		const code = codePromptValue.trim();
+		if (!/^\d{6}$/.test(code)) {
+			codePromptError = true;
+			toast.error('Enter the 6-digit code');
+			return;
+		}
+
+		codePromptBusy = true;
+		codePromptError = false;
+		try {
+			let ok = false;
+			if (codePromptPurpose === 'password') ok = await changePassword(code);
+			else if (codePromptPurpose === 'email') ok = await changeEmail(code);
+			else if (codePromptPurpose === 'disable2fa') ok = await disableTwoFactor(code);
+			else ok = await confirmTwoFactor(code);
+
+			if (ok) closeCodePrompt();
+			else codePromptError = true;
+		} catch (err) {
+			codePromptError = true;
+			toast.error(err instanceof Error ? err.message : 'Could not verify code');
+		} finally {
+			codePromptBusy = false;
 		}
 	}
 
@@ -553,7 +661,6 @@
 		totpUri = '';
 		totpQrDataUrl = '';
 		backupCodes = [];
-		twoFactorCode = '';
 		twoFactorPassword = '';
 		toast.success('2FA setup cancelled');
 	}
@@ -590,56 +697,61 @@
 		}
 	}
 
-	async function confirmTwoFactor() {
-		if (twoFactorCode.trim().length < 6) {
-			toast.error('Enter the 6-digit code from your authenticator');
-			return;
-		}
+	async function confirmTwoFactor(code: string): Promise<boolean> {
 		twoFactorBusy = true;
 		try {
-			const res = await client.twoFactor.verifyTotp({ code: twoFactorCode.trim() });
+			const res = await client.twoFactor.verifyTotp({ code });
 			if (res.error) {
-				toast.error(res.error.message || 'Invalid code');
-				return;
+				toast.error(res.error.message || 'Invalid authenticator code');
+				return false;
 			}
 			totpUri = '';
 			totpQrDataUrl = '';
 			backupCodes = [];
-			twoFactorCode = '';
 			twoFactorPassword = '';
 			toast.success('Two-factor authentication enabled');
 			await loadSecurity();
+			return true;
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Could not enable 2FA');
+			return false;
 		} finally {
 			twoFactorBusy = false;
 		}
 	}
 
-	async function disableTwoFactor() {
-		const code = twoFactorDisableCode.trim();
+	async function disableTwoFactor(code: string): Promise<boolean> {
 		if (!twoFactorDisablePassword) {
 			toast.error('Enter your current password to disable 2FA');
-			return;
-		}
-		if (code.length < 6) {
-			toast.error('Enter the 6-digit code from your authenticator');
-			return;
+			return false;
 		}
 		twoFactorBusy = true;
 		try {
-			const verified = await client.twoFactor.verifyTotp({ code });
-			if (verified.error) {
-				toast.error(verified.error.message || 'Invalid authenticator code');
-				return;
+			const authenticator = await client.twoFactor.verifyTotp({ code });
+			if (authenticator.error) {
+				if (!twoFactorEmailRequested) {
+					toast.error(authenticator.error.message || 'Invalid authenticator code');
+					return false;
+				}
+				const emailed = await client.twoFactor.verifyOtp({ code });
+				if (emailed.error) {
+					toast.error(emailed.error.message || 'Invalid emailed code');
+					return false;
+				}
 			}
+
 			const res = await client.twoFactor.disable({ password: twoFactorDisablePassword });
 			if (res.error) {
 				toast.error(res.error.message || 'Could not disable 2FA');
-				return;
+				return false;
 			}
 			twoFactorDisablePassword = '';
-			twoFactorDisableCode = '';
 			toast.success('Two-factor authentication disabled');
 			await loadSecurity();
+			return true;
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Could not disable 2FA');
+			return false;
 		} finally {
 			twoFactorBusy = false;
 		}
@@ -676,19 +788,15 @@
 		}
 	}
 
-	async function changePassword() {
-		if (secBusy) return;
+	async function changePassword(code: string): Promise<boolean> {
+		if (secBusy) return false;
 		if (newPassword.length < 8) {
 			toast.error('Password must be at least 8 characters');
-			return;
+			return false;
 		}
 		if (newPassword !== confirmNewPassword) {
 			toast.error("Passwords don't match");
-			return;
-		}
-		if (!/^\d{6}$/.test(dangerCodes.password.trim())) {
-			toast.error('Enter the 6-digit code sent to your email');
-			return;
+			return false;
 		}
 		secBusy = true;
 		try {
@@ -698,42 +806,41 @@
 				body: JSON.stringify({
 					currentPassword,
 					newPassword,
-					code: dangerCodes.password.trim()
+					code
 				})
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
 				toast.error(d.message || d.error || 'Failed to change password');
-				return;
+				return false;
 			}
 			toast.success('Password changed!');
 			currentPassword = '';
 			newPassword = '';
 			confirmNewPassword = '';
-			dangerCodes.password = '';
+			return true;
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Failed to change password');
+			return false;
 		} finally {
 			secBusy = false;
 		}
 	}
 
-	async function changeEmail() {
-		if (secBusy) return;
+	async function changeEmail(code: string): Promise<boolean> {
+		if (secBusy) return false;
 		if (!emailCurrentPassword) {
 			toast.error('Enter your current password');
-			return;
+			return false;
 		}
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
 			toast.error('Enter a valid email address');
-			return;
+			return false;
 		}
 		const domain = newEmail.split('@')[1]?.toLowerCase();
 		if (domain && DISPOSABLE_DOMAINS.has(domain)) {
 			toast.error('Please use a real email address');
-			return;
-		}
-		if (!/^\d{6}$/.test(dangerCodes.email.trim())) {
-			toast.error('Enter the 6-digit code sent to your email');
-			return;
+			return false;
 		}
 		secBusy = true;
 		try {
@@ -743,20 +850,23 @@
 				body: JSON.stringify({
 					currentPassword: emailCurrentPassword,
 					newEmail,
-					code: dangerCodes.email.trim()
+					code
 				})
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
 				toast.error(d.message || d.error || 'Failed to change email');
-				return;
+				return false;
 			}
 			toast.success(`Check ${newEmail} to confirm your new email address.`);
 			newEmail = '';
 			emailCurrentPassword = '';
-			dangerCodes.email = '';
 			await loadSecurity();
 			await invalidateAll();
+			return true;
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Failed to change email');
+			return false;
 		} finally {
 			secBusy = false;
 		}
@@ -1417,7 +1527,7 @@
 										type={showPasswords ? 'text' : 'password'}
 										placeholder="Confirm new password"
 										bind:value={confirmNewPassword}
-										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && changePassword()}
+										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && openCodePrompt('password')}
 										class="pr-10"
 									/>
 									<button
@@ -1431,34 +1541,15 @@
 									</button>
 								</div>
 							</div>
-							<div class="space-y-2 rounded-md border p-3">
-								<p class="text-muted-foreground text-xs">
-									For your security, enter the 6-digit code sent to your email.
-								</p>
-								<div class="space-y-2">
-									<VerificationCodeInput
-										bind:value={dangerCodes.password}
-										ariaLabel="6-digit email code"
-									/>
-									<Button
-										variant="outline"
-										size="sm"
-										onclick={() => sendDangerCode('password')}
-										disabled={sendingDangerCode === 'password'}
-									>
-										{sendingDangerCode === 'password' ? 'Sending…' : 'Email me a code'}
-									</Button>
-								</div>
-							</div>
 							<Button
 								size="sm"
-								onclick={changePassword}
+								onclick={() => openCodePrompt('password')}
 								disabled={secBusy ||
 									!currentPassword ||
-									!newPassword ||
-									!/^\d{6}$/.test(dangerCodes.password.trim())}
+									newPassword.length < 8 ||
+									newPassword !== confirmNewPassword}
 							>
-								Update Password
+								Continue
 							</Button>
 						</div>
 					{/if}
@@ -1487,34 +1578,12 @@
 							</div>
 							<Input type="email" placeholder="New email address" bind:value={newEmail} />
 						</div>
-						<div class="space-y-2 rounded-md border p-3">
-							<p class="text-muted-foreground text-xs">
-								For your security, enter the 6-digit code sent to your current email address.
-							</p>
-							<div class="space-y-2">
-								<VerificationCodeInput
-									bind:value={dangerCodes.email}
-									ariaLabel="6-digit email code"
-								/>
-								<Button
-									variant="outline"
-									size="sm"
-									onclick={() => sendDangerCode('email')}
-									disabled={sendingDangerCode === 'email'}
-								>
-									{sendingDangerCode === 'email' ? 'Sending…' : 'Email me a code'}
-								</Button>
-							</div>
-						</div>
 						<Button
 							size="sm"
-							onclick={changeEmail}
-							disabled={secBusy ||
-								!emailCurrentPassword ||
-								!newEmail ||
-								!/^\d{6}$/.test(dangerCodes.email.trim())}
+							onclick={() => openCodePrompt('email')}
+							disabled={secBusy || !emailCurrentPassword || !newEmail}
 						>
-							Update Email
+							Continue
 						</Button>
 					</div>
 				</Card.Content>
@@ -1570,7 +1639,7 @@
 						<h4 class="text-sm font-medium">Authenticator App (TOTP)</h4>
 						{#if secStatus?.twoFactorEnabled}
 							<p class="text-muted-foreground text-xs">
-								To disable 2FA, enter your current password and a code from your authenticator.
+								Enter your current password, then confirm with your authenticator app or an emailed code.
 							</p>
 							<div class="space-y-2">
 								<Input
@@ -1578,19 +1647,13 @@
 									placeholder="Current password"
 									bind:value={twoFactorDisablePassword}
 								/>
-								<VerificationCodeInput
-									bind:value={twoFactorDisableCode}
-									ariaLabel="6-digit code from authenticator"
-								/>
 								<Button
 									variant="outline"
 									size="sm"
-									onclick={disableTwoFactor}
-									disabled={twoFactorBusy ||
-										!twoFactorDisablePassword ||
-										twoFactorDisableCode.trim().length < 6}
+									onclick={() => openCodePrompt('disable2fa')}
+									disabled={twoFactorBusy || !twoFactorDisablePassword}
 								>
-									Disable 2FA
+									Continue
 								</Button>
 							</div>
 						{:else}
@@ -1648,17 +1711,13 @@
 											Works with Google Authenticator, Authy, and other TOTP apps.
 										</p>
 									</div>
-									<VerificationCodeInput
-										bind:value={twoFactorCode}
-										ariaLabel="6-digit code from authenticator"
-									/>
 									<div class="flex gap-2">
 										<Button
 											size="sm"
-											onclick={confirmTwoFactor}
-											disabled={twoFactorBusy || twoFactorCode.trim().length < 6}
+											onclick={() => openCodePrompt('enable2fa')}
+											disabled={twoFactorBusy}
 										>
-											Confirm &amp; Enable
+											Continue
 										</Button>
 										<Button
 											variant="ghost"
@@ -1770,10 +1829,15 @@
 				/>
 			</div>
 			<div class="space-y-2">
-				<Label>6-digit email code:</Label>
-				<VerificationCodeInput
+				<Label>6-digit code:</Label>
+				<Input
 					bind:value={dangerCodes.delete}
-					ariaLabel="6-digit email code"
+					inputmode="numeric"
+					maxlength={6}
+					autocomplete="one-time-code"
+					placeholder="6-digit code"
+					aria-label="6-digit code"
+					class="font-mono"
 				/>
 				<div class="flex gap-2">
 					<Button
@@ -1786,7 +1850,11 @@
 					</Button>
 				</div>
 				<p class="text-muted-foreground text-xs">
-					A code is required to confirm this action. It is sent to your current email address.
+					{#if secStatus?.twoFactorEnabled}
+						Enter a code from your authenticator app, or request an emailed code.
+					{:else}
+						A code is sent to your current email address.
+					{/if}
 				</p>
 			</div>
 		</div>
@@ -1800,6 +1868,48 @@
 					!/^\d{6}$/.test(dangerCodes.delete.trim())}
 			>
 				{isDeleting ? 'Deleting...' : 'Delete Account'}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root bind:open={codePromptOpen}>
+	<Dialog.Content class="sm:max-w-sm">
+		<Dialog.Header>
+			<Dialog.Title>{codePromptTitle}</Dialog.Title>
+			<Dialog.Description>{codePromptDescription}</Dialog.Description>
+		</Dialog.Header>
+		<div class="space-y-3">
+			<Input
+				bind:value={codePromptValue}
+				inputmode="numeric"
+				maxlength={6}
+				autocomplete="one-time-code"
+				placeholder="6-digit code"
+				aria-label="6-digit code"
+				aria-invalid={codePromptError}
+				class={codePromptError ? 'border-destructive font-mono' : 'font-mono'}
+				onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && confirmPromptCode()}
+			/>
+			{#if codePromptAllowsEmail}
+				<Button
+					variant="outline"
+					size="sm"
+					onclick={sendPromptCode}
+					disabled={codePromptBusy}
+				>
+					{codePromptBusy ? 'Please wait…' : 'Email me a code'}
+				</Button>
+			{/if}
+			<p class="text-muted-foreground text-xs">{codePromptHint}</p>
+		</div>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={closeCodePrompt} disabled={codePromptBusy}>Cancel</Button>
+			<Button
+				onclick={confirmPromptCode}
+				disabled={codePromptBusy || !/^\d{6}$/.test(codePromptValue.trim())}
+			>
+				{codePromptBusy ? 'Verifying…' : codePromptConfirmLabel}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

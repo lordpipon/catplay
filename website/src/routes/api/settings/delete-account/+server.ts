@@ -23,7 +23,12 @@ export async function POST({ request }) {
 	}
 
 	try {
-		await verifyDangerCode(authSession.user.email, body.code, request.headers);
+		await verifyDangerCode(
+			authSession.user.email,
+			body.code,
+			request.headers,
+			authSession.user.id
+		);
 	} catch (e) {
 		throw error(400, e instanceof Error ? e.message : 'Invalid email code');
 	}
