@@ -114,6 +114,9 @@ import { startVipUserPolling } from '$lib/stores/vip-users';
 	function getPageTitle(routeId: string | null): string {
 		if (!routeId) return SITE_NAME;
 
+		const pick = (value: string | undefined, key: string, fallback: string) =>
+			value && value !== key ? value : fallback;
+
 		const titleMap: Record<string, string> = {
 			'/': $_('page_names.home'),
 			'/market': $_('page_names.market'),
@@ -123,10 +126,10 @@ import { startVipUserPolling } from '$lib/stores/vip-users';
 			'/coin/create': $_('page_names.create_coin'),
 			'/settings': $_('page_names.settings'),
 			'/admin': $_('page_names.admin.main'),
-			'/admin/users': $_('page_names.admin.users') ?? 'User Management',
+			'/admin/users': pick($_('page_names.admin.users'), 'page_names.admin.users', 'User Management'),
 			'/admin/promo': $_('page_names.admin.promo'),
-			'/admin/seasons': $_('page_names.admin.seasons') ?? 'Season Settings',
-			'/transactions': $_('page_names.transactions'),
+			'/admin/seasons': pick($_('page_names.admin.seasons'), 'page_names.admin.seasons', 'Season Settings'),
+			'/transactions': pick($_('page_names.transactions'), 'page_names.transactions', 'Transactions'),
 			'/groups': $_('page_names.groups'),
 			'/lottery': $_('page_names.lottery'),
 			'/hopium': $_('page_names.hopium'),
@@ -137,11 +140,11 @@ import { startVipUserPolling } from '$lib/stores/vip-users';
 			'/legal/privacy': 'Privacy Policy',
 			'/legal/terms': 'Terms of Service',
 			'/shop': $_('page_names.shop'),
-			'/achievements': $_('page_names.achievements') ?? 'Achievements',
-			'/notifications': $_('page_names.notifications') ?? 'Notifications',
-			'/prestige': $_('page_names.prestige') ?? 'Prestige',
-			'/api': $_('page_names.api') ?? 'API',
-			'/banned': $_('page_names.banned') ?? 'Banned'
+			'/achievements': pick($_('page_names.achievements'), 'page_names.achievements', 'Achievements'),
+			'/notifications': pick($_('page_names.notifications'), 'page_names.notifications', 'Notifications'),
+			'/prestige': pick($_('page_names.prestige'), 'page_names.prestige', 'Prestige'),
+			'/api': pick($_('page_names.api'), 'page_names.api', 'API'),
+			'/banned': pick($_('page_names.banned'), 'page_names.banned', 'Banned')
 		};
 
 		// Handle dynamic routes

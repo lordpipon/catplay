@@ -380,7 +380,7 @@
 							{#if lastResult.won}
 								<p class="text-success font-semibold">WIN</p>
 								<p class="text-sm">
-									Won {formatValue(lastResult.payout)} on {lastResult.result}
+									Won {formatValue(lastResult.payout - lastResult.amountWagered)} on {lastResult.result}
 								</p>
 							{:else}
 								<p class="text-destructive font-semibold">LOSS</p>

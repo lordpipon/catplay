@@ -74,6 +74,15 @@ function createArcadeActivityStore() {
 			if (stored) {
 				initialActivities = JSON.parse(stored);
 			}
+
+			const cleanupKey = 'arcade_63m_cleanup_done';
+			if (!localStorage.getItem(cleanupKey)) {
+				initialActivities = initialActivities.filter(
+					(a) => !(a.userId === '1' && !a.won && a.amount === 63000000)
+				);
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(initialActivities));
+				localStorage.setItem(cleanupKey, '1');
+			}
 		} catch (e) {
 			console.error('Failed to load arcade activities from storage:', e);
 		}

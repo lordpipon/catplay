@@ -50,8 +50,13 @@ export default {
     live_trades: "Negociações ao vivo",
     settings: "Configurações",
     season: "Temporada",
+    transactions: "Transações",
+    prestige: "Prestígio",
+    api: "API",
+    banned: "Banido",
     admin: {
       main: "Admin",
+      users: "Gerenciamento de Usuários",
       promo: "Promo Codes",
       seasons: "Temporadas",
     },
