@@ -54,6 +54,11 @@
 		betAmountDisplay = clamped.toLocaleString();
 	}
 
+	function setBetPercentage(percent: number) {
+		const amount = Math.min(balance, MAX_BET_AMOUNT) * percent;
+		setBetAmount(Math.floor(amount * 1e8) / 1e8);
+	}
+
 	function handleBetAmountInput(event: Event) {
 		const target = event.target as HTMLInputElement;
 		const value = target.value.replace(/,/g, '');
@@ -293,14 +298,14 @@
 					class="font-mono"
 				/>
 				<div class="mt-1.5 grid grid-cols-4 gap-1.5">
-					{#each [10, 100, 1000, 10000] as amount}
+					{#each [{ label: '25%', percent: 0.25 }, { label: '50%', percent: 0.5 }, { label: '75%', percent: 0.75 }, { label: 'Max', percent: 1 }] as preset}
 						<button
 							type="button"
 							class="quick-bet"
 							disabled={racePhase !== 'pick'}
-							onclick={() => setBetAmount(amount)}
+							onclick={() => setBetPercentage(preset.percent)}
 						>
-							{formatValue(amount)}
+							{preset.label}
 						</button>
 					{/each}
 				</div>

@@ -320,6 +320,10 @@
 	let pickedCombinations = $derived(combination(pickedNumbers.length, baseNumbers));
 	let pickedTotalCost = $derived(pickedCombinations * weeklyTicketPrice);
 	let userWeeklyTickets = $derived(weekly?.userTickets ?? []);
+	let ticketsExpanded = $state(false);
+	let weeklyTicketWinnings = $derived(
+		userWeeklyTickets.reduce((sum, t) => sum + Number(t.winnings ?? 0), 0)
+	);
 </script>
 
 <SEO title="{$_('page_names.lottery')} - Catplay" description={$_('lottery.seo_description')} />
@@ -693,23 +697,44 @@
 								<Card.Title class="text-base">{$_('lottery.weekly.your_tickets_title')}</Card.Title>
 							</Card.Header>
 							<Card.Content>
-								<div class="space-y-2">
-									{#each userWeeklyTickets as t}
-										<div class="flex items-center justify-between rounded-lg border p-2 text-sm">
-											<div class="flex flex-wrap gap-1">
-												{#each t.numbers as n}
-													<span class="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-mono text-xs">{n}</span>
-												{/each}
+								<button
+									type="button"
+									class="border-border hover:bg-accent/40 flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors"
+									aria-expanded={ticketsExpanded}
+									onclick={() => (ticketsExpanded = !ticketsExpanded)}
+								>
+									<span class="flex min-w-0 items-center gap-2 text-sm">
+										<span class="bg-primary/10 text-primary rounded px-2 py-1 font-mono text-xs font-semibold tabular-nums">
+											{userWeeklyTickets.length.toLocaleString()}
+										</span>
+										<span class="truncate">{$_('lottery.weekly.ticket_count').replace('{{n}}', userWeeklyTickets.length.toLocaleString())}</span>
+										{#if weeklyTicketWinnings > 0}
+											<Badge variant="success">{formatValue(weeklyTicketWinnings)}</Badge>
+										{/if}
+									</span>
+									<span class="text-muted-foreground shrink-0 text-xs">
+										{ticketsExpanded ? $_('lottery.weekly.hide_tickets') : $_('lottery.weekly.view_tickets')}
+									</span>
+								</button>
+								{#if ticketsExpanded}
+									<div class="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
+										{#each userWeeklyTickets as t}
+											<div class="flex items-center justify-between rounded-lg border p-2 text-sm">
+												<div class="flex flex-wrap gap-1">
+													{#each t.numbers as n}
+														<span class="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-mono text-xs">{n}</span>
+													{/each}
+												</div>
+												{#if t.matchCount != null}
+													<Badge variant={t.winnings ? 'success' : 'secondary'}>
+														{t.matchCount} {$_('lottery.weekly.match_count')}
+														{#if t.winnings} · {formatValue(t.winnings)}{/if}
+													</Badge>
+												{/if}
 											</div>
-											{#if t.matchCount != null}
-												<Badge variant={t.winnings ? 'success' : 'secondary'}>
-													{t.matchCount} {$_('lottery.weekly.match_count')}
-													{#if t.winnings} · {formatValue(t.winnings)}{/if}
-												</Badge>
-											{/if}
-										</div>
-									{/each}
-								</div>
+										{/each}
+									</div>
+								{/if}
 							</Card.Content>
 						</Card.Root>
 					{/if}
