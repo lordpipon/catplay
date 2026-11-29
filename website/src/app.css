@@ -214,6 +214,21 @@
 		display: none;
 	}
 }
+
+@utility thin-scrollbar {
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+	&::-webkit-scrollbar {
+		height: 6px;
+	}
+	&::-webkit-scrollbar-track {
+		background: transparent;
+	}
+	&::-webkit-scrollbar-thumb {
+		background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+		border-radius: 999px;
+	}
+}
 /* Animated name colors */
 @keyframes rainbow-text-shift {
 	0% {

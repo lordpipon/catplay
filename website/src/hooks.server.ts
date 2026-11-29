@@ -4,7 +4,7 @@ import { rolloverSeasons } from '$lib/server/seasons';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { redis } from '$lib/server/redis';
 import { building } from '$app/environment';
-import { redirect, type Handle, type RequestEvent } from '@sveltejs/kit';
+import { json, redirect, type Handle, type RequestEvent } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { user, gemTransactions } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -14,6 +14,7 @@ import { chickenCleanupInactiveGames } from '$lib/server/games/chicken';
 import { hasFlag, UserFlags } from '$lib/data/flags';
 import { ensureProxyRangesLoaded } from '$lib/server/anti-abuse';
 import { clearExpiredBan, isBanActive } from '$lib/server/ban';
+import { authSessionToken, isLoginVerified } from '$lib/server/login-verification';
 
 function isHalloween2026() {
 	const now = Date.now();
@@ -284,6 +285,44 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	event.locals.userSession = userData;
+
+	// Optional second step after sign-in: email code for accounts that enabled it.
+	// This also covers Google OAuth users because the gate runs on the session.
+	// Authenticator-app users already have a second factor and are not gated here.
+	if (session?.user && !isLoginVerified(event.cookies, authSessionToken(session))) {
+		const [security] = await db
+			.select({ emailCodeRequired: user.emailCodeRequired, twoFactorEnabled: user.twoFactorEnabled })
+			.from(user)
+			.where(eq(user.id, Number(session.user.id)))
+			.limit(1);
+
+		if (security?.emailCodeRequired && !security.twoFactorEnabled) {
+			const path = event.url.pathname;
+			const isVerificationEndpoint =
+				path === '/api/user/send-login-code' || path === '/api/user/check-email-code';
+			const isAuthEndpoint = path.startsWith('/api/auth/');
+			const isStaticAsset =
+				path.startsWith('/_app/') ||
+				path.startsWith('/images/') ||
+				path === '/favicon.png' ||
+				path === '/catplay.png' ||
+				path === '/favicon.ico';
+
+			if (!isVerificationEndpoint && !isAuthEndpoint && !isStaticAsset) {
+				if (path.startsWith('/api/')) {
+					return json(
+						{ error: 'Email code required', loginCodeRequired: true },
+						{ status: 403 }
+					);
+				}
+				if (!event.url.searchParams.has('signIn')) {
+					const url = new URL(event.url);
+					url.searchParams.set('signIn', '1');
+					throw redirect(302, url.pathname + url.search);
+				}
+			}
+		}
+	}
 
 	if (event.url.pathname.startsWith('/api/') && !event.url.pathname.startsWith('/api/proxy/')) {
 		await resolveUsernameOrEmail(event);

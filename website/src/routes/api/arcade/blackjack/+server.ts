@@ -22,6 +22,7 @@ import {
 } from '$lib/server/games/blackjack';
 import type { RequestHandler } from './$types';
 import { hasFlag } from '$lib/data/flags';
+import { applyArcadeWinBonus } from '$lib/server/arcade-bonus';
 
 function buildClientState(session: BlackjackSession, revealDealer?: boolean) {
 	const reveal = session.status === 'done' || revealDealer === true;
@@ -51,14 +52,16 @@ async function settleDealerPlay(session: BlackjackSession, userId: number) {
 	const dealerBj = isBlackjack(session.dealerHand);
 
 	let totalPayout = 0;
+	let winnings = 0;
 
 	for (const hand of session.playerHands) {
 		if (hand.status === 'bust' || hand.status === 'lost') {
 			continue;
 		}
 		if (hand.status === 'blackjack') {
-			const payout = hand.bet + Math.floor(hand.bet * 1.5 * 100) / 100;
-			totalPayout += payout;
+			const bjProfit = Math.floor(hand.bet * 1.5 * 100) / 100;
+			totalPayout += hand.bet + bjProfit;
+			winnings += bjProfit;
 			continue;
 		}
 		if (hand.status === 'standing') {
@@ -66,6 +69,7 @@ async function settleDealerPlay(session: BlackjackSession, userId: number) {
 			if (dealerBust || playerValue > dealerValue) {
 				hand.status = 'won';
 				totalPayout += hand.bet * 2;
+				winnings += hand.bet;
 			} else if (playerValue === dealerValue) {
 				hand.status = 'push';
 				totalPayout += hand.bet;
@@ -76,8 +80,12 @@ async function settleDealerPlay(session: BlackjackSession, userId: number) {
 	}
 
 	if (session.insuranceBet > 0 && dealerBj) {
-		totalPayout += session.insuranceBet * 3;
+		const insurancePayout = session.insuranceBet * 3;
+		totalPayout += insurancePayout;
+		winnings += session.insuranceBet * 2;
 	}
+
+	totalPayout += await applyArcadeWinBonus(userId, winnings);
 
 	session.status = 'done';
 	session.lastActivity = Date.now();
@@ -245,7 +253,9 @@ export const POST: RequestHandler = async ({ request }) => {
 				}
 
 				if (playerBj) {
-					const bjPayout = roundedBet + Math.floor(roundedBet * 1.5 * 100) / 100;
+					const bjProfit = Math.floor(roundedBet * 1.5 * 100) / 100;
+					const bjPayout =
+						roundedBet + bjProfit + (await applyArcadeWinBonus(userId, bjProfit));
 					session.playerHands[0].status = 'blackjack';
 					session.status = 'done';
 					session.lastActivity = Date.now();
@@ -354,14 +364,19 @@ export const POST: RequestHandler = async ({ request }) => {
 				}
 
 				let totalPayout = 0;
+				let winnings = 0;
 
 				if (session.playerHands[0].status === 'push') {
 					totalPayout += session.betAmount;
 				}
 
 				if (session.insuranceBet > 0) {
-					totalPayout += session.insuranceBet * 3;
+					const insurancePayout = session.insuranceBet * 3;
+					totalPayout += insurancePayout;
+					winnings += session.insuranceBet * 2;
 				}
+
+				totalPayout += await applyArcadeWinBonus(userId, winnings);
 
 				session.status = 'done';
 				session.lastActivity = Date.now();
@@ -394,7 +409,9 @@ export const POST: RequestHandler = async ({ request }) => {
 			}
 
 			if (playerBj) {
-				const bjPayout = session.betAmount + Math.floor(session.betAmount * 1.5 * 100) / 100;
+				const bjProfit = Math.floor(session.betAmount * 1.5 * 100) / 100;
+				const bjPayout =
+					session.betAmount + bjProfit + (await applyArcadeWinBonus(userId, bjProfit));
 				session.playerHands[0].status = 'blackjack';
 				session.status = 'done';
 				session.lastActivity = Date.now();

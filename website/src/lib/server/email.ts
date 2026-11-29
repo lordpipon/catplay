@@ -1,4 +1,7 @@
 import { env as privateEnv } from '$env/dynamic/private';
+import { eq } from 'drizzle-orm';
+import { db } from './db';
+import { user } from './db/schema';
 import { CONTACT_EMAIL, SITE_NAME, SITE_ORIGIN } from '../site';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -275,6 +278,37 @@ export async function sendSecurityAlertEmail(
 	event: SecurityEvent,
 	details: EmailRow[] = []
 ): Promise<boolean> {
+	type NoticePreference =
+		| 'notifyPasswordChanges'
+		| 'notifyEmailChanges'
+		| 'notifyPasskeys'
+		| 'notifySignIns';
+	const preferenceColumn: Partial<Record<SecurityEvent, NoticePreference>> = {
+		SIGNED_IN: 'notifySignIns',
+		PASSWORD_CHANGED: 'notifyPasswordChanges',
+		EMAIL_CHANGED: 'notifyEmailChanges',
+		PASSKEY_ADDED: 'notifyPasskeys',
+		PASSKEY_REMOVED: 'notifyPasskeys'
+	};
+	const columnName = preferenceColumn[event];
+	if (columnName) {
+		try {
+			const [prefs] = await db
+				.select({
+					notifyPasswordChanges: user.notifyPasswordChanges,
+					notifyEmailChanges: user.notifyEmailChanges,
+					notifyPasskeys: user.notifyPasskeys,
+					notifySignIns: user.notifySignIns
+				})
+				.from(user)
+				.where(eq(user.email, email.toLowerCase()))
+				.limit(1);
+			if (prefs && prefs[columnName] === false) return true;
+		} catch (error) {
+			console.error('[security-email] Could not read notification preferences:', error);
+		}
+	}
+
 	const copy = SECURITY_DETAILS[event];
 	return sendEmail({
 		to: email,

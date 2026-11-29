@@ -119,7 +119,12 @@ export const user = pgTable(
 		signupIp: text('signup_ip'),
 		altWarning: text('alt_warning'),
 		signupDeviceId: text('signup_device_id'),
-		twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false)
+		twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
+		emailCodeRequired: boolean('email_code_required').notNull().default(false),
+		notifyPasswordChanges: boolean('notify_password_changes').notNull().default(true),
+		notifyEmailChanges: boolean('notify_email_changes').notNull().default(true),
+		notifyPasskeys: boolean('notify_passkeys').notNull().default(true),
+		notifySignIns: boolean('notify_sign_ins').notNull().default(true)
 	},
 	(table) => {
 		return {

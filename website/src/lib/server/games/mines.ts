@@ -1,3 +1,4 @@
+import { getArcadeWinMultiplier } from '$lib/server/arcade-bonus';
 import { db } from '$lib/server/db';
 import { user } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
@@ -105,7 +106,10 @@ export async function minesAutoCashout() {
 					.limit(1);
 
 				const currentBalance = Number(userData.baseCurrencyBalance);
-				const payout = game.betAmount * game.currentMultiplier;
+				const payout =
+					game.betAmount *
+					game.currentMultiplier *
+					(await getArcadeWinMultiplier(game.userId));
 				const roundedPayout = Math.round(payout * 100000000) / 100000000;
 				const newBalance = Math.round((currentBalance + roundedPayout) * 100000000) / 100000000;
 

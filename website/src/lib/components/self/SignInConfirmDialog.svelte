@@ -11,6 +11,7 @@
 	import { client, signIn, signUp } from '$lib/auth-client';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { USER_DATA } from '$lib/stores/user-data';
 	import { _ } from 'svelte-i18n';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
@@ -49,7 +50,7 @@
 		open?: boolean;
 	}>();
 
-	type Stage = 'credentials' | 'verify' | 'reset' | 'twoFactor' | 'magicLink';
+	type Stage = 'credentials' | 'verify' | 'reset' | 'twoFactor' | 'magicLink' | 'loginCode';
 	type VerifyPurpose = 'email-verification' | 'sign-in';
 
 	let mode = $state<'signin' | 'signup'>('signin');
@@ -62,8 +63,11 @@
 	let confirmPassword = $state('');
 	let otp = $state('');
 	let twoFactorCode = $state('');
+	let twoFactorEmailRequested = $state(false);
+	let loginCode = $state('');
 	let showPassword = $state(false);
 	let loading = $state(false);
+	let loginGateChecked = false;
 
 	const callbackURL = `${page.url.pathname}?signIn=1`;
 
@@ -71,21 +75,41 @@
 		const handler = () => {
 			open = true;
 			stage = 'twoFactor';
+			twoFactorCode = '';
+			twoFactorEmailRequested = false;
 			toast.info('Enter your two-factor code to finish signing in.');
 		};
 		window.addEventListener('catplay:two-factor-required', handler);
+
 		return () => window.removeEventListener('catplay:two-factor-required', handler);
+	});
+
+	$effect(() => {
+		if (loginGateChecked) return;
+		if (!$USER_DATA || page.url.searchParams.get('signIn') !== '1') return;
+		loginGateChecked = true;
+		void requestLoginCode(true);
 	});
 
 	function resetToCredentials() {
 		stage = 'credentials';
 		otp = '';
 		twoFactorCode = '';
+		twoFactorEmailRequested = false;
 		loading = false;
+	}
+
+	function clearSignInParam() {
+		const url = new URL(location.href);
+		if (url.searchParams.has('signIn')) {
+			url.searchParams.delete('signIn');
+			history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+		}
 	}
 
 	function finish() {
 		open = false;
+		clearSignInParam();
 		location.reload();
 	}
 
@@ -264,13 +288,72 @@
 		}
 	}
 
-	async function verifyTwoFactor() {
-		if (twoFactorCode.trim().length < 6 || loading) return;
+	async function requestLoginCode(openOnRequired = false) {
 		loading = true;
 		try {
-			const res = await client.twoFactor.verifyTotp({ code: twoFactorCode.trim() });
-			if (res.error) throw new Error(res.error.message || 'Invalid code');
+			const res = await fetch('/api/user/send-login-code', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' }
+			});
+			const data = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(data.error || 'Could not send code');
+			if (data.skipped) {
+				if (openOnRequired) clearSignInParam();
+				return;
+			}
+			if (openOnRequired) {
+				open = true;
+				stage = 'loginCode';
+				loginCode = '';
+			}
+			toast.success('Login code sent to your email.');
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Could not send code');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function verifyLoginCode() {
+		const code = loginCode.trim();
+		if (code.length < 6 || loading) return;
+		loading = true;
+		try {
+			const res = await fetch('/api/user/check-email-code', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ code, purpose: 'login' })
+			});
+			const data = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(data.error || 'Invalid code');
+			toast.success('Login confirmed.');
 			finish();
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Invalid code');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function verifyTwoFactor() {
+		const code = twoFactorCode.trim();
+		if (code.length < 6 || loading) return;
+		loading = true;
+		try {
+			const authenticator = await client.twoFactor.verifyTotp({ code });
+			if (!authenticator.error) {
+				finish();
+				return;
+			}
+			if (twoFactorEmailRequested) {
+				const emailed = await client.twoFactor.verifyOtp({ code });
+				if (!emailed.error) {
+					finish();
+					return;
+				}
+				throw new Error(emailed.error.message || 'Invalid code');
+			}
+			throw new Error(authenticator.error.message || 'Invalid code');
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : 'Invalid code');
 		} finally {
@@ -283,23 +366,10 @@
 		try {
 			const res = await client.twoFactor.sendOtp();
 			if (res.error) throw new Error(res.error.message || 'Could not send code');
+			twoFactorEmailRequested = true;
 			toast.success('Two-factor code sent to your email.');
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : 'Could not send code');
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function verifyTwoFactorEmail() {
-		if (twoFactorCode.trim().length < 6 || loading) return;
-		loading = true;
-		try {
-			const res = await client.twoFactor.verifyOtp({ code: twoFactorCode.trim() });
-			if (res.error) throw new Error(res.error.message || 'Invalid code');
-			finish();
-		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Invalid code');
 		} finally {
 			loading = false;
 		}
@@ -352,9 +422,13 @@
 				{:else if stage === 'reset'}
 					Enter the reset code and choose a new password.
 				{:else if stage === 'twoFactor'}
-					Enter the code from your authenticator app.
+					{twoFactorEmailRequested
+						? 'Enter the code from your authenticator app or email.'
+						: 'Enter the code from your authenticator app.'}
 				{:else if stage === 'magicLink'}
 					Enter the email address where we should send your one-time sign-in link.
+				{:else if stage === 'loginCode'}
+					Enter the 6-digit code we sent to {$USER_DATA?.email ?? 'your email'} to finish signing in.
 				{:else}
 					{$_('sign_in.form.description')}
 				{/if}
@@ -587,32 +661,54 @@
 					</button>
 				</div>
 			</div>
+		{:else if stage === 'loginCode'}
+			<div class="flex flex-col gap-3 py-2">
+				<Input
+					placeholder="6-digit login code"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					maxlength={6}
+					bind:value={loginCode}
+					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && verifyLoginCode()}
+				/>
+				<Button onclick={verifyLoginCode} disabled={loading || loginCode.trim().length < 6}>
+					Verify
+				</Button>
+				<div class="flex justify-between text-xs">
+					<button type="button" class="text-primary cursor-pointer" onclick={requestLoginCode}>
+						Resend code
+					</button>
+					<button
+						type="button"
+						class="text-muted-foreground cursor-pointer"
+						onclick={() => {
+							void fetch('/api/auth/sign-out', { method: 'POST' }).finally(() => location.reload());
+						}}
+					>
+						Back
+					</button>
+				</div>
+			</div>
 		{:else}
 			<div class="flex flex-col gap-3 py-2">
 				<Input
-					placeholder="6-digit code"
+					placeholder="Authenticator or emailed code"
 					inputmode="numeric"
+					autocomplete="one-time-code"
 					maxlength={6}
 					bind:value={twoFactorCode}
 					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && verifyTwoFactor()}
 				/>
-				<Button
-					onclick={verifyTwoFactor}
-					disabled={loading || twoFactorCode.trim().length < 6}
-				>
-					Verify Authenticator Code
-				</Button>
-				<div class="grid grid-cols-2 gap-2">
-					<Button variant="outline" size="sm" onclick={emailTwoFactorCode} disabled={loading}>
-						Email me a code
-					</Button>
+				<div class="flex gap-2">
 					<Button
-						variant="outline"
-						size="sm"
-						onclick={verifyTwoFactorEmail}
+						class="flex-1"
+						onclick={verifyTwoFactor}
 						disabled={loading || twoFactorCode.trim().length < 6}
 					>
-						Use emailed code
+						Verify
+					</Button>
+					<Button variant="outline" onclick={emailTwoFactorCode} disabled={loading}>
+						Email me a code
 					</Button>
 				</div>
 				<button type="button" class="text-muted-foreground cursor-pointer text-xs" onclick={resetToCredentials}>

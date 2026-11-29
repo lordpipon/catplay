@@ -169,18 +169,18 @@
 			<!-- Game Selection -->
 			<div
 				bind:this={gameTabs}
-				class="scrollbar-none -mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:justify-center sm:gap-4 sm:px-0 [&>*]:shrink-0"
+				class="thin-scrollbar -mx-4 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:justify-center sm:gap-2 sm:px-0 [&>*]:shrink-0"
 			>
 				{#each games as game (game.id)}
 					<Button
 						variant={activeGame === game.id ? 'default' : 'outline'}
 						data-game={game.id}
 						aria-pressed={activeGame === game.id}
-						class="flex h-auto shrink-0 flex-col gap-1 py-3 sm:flex-row sm:py-2"
+						class="flex h-auto min-h-9 shrink-0 flex-col gap-0.5 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-1.5 sm:px-3 sm:py-1.5"
 						onclick={() => selectGame(game.id)}
 					>
-						<HugeiconsIcon icon={game.icon} class="h-5 w-5" />
-						<span class="text-xs">{game.label}</span>
+						<HugeiconsIcon icon={game.icon} class="h-4 w-4" />
+						<span class="text-[11px] leading-tight sm:text-xs">{game.label}</span>
 					</Button>
 				{/each}
 			</div>

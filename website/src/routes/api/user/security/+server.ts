@@ -19,15 +19,29 @@ export const GET: RequestHandler = async ({ request }) => {
 	const googleLinked = accounts.some((a) => a.providerId === 'google');
 
 	const [userRecord] = await db
-		.select({ twoFactorEnabled: user.twoFactorEnabled })
+		.select({
+			email: user.email,
+			twoFactorEnabled: user.twoFactorEnabled,
+			emailCodeRequired: user.emailCodeRequired,
+			notifyPasswordChanges: user.notifyPasswordChanges,
+			notifyEmailChanges: user.notifyEmailChanges,
+			notifyPasskeys: user.notifyPasskeys,
+			notifySignIns: user.notifySignIns
+		})
 		.from(user)
 		.where(eq(user.id, userId))
 		.limit(1);
 
 	return json({
+		email: userRecord?.email ?? session.user.email,
 		hasPassword,
 		googleLinked,
 		twoFactorEnabled: userRecord?.twoFactorEnabled ?? false,
+		emailCodeRequired: userRecord?.emailCodeRequired ?? false,
+		notifyPasswordChanges: userRecord?.notifyPasswordChanges ?? true,
+		notifyEmailChanges: userRecord?.notifyEmailChanges ?? true,
+		notifyPasskeys: userRecord?.notifyPasskeys ?? true,
+		notifySignIns: userRecord?.notifySignIns ?? true,
 		canUnlinkGoogle: googleLinked && (hasPassword || accounts.length > 1)
 	});
 };

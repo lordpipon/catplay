@@ -1,3 +1,4 @@
+import { getArcadeWinMultiplier } from '$lib/server/arcade-bonus';
 import { auth } from '$lib/auth';
 import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
@@ -74,7 +75,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 			const eventMultiplier = await getArcadeMultiplier();
 			const multiplier = won ? 2 * eventMultiplier : 0;
-			const payout = won ? roundedBet * multiplier : 0;
+			const payout = won ? roundedBet * multiplier * (await getArcadeWinMultiplier(userId)) : 0;
 			const newBalance = roundedBalance - roundedBet + payout;
 
 			// Calculate arcade stats

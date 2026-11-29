@@ -1,3 +1,4 @@
+import { getArcadeWinMultiplier } from '$lib/server/arcade-bonus';
 import { auth } from '$lib/auth';
 import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
@@ -95,7 +96,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			if (roundedBet > roundedBalance)
 				throw new Error(`Insufficient funds. You need $${roundedBet.toFixed(2)} but only have $${roundedBalance.toFixed(2)}`);
 
-			const payout = won ? roundedBet * finalOdds : 0;
+			const payout = won ? roundedBet * finalOdds * (await getArcadeWinMultiplier(userId)) : 0;
 			const newBalance = roundedBalance - roundedBet + payout;
 			const netResult = payout - roundedBet;
 			const isWin = netResult > 0;

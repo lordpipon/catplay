@@ -1,6 +1,7 @@
 import { auth } from '$lib/auth';
 import { json } from '@sveltejs/kit';
 import { sendSecurityAlertEmail } from '$lib/server/email';
+import { verifyDangerCode } from '$lib/server/danger-code';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -15,6 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	try {
+		await verifyDangerCode(session.user.email, body?.code, request.headers);
 		await auth.api.changePassword({
 			body: { currentPassword, newPassword, revokeOtherSessions: true },
 			headers: request.headers

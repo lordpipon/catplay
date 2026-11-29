@@ -8,9 +8,8 @@
 		CardHeader,
 		CardTitle
 	} from '$lib/components/ui/card';
-	import confetti from 'canvas-confetti';
 	import { toast } from 'svelte-sonner';
-	import { formatValue, playSound, showConfetti } from '$lib/utils';
+	import { formatValue, playSound } from '$lib/utils';
 	import { haptic } from '$lib/stores/haptics';
 	import { fetchPortfolioSummary } from '$lib/stores/portfolio-data';
 	import { volumeSettings } from '$lib/stores/volume-settings';
@@ -27,10 +26,10 @@
 	}
 
 	const DIFFICULTIES = [
-		{ id: 'easy', label: 'Easy', lanes: 24, max: '1.87x', colorClass: 'bg-green-600' },
-		{ id: 'medium', label: 'Medium', lanes: 18, max: '6.07x', colorClass: 'bg-yellow-500' },
-		{ id: 'hard', label: 'Hard', lanes: 14, max: '22.74x', colorClass: 'bg-orange-600' },
-		{ id: 'extreme', label: 'Extreme', lanes: 10, max: '59.35x', colorClass: 'bg-red-600' }
+		{ id: 'easy', label: 'Easy', lanes: 24, max: '1.87x', colorClass: 'bg-[#3f7d5a]' },
+		{ id: 'medium', label: 'Medium', lanes: 18, max: '6.07x', colorClass: 'bg-[#a3833c]' },
+		{ id: 'hard', label: 'Hard', lanes: 14, max: '22.74x', colorClass: 'bg-[#a65f3c]' },
+		{ id: 'extreme', label: 'Extreme', lanes: 10, max: '59.35x', colorClass: 'bg-[#a44643]' }
 	];
 
 	const MAX_BET_AMOUNT = 1000000000000;
@@ -60,6 +59,8 @@
 		betAmount > 0 && betAmount <= balance && betAmount <= MAX_BET_AMOUNT && phase === 'idle'
 	);
 	let nextMultiplier = $derived(currentMultiplier * (difficulty === 'easy' ? 1.031 : difficulty === 'medium' ? 1.111 : difficulty === 'hard' ? 1.25 : 1.515));
+	let chickenVisible = $derived(phase === 'playing' || lastWin !== null || deadLane >= 0);
+	let chickenBottom = $derived(((currentLane + 0.5) / lanes) * 100);
 
 	function setBetAmount(amount: number) {
 		const clamped = Math.min(amount, Math.min(balance, MAX_BET_AMOUNT));
@@ -143,7 +144,6 @@
 					onBalanceUpdate?.(balance);
 					fetchPortfolioSummary();
 					lastWin = { mult: currentMultiplier, payout: data.payout ?? 0 };
-					showConfetti(confetti);
 					playSound('win', $volumeSettings);
 					toast.success(`Crossed the road! ${currentMultiplier.toFixed(2)}x`);
 					endGame();
@@ -174,7 +174,6 @@
 			fetchPortfolioSummary();
 			lastWin = { mult: data.multiplier, payout: data.payout };
 			revealedCars = data.allCarLanes ?? [];
-			showConfetti(confetti);
 			playSound('win', $volumeSettings);
 			haptic.trigger('success');
 			toast.success(`Cashed out ${data.multiplier.toFixed(2)}x — +${formatValue(data.payout - betAmount)}`);
@@ -193,152 +192,337 @@
 </script>
 
 <Card>
-	<CardHeader>
-		<CardTitle>Chicken Road</CardTitle>
-		<CardDescription>
-			Guide the chicken across. Every lane multiplies your bet — cash out before a car ends it.
-		</CardDescription>
+	<CardHeader class="pb-4">
+		<CardTitle class="text-base tracking-tight">Chicken Road</CardTitle>
+		<CardDescription>Cross a lane to multiply your bet. Cash out before a car gets you.</CardDescription>
 	</CardHeader>
-	<CardContent>
-		<div class="grid gap-6 lg:grid-cols-[280px_1fr]">
-			<!-- Left: Road -->
-			<div class="flex flex-col items-center gap-3">
+	<CardContent class="pt-0">
+		<div class="grid gap-5 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-6">
+			<!-- Road -->
+			<div class="flex min-w-0 flex-col gap-2.5">
+				<div class="flex items-center justify-between gap-4 rounded-md border border-border/60 bg-muted/30 px-3 py-2">
+					<div>
+						<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Lane</p>
+						<p class="font-mono text-sm font-semibold tabular-nums">
+							{currentLane}<span class="text-muted-foreground/60">/{lanes}</span>
+						</p>
+					</div>
+					<span class="h-8 w-px bg-border/70"></span>
+					<div class="text-right">
+						<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Multiplier</p>
+						<p class="font-mono text-sm font-semibold tabular-nums text-success">
+							{currentMultiplier.toFixed(2)}x
+							{#if phase === 'playing'}
+								<span class="text-[10px] font-normal text-muted-foreground">→ {nextMultiplier.toFixed(2)}x</span>
+							{/if}
+						</p>
+					</div>
+				</div>
+
 				<div
-					class="relative w-full overflow-hidden rounded-lg border-2 border-gray-700 bg-gray-800 p-2"
-					style="height:340px;"
+					class="road relative overflow-hidden rounded-lg border border-border/70 bg-muted/20 p-1.5"
+					style="height:{Math.max(300, lanes * 17)}px;"
 				>
-					<div class="flex h-full flex-col-reverse justify-start gap-[3px]">
+					<span class="pointer-events-none absolute bottom-2 left-3 z-10 text-[9px] uppercase tracking-[0.16em] text-muted-foreground/60">Start</span>
+					<span class="pointer-events-none absolute right-3 top-2 z-10 text-[9px] uppercase tracking-[0.16em] text-muted-foreground/60">Safe</span>
+
+					<div class="flex h-full flex-col-reverse gap-[2px]">
 						{#each Array(lanes) as _, i}
-							{@const isChickenHere = phase === 'playing' && i === currentLane}
+							{@const isCurrent = phase === 'playing' && i === currentLane}
 							{@const isDead = i === deadLane}
 							{@const showCar = isDead || (revealedCars.length > 0 && revealedCars[i])}
-							{@const passed = phase !== 'playing' ? i < currentLane : i < currentLane}
+							{@const passed = i < currentLane}
 							<div
-								class="relative flex min-h-0 flex-1 items-center rounded-sm transition-colors duration-200
-									{i % 2 === 0 ? 'bg-gray-700/60' : 'bg-gray-700/30'}"
-								style="border-top:{i > 0 ? '2px dashed rgba(255,255,255,0.15)' : 'none'};"
+								class="lane relative min-h-0 flex-1 rounded-[3px]"
+								class:lane-current={isCurrent}
+								class:lane-hit={isDead}
 							>
-								{#if isChickenHere}
-									<div class="absolute left-2 z-10" style="bottom:50%;transform:translateY(50%);">
-										<svg width="26" height="26" viewBox="0 0 24 24" class="drop-shadow">
-											<ellipse cx="12" cy="14" rx="8" ry="7" fill="#fafafa" />
-											<circle cx="17" cy="9" r="5" fill="#fafafa" />
-											<polygon points="21.5,8 25,9.5 21.5,11" fill="#f97316" />
-											<circle cx="18.5" cy="8" r="1" fill="#111" />
-											<path d="M11 4 q1 -3 3 -1 l1 -2 q2 1 1 3 z" fill="#dc2626" />
-											<path d="M9 20 l-1.5 3 M13 20 l0.5 3" stroke="#f59e0b" stroke-width="1.6" />
-										</svg>
-									</div>
+								<span class="absolute left-2 top-1/2 -translate-y-1/2 font-mono text-[9px] tabular-nums text-muted-foreground/45">
+									{String(i + 1).padStart(2, '0')}
+								</span>
+								{#if passed}
+									<span class="absolute inset-y-1 left-0 w-[2px] rounded-full bg-success/45"></span>
 								{/if}
 								{#if showCar && !(phase === 'playing' && !isDead)}
-									<div class="absolute right-2" style="top:50%;transform:translateY(-50%);">
-										<svg width="34" height="18" viewBox="0 0 34 18">
-											<rect x="2" y="4" width="24" height="9" rx="3" fill={isDead ? '#ef4444' : '#3b82f6'} />
-											<path d="M26 7 l6 3 v3 h-6 z" fill={isDead ? '#ef4444' : '#3b82f6'} />
-											<rect x="27" y="7.5" width="4" height="2.5" rx="0.5" fill="#bae6fd" />
-											<circle cx="8" cy="14" r="3" fill="#18181b" />
-											<circle cx="8" cy="14" r="1.2" fill="#a1a1aa" />
-											<circle cx="24" cy="14" r="3" fill="#18181b" />
-											<circle cx="24" cy="14" r="1.2" fill="#a1a1aa" />
-										</svg>
+									<div class="absolute right-3 top-1/2 -translate-y-1/2">
+										<div class="car-body" class:car-hit={isDead}>
+											<svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true">
+												<rect x="2" y="4" width="24" height="9" rx="3" fill={isDead ? '#a44643' : '#4b5563'} />
+												<path d="M26 7 l6 3 v3 h-6 z" fill={isDead ? '#a44643' : '#4b5563'} />
+												<rect x="27" y="7.5" width="4" height="2.5" rx="0.5" fill="#bae6fd" />
+												<circle cx="8" cy="14" r="3" fill="#18181b" />
+												<circle cx="8" cy="14" r="1.2" fill="#a1a1aa" />
+												<circle cx="24" cy="14" r="3" fill="#18181b" />
+												<circle cx="24" cy="14" r="1.2" fill="#a1a1aa" />
+											</svg>
+										</div>
 									</div>
-								{/if}
-								{#if passed && phase !== 'playing'}
-									<span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-white/30">{i + 1}</span>
 								{/if}
 							</div>
 						{/each}
 					</div>
-					{#if phase === 'playing'}
-						<div class="absolute right-2 top-2 rounded bg-black/60 px-2 py-1 text-xs font-bold text-yellow-400">
-							{currentMultiplier.toFixed(2)}x → {nextMultiplier.toFixed(2)}x
+
+					{#if chickenVisible}
+						<div class="chicken pointer-events-none absolute left-8 z-20" style="bottom:{chickenBottom}%;">
+							<div class="chicken-chip" class:chicken-hit={deadLane >= 0 && lastWin === null}>
+								<svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+									<ellipse cx="12" cy="14" rx="8" ry="7" fill="#fafafa" />
+									<circle cx="17" cy="9" r="5" fill="#fafafa" />
+									<polygon points="21.5,8 25,9.5 21.5,11" fill="#d97735" />
+									<circle cx="18.5" cy="8" r="1" fill="#111" />
+									<path d="M11 4 q1 -3 3 -1 l1 -2 q2 1 1 3 z" fill="#b9463f" />
+									<path d="M9 20 l-1.5 3 M13 20 l0.5 3" stroke="#a3833c" stroke-width="1.6" />
+								</svg>
+							</div>
 						</div>
 					{/if}
 				</div>
 
-				{#if lastWin}
-					<div class="w-full rounded-lg bg-muted/50 p-2 text-center">
-						<p class="font-semibold text-green-500">Cashed out {lastWin.mult.toFixed(2)}x</p>
-						<p class="text-sm">+{formatValue(lastWin.payout - betAmount)}</p>
-					</div>
-				{:else if deadLane >= 0}
-					<div class="w-full rounded-lg bg-muted/50 p-2 text-center">
-						<p class="font-semibold text-red-500">LOSS</p>
-						<p class="text-sm">-{formatValue(betAmount)}</p>
-					</div>
-				{/if}
+				<div aria-live="polite">
+					{#if lastWin}
+						<div class="outcome outcome-win">
+							<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Crossed {currentLane} lanes</p>
+							<p class="text-sm font-semibold text-success">
+								{lastWin.mult.toFixed(2)}x · +{formatValue(lastWin.payout - betAmount)}
+							</p>
+						</div>
+					{:else if deadLane >= 0}
+						<div class="outcome outcome-loss">
+							<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Hit on lane {deadLane + 1}</p>
+							<p class="text-sm font-semibold text-destructive">Run over · -{formatValue(betAmount)}</p>
+						</div>
+					{/if}
+				</div>
 			</div>
 
-			<!-- Right: Controls -->
-			<div class="space-y-4">
+			<!-- Controls -->
+			<div class="flex min-w-0 flex-col gap-4">
 				<div>
-					<div class="mb-2 text-sm font-medium">Difficulty</div>
-					<div class="grid grid-cols-2 gap-2">
+					<div class="mb-1.5 text-xs font-medium">Difficulty</div>
+					<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
 						{#each DIFFICULTIES as d}
-							<Button
-								variant={difficulty === d.id ? 'default' : 'outline'}
-								class="h-10 text-xs"
+							<button
+								type="button"
+								aria-pressed={difficulty === d.id}
 								disabled={phase === 'playing'}
+								class="choice-cell"
+								class:choice-cell-active={difficulty === d.id}
 								onclick={() => {
 									difficulty = d.id;
 									lanes = d.lanes;
 									haptic.trigger('selection');
 								}}
 							>
-								<span class="flex items-center gap-1.5">
-									<span class="h-3 w-3 inline-block rounded-full {d.colorClass}"></span>
-									{d.label} <span class="text-muted-foreground">({d.lanes} · max {d.max})</span>
+								<span class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+									<span class="h-2 w-2 shrink-0 rounded-full {d.colorClass}"></span>
+									{d.label}
 								</span>
-							</Button>
+								<span class="text-[10px] text-muted-foreground">{d.lanes} · max {d.max}</span>
+							</button>
 						{/each}
 					</div>
 				</div>
 
 				<div>
-					<label class="mb-2 block text-sm font-medium" for="chicken-bet">Bet Amount</label>
+					<label for="chicken-bet" class="mb-1.5 block text-xs font-medium">Bet amount</label>
 					<Input
 						id="chicken-bet"
 						type="text"
+						inputmode="decimal"
 						value={betAmountDisplay}
 						oninput={handleBetAmountInput}
 						onblur={handleBetAmountBlur}
 						disabled={phase === 'playing'}
 						placeholder="Enter bet amount"
+						class="font-mono"
 					/>
-					<div class="mt-2 grid grid-cols-4 gap-2">
+					<div class="mt-1.5 grid grid-cols-4 gap-1.5">
 						{#each [0.25, 0.5, 0.75, 1] as pct}
-							<Button
-								size="sm"
-								variant="outline"
+							<button
+								type="button"
+								class="quick-bet"
 								disabled={phase === 'playing'}
 								onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT) * pct))}
 							>
 								{pct === 1 ? 'Max' : `${pct * 100}%`}
-							</Button>
+							</button>
 						{/each}
 					</div>
 				</div>
 
-				{#if phase !== 'playing'}
-					<Button class="h-12 w-full text-lg" onclick={startGame} disabled={!canBet || busy}>
-						{busy ? 'Starting...' : 'Start Crossing'}
-					</Button>
-				{:else}
-					<div class="grid grid-cols-2 gap-2">
-						<Button class="h-12 text-base" onclick={step} disabled={busy}>
-							Move Forward ({currentLane}/{lanes})
+				<div class="mt-auto">
+					{#if phase !== 'playing'}
+						<Button class="h-10 w-full" onclick={startGame} disabled={!canBet || busy} aria-busy={busy}>
+							{busy ? 'Starting…' : 'Cross the road'}
 						</Button>
-						<Button
-							class="h-12 text-base"
-							variant="secondary"
-							onclick={cashOut}
-							disabled={busy || currentLane === 0}
-						>
-							Cash Out {currentMultiplier.toFixed(2)}x
-						</Button>
-					</div>
-				{/if}
+					{:else}
+						<div class="grid grid-cols-2 gap-2">
+							<Button class="h-10" onclick={step} disabled={busy} aria-busy={busy}>
+								Move forward <span class="text-muted-foreground">({currentLane}/{lanes})</span>
+							</Button>
+							<Button
+								class="h-10"
+								variant="secondary"
+								onclick={cashOut}
+								disabled={busy || currentLane === 0}
+								aria-busy={busy}
+							>
+								Cash out {currentMultiplier.toFixed(2)}x
+							</Button>
+						</div>
+					{/if}
+					<p class="mt-2 text-center text-[11px] text-muted-foreground">Cash out to lock in your current multiplier.</p>
+				</div>
 			</div>
 		</div>
 	</CardContent>
 </Card>
+
+<style>
+	.lane {
+		background: color-mix(in srgb, var(--muted) 28%, transparent);
+		border-top: 1px dashed color-mix(in srgb, var(--foreground) 12%, transparent);
+		transition: background-color 180ms ease;
+	}
+
+	.lane-current {
+		background: color-mix(in srgb, var(--primary) 9%, var(--muted) 25%);
+		box-shadow: inset 2px 0 0 var(--primary);
+	}
+
+	.lane-hit {
+		background: color-mix(in srgb, var(--destructive) 12%, var(--muted) 20%);
+	}
+
+	.chicken {
+		transform: translateY(-50%);
+		transition: bottom 240ms cubic-bezier(0.22, 0.8, 0.25, 1);
+		will-change: bottom;
+	}
+
+	.chicken-chip {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		background: color-mix(in srgb, var(--card) 92%, transparent);
+		animation: chicken-bob 1.2s ease-in-out infinite alternate;
+	}
+
+	.chicken-hit {
+		animation: chicken-hit 340ms ease-out;
+	}
+
+	.car-body {
+		animation: car-enter 200ms ease-out;
+	}
+
+	.outcome {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-height: 52px;
+		justify-content: center;
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.5rem;
+		animation: outcome-in 200ms ease-out;
+	}
+
+	.outcome-win {
+		border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+		background: color-mix(in srgb, var(--success) 8%, var(--card));
+	}
+
+	.outcome-loss {
+		border-color: color-mix(in srgb, var(--destructive) 35%, var(--border));
+		background: color-mix(in srgb, var(--destructive) 6%, var(--card));
+	}
+
+	.choice-cell,
+	.quick-bet {
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: color-mix(in srgb, var(--muted) 30%, transparent);
+		color: var(--foreground);
+		transition:
+			background-color 140ms ease,
+			border-color 140ms ease,
+			color 140ms ease;
+	}
+
+	.choice-cell {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1px;
+		height: 2.25rem;
+		font-size: 0.6875rem;
+		line-height: 1.1;
+	}
+
+	.choice-cell:hover:not(:disabled),
+	.quick-bet:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--muted) 75%, transparent);
+	}
+
+	.choice-cell-active {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	.choice-cell-active:hover:not(:disabled) {
+		background: var(--primary);
+	}
+
+	.choice-cell-active .text-muted-foreground {
+		color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
+	}
+
+	.quick-bet {
+		height: 2rem;
+		font-size: 0.6875rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.choice-cell:disabled,
+	.quick-bet:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	@keyframes chicken-bob {
+		from { transform: translateY(0); }
+		to { transform: translateY(-2px); }
+	}
+
+	@keyframes chicken-hit {
+		0%, 100% { transform: translateX(0) rotate(0deg); }
+		25% { transform: translateX(-3px) rotate(-6deg); }
+		60% { transform: translateX(2px) rotate(5deg); }
+	}
+
+	@keyframes car-enter {
+		from { opacity: 0; transform: translateX(10px); }
+		to { opacity: 1; transform: translateX(0); }
+	}
+
+	@keyframes outcome-in {
+		from { opacity: 0; transform: translateY(4px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.chicken,
+		.lane { transition: none; }
+		.chicken-chip,
+		.chicken-hit,
+		.car-body,
+		.outcome { animation: none; }
+	}
+</style>

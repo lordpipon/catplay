@@ -3,6 +3,7 @@ import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { user, accountDeletionRequest } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
+import { verifyDangerCode } from '$lib/server/danger-code';
 
 export async function POST({ request }) {
 	const authSession = await auth.api.getSession({
@@ -19,6 +20,12 @@ export async function POST({ request }) {
 
 	if (confirmationText !== 'DELETE MY ACCOUNT') {
 		throw error(400, 'Invalid confirmation text');
+	}
+
+	try {
+		await verifyDangerCode(authSession.user.email, body.code, request.headers);
+	} catch (e) {
+		throw error(400, e instanceof Error ? e.message : 'Invalid email code');
 	}
 
 	try {

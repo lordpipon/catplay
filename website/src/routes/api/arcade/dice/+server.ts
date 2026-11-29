@@ -1,3 +1,4 @@
+import { getArcadeWinMultiplier } from '$lib/server/arcade-bonus';
 import { auth } from '$lib/auth';
 import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
@@ -77,7 +78,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			const won = gameResult === selectedNumber;
 
 			const multiplier = 3;
-			const payout = won ? roundedBet * multiplier : 0;
+			const payout = won ? roundedBet * multiplier * (await getArcadeWinMultiplier(userId)) : 0;
 			const newBalance = roundedBalance - roundedBet + payout;
 
 			const netResult = payout - roundedBet;

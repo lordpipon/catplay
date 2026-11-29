@@ -493,7 +493,7 @@
 					</Card.Root>
 
 					<Card.Root>
-						<Card.Header>
+						<Card.Header class="px-4 sm:px-6">
 							<Card.Title class="text-base">{$_('lottery.history_title')}</Card.Title>
 							<Card.Description>{$_('lottery.history_subtitle')}</Card.Description>
 						</Card.Header>
@@ -501,25 +501,25 @@
 							<Table.Root>
 								<Table.Header>
 									<Table.Row>
-										<Table.Head>{$_('lottery.history_date')}</Table.Head>
-										<Table.Head>{$_('lottery.history_pool')}</Table.Head>
-										<Table.Head>{$_('lottery.history_tickets')}</Table.Head>
-										<Table.Head>{$_('lottery.history_status')}</Table.Head>
-										<Table.Head>{$_('lottery.history_winner')}</Table.Head>
-										<Table.Head>{$_('lottery.history_prize')}</Table.Head>
+										<Table.Head class="py-3 pr-3 pl-4 sm:pr-4 sm:pl-6">{$_('lottery.history_date')}</Table.Head>
+										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_pool')}</Table.Head>
+										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_tickets')}</Table.Head>
+										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_status')}</Table.Head>
+										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_winner')}</Table.Head>
+										<Table.Head class="py-3 pr-4 pl-3 sm:pr-6 sm:pl-4">{$_('lottery.history_prize')}</Table.Head>
 									</Table.Row>
 								</Table.Header>
 								<Table.Body>
 									{#if pastDraws.length === 0}
 										<Table.Row>
-											<Table.Cell colspan={6} class="text-muted-foreground py-10 text-center">
+											<Table.Cell colspan={6} class="text-muted-foreground px-4 py-12 text-center sm:px-6">
 												{$_('lottery.no_history')}
 											</Table.Cell>
 										</Table.Row>
 									{:else}
 										{#each pastDraws as d (d.id)}
 											<Table.Row>
-												<Table.Cell class="text-sm">
+												<Table.Cell class="py-3 pr-3 pl-4 text-sm sm:pr-4 sm:pl-6">
 													{new Date(d.drawDate).toLocaleDateString('en-US', {
 														month: 'short',
 														day: 'numeric',
@@ -527,15 +527,15 @@
 														timeZone: 'UTC'
 													})}
 												</Table.Cell>
-												<Table.Cell class="font-mono text-sm">{formatValue(d.prizePool)}</Table.Cell>
-												<Table.Cell class="text-sm">{d.totalTickets.toLocaleString()}</Table.Cell>
-												<Table.Cell>
+												<Table.Cell class="px-3 py-3 font-mono text-sm sm:px-4">{formatValue(d.prizePool)}</Table.Cell>
+												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.totalTickets.toLocaleString()}</Table.Cell>
+												<Table.Cell class="px-3 py-3 sm:px-4">
 													<Badge variant={d.status === 'DRAWN' ? 'success' : 'secondary'}>
 														{d.status === 'DRAWN' ? $_('lottery.status_won') : $_('lottery.status_rollover')}
 													</Badge>
 												</Table.Cell>
-												<Table.Cell class="text-sm">{d.winnerUsername ? `@${d.winnerUsername}` : '—'}</Table.Cell>
-												<Table.Cell class="font-mono text-sm">{d.winnerPrize ? formatValue(d.winnerPrize) : '—'}</Table.Cell>
+												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.winnerUsername ? `@${d.winnerUsername}` : '—'}</Table.Cell>
+												<Table.Cell class="py-3 pr-4 pl-3 font-mono text-sm sm:pr-6 sm:pl-4">{d.winnerPrize ? formatValue(d.winnerPrize) : '—'}</Table.Cell>
 											</Table.Row>
 										{/each}
 									{/if}
@@ -716,25 +716,25 @@
 
 					{#if weeklyHistory.length > 0}
 						<Card.Root>
-							<Card.Header>
+							<Card.Header class="px-4 sm:px-6">
 								<Card.Title class="text-base">{$_('lottery.weekly.history_title')}</Card.Title>
 							</Card.Header>
 							<Card.Content class="p-0">
 								<Table.Root>
 									<Table.Header>
 										<Table.Row>
-											<Table.Head>{$_('lottery.history_date')}</Table.Head>
-											<Table.Head>{$_('lottery.weekly.drawn_numbers')}</Table.Head>
-											<Table.Head>{$_('lottery.history_pool')}</Table.Head>
-											<Table.Head>{$_('lottery.weekly.jackpot_winners')}</Table.Head>
-											<Table.Head>{$_('lottery.weekly.match5_winners')}</Table.Head>
-											<Table.Head>{$_('lottery.weekly.match4_winners')}</Table.Head>
+											<Table.Head class="py-3 pr-3 pl-4 sm:pr-4 sm:pl-6">{$_('lottery.history_date')}</Table.Head>
+											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.drawn_numbers')}</Table.Head>
+											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_pool')}</Table.Head>
+											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.jackpot_winners')}</Table.Head>
+											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.match5_winners')}</Table.Head>
+											<Table.Head class="py-3 pr-4 pl-3 sm:pr-6 sm:pl-4">{$_('lottery.weekly.match4_winners')}</Table.Head>
 										</Table.Row>
 									</Table.Header>
 									<Table.Body>
 										{#each weeklyHistory as d (d.id)}
 											<Table.Row>
-												<Table.Cell class="text-sm">
+												<Table.Cell class="py-3 pr-3 pl-4 text-sm sm:pr-4 sm:pl-6">
 													{new Date(d.drawDate).toLocaleDateString('en-US', {
 														month: 'short',
 														day: 'numeric',
@@ -742,17 +742,17 @@
 														timeZone: 'UTC'
 													})}
 												</Table.Cell>
-												<Table.Cell>
-													<div class="flex flex-wrap gap-0.5">
+												<Table.Cell class="px-3 py-3 sm:px-4">
+													<div class="flex flex-wrap gap-1 py-0.5">
 														{#each d.drawnNumbers as n}
 															<span class="bg-primary text-primary-foreground rounded px-1 py-0.5 text-xs font-mono">{n}</span>
 														{/each}
 													</div>
 												</Table.Cell>
-												<Table.Cell class="font-mono text-sm">{formatValue(d.prizePool)}</Table.Cell>
-												<Table.Cell class="text-sm">{d.jackpotWinnersCount ?? 0}</Table.Cell>
-												<Table.Cell class="text-sm">{d.match5WinnersCount ?? 0}</Table.Cell>
-												<Table.Cell class="text-sm">{d.match4WinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="px-3 py-3 font-mono text-sm sm:px-4">{formatValue(d.prizePool)}</Table.Cell>
+												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.jackpotWinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.match5WinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="py-3 pr-4 pl-3 text-sm sm:pr-6 sm:pl-4">{d.match4WinnersCount ?? 0}</Table.Cell>
 											</Table.Row>
 										{/each}
 									</Table.Body>
