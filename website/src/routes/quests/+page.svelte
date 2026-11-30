@@ -139,9 +139,12 @@
 		</div>
 	{:else}
 		<Tabs.Root bind:value={period}>
-			<Tabs.List class="mb-4 grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-3">
+			<Tabs.List class="mb-4 grid h-auto! w-full grid-cols-1 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-3">
 				{#each periods as item (item.value)}
-					<Tabs.Trigger value={item.value} class="rounded-md px-3 py-2 text-xs font-medium sm:text-sm">
+					<Tabs.Trigger
+						value={item.value}
+						class="h-auto rounded-md px-3 py-2 text-xs font-medium sm:text-sm"
+					>
 						{item.label}
 					</Tabs.Trigger>
 				{/each}
@@ -151,9 +154,12 @@
 				<p class="mb-3 text-sm text-muted-foreground">{activePeriod.note}</p>
 
 				<Tabs.Root bind:value={difficulty}>
-					<Tabs.List class="mb-4 grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+					<Tabs.List class="mb-4 grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4">
 						{#each difficulties as level (level.value)}
-							<Tabs.Trigger value={level.value} class="rounded-md px-3 py-1.5 text-xs font-medium">
+							<Tabs.Trigger
+								value={level.value}
+								class="h-auto rounded-md px-3 py-1.5 text-xs font-medium"
+							>
 								{level.label}
 							</Tabs.Trigger>
 						{/each}
@@ -192,12 +198,12 @@
 											</span>
 											<span class="flex flex-wrap items-center justify-end gap-1.5 text-sm font-bold">
 												{#if quest.rewardType === 'gems'}
-													<HugeiconsIcon icon={GemIcon} class="size-3.5 text-yellow-500" />
+													<HugeiconsIcon icon={GemIcon} class="size-3.5 text-purple-500" />
 												{:else}
 													{quest.rewardLabel || formatValue(Number(quest.rewardAmount))}
 												{/if}
 												{#if Number(quest.gemReward) > 0}
-													<span class="inline-flex items-center gap-1 rounded-md bg-yellow-500/10 px-1.5 py-0.5 text-xs font-semibold text-yellow-600 dark:text-yellow-400">
+													<span class="inline-flex items-center gap-1 rounded-md bg-purple-500/10 px-1.5 py-0.5 text-xs font-semibold text-purple-600 dark:text-purple-400">
 														<HugeiconsIcon icon={GemIcon} class="size-3.5" />
 														{quest.gemReward}
 													</span>
