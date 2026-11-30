@@ -2,60 +2,13 @@ import { auth } from '$lib/auth';
 import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import {
-	user, battlepassSeason, battlepassTier, battlepassProgress, transaction,
-	userPortfolio, coin, lotteryTicket, predictionBet
+	user, battlepassSeason, battlepassTier, battlepassProgress
 } from '$lib/server/db/schema';
-import { eq, and, count, sql } from 'drizzle-orm';
+import { eq, and, lt, sql } from 'drizzle-orm';
 import { hasFlag } from '$lib/data/flags';
+import { getActivityCounts as getRawCounts } from '$lib/server/activity';
 import type { RequestHandler } from './$types';
 import { createNotification } from '$lib/server/notification';
-
-// Task types tracked as "since joining the battlepass" (delta vs baseline)
-const DELTA_TYPES = new Set(['trades', 'arcade_games']);
-
-async function getRawCounts(userId: number, userData: any) {
-	const [tradeRes] = await db
-		.select({
-			trades: count(),
-			uniqueCoins: sql<string>`COUNT(DISTINCT ${transaction.coinId})`,
-			volume: sql<string>`COALESCE(SUM(CASE WHEN ${transaction.type} IN ('BUY','SELL') THEN CAST(${transaction.totalBaseCurrencyAmount} AS NUMERIC) ELSE 0 END), 0)`
-		})
-		.from(transaction)
-		.where(eq(transaction.userId, userId));
-
-	const [holdingsRes] = await db
-		.select({ cnt: count() })
-		.from(userPortfolio)
-		.where(and(eq(userPortfolio.userId, userId), sql`CAST(${userPortfolio.quantity} AS NUMERIC) > 0`));
-
-	const [holdingsValue] = await db
-		.select({ value: sql<string>`COALESCE(SUM(CAST(${userPortfolio.quantity} AS NUMERIC) * CAST(${coin.currentPrice} AS NUMERIC)), 0)` })
-		.from(userPortfolio)
-		.leftJoin(coin, eq(userPortfolio.coinId, coin.id))
-		.where(eq(userPortfolio.userId, userId));
-
-	const [lotteryRes] = await db
-		.select({ tickets: sql<string>`COALESCE(SUM(${lotteryTicket.quantity}), 0)` })
-		.from(lotteryTicket)
-		.where(eq(lotteryTicket.userId, userId));
-
-	const [predRes] = await db
-		.select({ cnt: count() })
-		.from(predictionBet)
-		.where(eq(predictionBet.userId, userId));
-
-	return {
-		trades: Number(tradeRes?.trades ?? 0),
-		arcade_games: Number(userData?.totalArcadeGamesPlayed ?? 0),
-		login_streak: Number(userData?.loginStreak ?? 0),
-		unique_coins: Number(tradeRes?.uniqueCoins ?? 0),
-		volume_traded: Math.floor(Number(tradeRes?.volume ?? 0)),
-		holdings: Number(holdingsRes?.cnt ?? 0),
-		portfolio_value: Math.floor(Number(userData?.baseCurrencyBalance ?? 0)) + Math.floor(Number(holdingsValue?.value ?? 0)),
-		lottery_tickets: Number(lotteryRes?.tickets ?? 0),
-		predictions: Number(predRes?.cnt ?? 0)
-	};
-}
 
 // Delta = current - baseline (what was earned SINCE joining the battlepass)
 function getDeltaCounts(raw: Record<string, number>, progress: any) {
@@ -78,6 +31,15 @@ function isTierComplete(tier: { taskType: string; taskTarget: number }, counts: 
 
 function getCountsForVerification(raw: Record<string, number>, progress: any) {
 	return getMergedCounts(raw, progress);
+}
+
+function parseClaimed(value: string | null | undefined): number[] {
+	try {
+		const parsed = JSON.parse(value || '[]');
+		return Array.isArray(parsed) ? parsed.map(Number).filter(Number.isInteger) : [];
+	} catch {
+		return [];
+	}
 }
 
 export const GET: RequestHandler = async ({ request }) => {
@@ -126,36 +88,39 @@ export const GET: RequestHandler = async ({ request }) => {
 
 	const delta = getMergedCounts(raw, progress);
 
-	// Level = number of consecutive free tiers completed
+	// Level = highest consecutive free-tier reward claimed. No early unlocks:
+	// level 3 cannot be reached until level 2 has been claimed first.
 	const freeTiers = tiers.filter(t => t.tier === 'free').sort((a, b) => a.level - b.level);
+	const claimedIds = parseClaimed(progress.claimedTiers);
 	let computedLevel = 0;
 	for (const tier of freeTiers) {
-		if (isTierComplete(tier, delta)) {
+		if (claimedIds.includes(tier.id)) {
 			computedLevel = tier.level;
 		} else {
 			break;
 		}
 	}
 
-	// Levels never regress: absolute tasks (net worth, holdings, streak) fluctuate
-	// over time and already-claimed rewards must stay valid — only write increases
-	if (computedLevel > progress.level) {
+	const previousLevel = progress.level;
+	if (computedLevel !== previousLevel) {
 		// Persist progress first. A notification failure must never roll back
 		// the level the user just earned.
 		[progress] = await db.update(battlepassProgress)
 			.set({ level: computedLevel, xp: computedLevel * 100 })
 			.where(and(eq(battlepassProgress.userId, userId), eq(battlepassProgress.seasonId, season.id)))
 			.returning();
-		try {
-			await createNotification(
-				session.user.id.toString(),
-				'BATTLEPASS',
-				`Battlepass Level ${computedLevel}!`,
-				`You reached Level ${computedLevel}. New rewards are ready to claim!`,
-				'/battlepass'
-			);
-		} catch (e) {
-			console.error('Battlepass level notification failed:', e);
+		if (computedLevel > previousLevel) {
+			try {
+				await createNotification(
+					session.user.id.toString(),
+					'BATTLEPASS',
+					`Battlepass Level ${computedLevel}!`,
+					`You reached Level ${computedLevel}. New rewards are ready to claim!`,
+					'/battlepass'
+				);
+			} catch (e) {
+				console.error('Battlepass level notification failed:', e);
+			}
 		}
 	}
 
@@ -223,20 +188,41 @@ export const POST: RequestHandler = async ({ request }) => {
 				return json({ error: `Task not complete yet: ${tier.taskDescription}` }, { status: 400 });
 		}
 
-		// Manual/final tiers unlock once every prior level is done.
-		const requiredLevel = tier.taskType === 'manual' ? Math.max(0, tier.level - 1) : tier.level;
+		let claimed = parseClaimed(progress.claimedTiers);
+		if (claimed.includes(tierId)) return json({ error: 'Already claimed' }, { status: 400 });
+
+		// No early unlock: every earlier reward in the same track must be claimed
+		// before this level can be marked complete.
+		const earlierTiers = await db
+			.select({ id: battlepassTier.id })
+			.from(battlepassTier)
+			.where(
+				and(
+					eq(battlepassTier.seasonId, tier.seasonId),
+					eq(battlepassTier.tier, tier.tier),
+					lt(battlepassTier.level, tier.level)
+				)
+			);
+		if (earlierTiers.some((earlier) => !claimed.includes(earlier.id)))
+			return json({ error: 'Claim earlier levels first — no early unlock' }, { status: 400 });
+
+		const requiredLevel = Math.max(0, tier.level - 1);
 		if (progress.level < requiredLevel)
 			return json({ error: `Complete previous levels first (you are level ${progress.level})` }, { status: 400 });
 
-		let claimed: number[] = [];
-		try {
-			const parsed = JSON.parse(progress.claimedTiers || '[]');
-			if (Array.isArray(parsed)) claimed = parsed.map(Number).filter(Number.isInteger);
-		} catch {
-			claimed = [];
-		}
-		if (claimed.includes(tierId)) return json({ error: 'Already claimed' }, { status: 400 });
 		claimed.push(tierId);
+
+		// Level is driven by the free track in strict order.
+		const seasonTiers = await db
+			.select({ id: battlepassTier.id, level: battlepassTier.level, tier: battlepassTier.tier })
+			.from(battlepassTier)
+			.where(eq(battlepassTier.seasonId, tier.seasonId))
+			.orderBy(battlepassTier.level, battlepassTier.tier);
+		let nextLevel = 0;
+		for (const freeTier of seasonTiers.filter((t) => t.tier === 'free')) {
+			if (!claimed.includes(freeTier.id)) break;
+			nextLevel = freeTier.level;
+		}
 
 		const rewardAmount = Number(tier.rewardAmount) || 0;
 		const userUpdate: any = { updatedAt: new Date() };
@@ -253,8 +239,8 @@ export const POST: RequestHandler = async ({ request }) => {
 			await tx.update(battlepassProgress)
 				.set({
 					claimedTiers: JSON.stringify(claimed),
-					level: Math.max(progress.level, tier.level),
-					xp: Math.max(progress.level, tier.level) * 100
+					level: nextLevel,
+					xp: nextLevel * 100
 				})
 				.where(and(eq(battlepassProgress.userId, userId), eq(battlepassProgress.seasonId, tier.seasonId)));
 		});

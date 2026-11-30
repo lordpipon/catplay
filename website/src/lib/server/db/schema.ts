@@ -933,6 +933,56 @@ export const battlepassProgress = pgTable(
 	})
 );
 
+// ---- Quests ----
+
+export const questDefinition = pgTable(
+	'quest_definition',
+	{
+		id: serial('id').primaryKey(),
+		period: varchar('period', { length: 10 }).notNull(),
+		difficulty: varchar('difficulty', { length: 10 }).notNull(),
+		title: varchar('title', { length: 100 }).notNull(),
+		taskDescription: varchar('task_description', { length: 200 }).notNull(),
+		taskType: varchar('task_type', { length: 50 }).notNull(),
+		taskTarget: integer('task_target').notNull().default(1),
+		rewardType: varchar('reward_type', { length: 20 }).notNull().default('cash'),
+		rewardAmount: decimal('reward_amount', { precision: 30, scale: 8 }).notNull().default('0'),
+		rewardLabel: varchar('reward_label', { length: 100 }),
+		sortOrder: integer('sort_order').notNull().default(0),
+		isActive: boolean('is_active').notNull().default(true)
+	},
+	(table) => ({
+		periodDifficultySortUnique: unique('quest_definition_period_difficulty_sort_unique').on(
+			table.period,
+			table.difficulty,
+			table.sortOrder
+		)
+	})
+);
+
+export const questProgress = pgTable(
+	'quest_progress',
+	{
+		id: serial('id').primaryKey(),
+		userId: integer('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+		questId: integer('quest_id').notNull().references(() => questDefinition.id, { onDelete: 'cascade' }),
+		periodKey: varchar('period_key', { length: 24 }).notNull(),
+		baselines: text('baselines').notNull().default('{}'),
+		claimed: boolean('claimed').notNull().default(false),
+		claimedAt: timestamp('claimed_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => ({
+		userQuestPeriodUnique: unique('quest_progress_user_quest_period_unique').on(
+			table.userId,
+			table.questId,
+			table.periodKey
+		),
+		userIdIdx: index('quest_progress_user_id_idx').on(table.userId),
+		periodKeyIdx: index('quest_progress_period_key_idx').on(table.periodKey)
+	})
+);
+
 // ---- Friends ----
 
 export const friendship = pgTable(

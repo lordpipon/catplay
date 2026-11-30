@@ -39,6 +39,7 @@
 		ShoppingBasket01Icon,
 		GemIcon,
 		Award05Icon,
+		File01Icon,
 		ArrowDown01Icon,
 		UserGroupIcon,
 		Money01Icon,
@@ -91,6 +92,7 @@
 			{ title: 'Messages', url: '/chat', icon: Message01Icon },
 			{ title: 'VIP', url: '/vip', icon: CrownIcon },
 			{ title: 'Battlepass', url: '/battlepass', icon: Award05Icon },
+			{ title: 'Quests', url: '/quests', icon: File01Icon },
 			{ title: 'Updates', url: '/updates', icon: News01Icon },
 			{ title: $_('page_names.about'), url: '/about', icon: InformationCircleIcon },
 		]
