@@ -948,6 +948,7 @@ export const questDefinition = pgTable(
 		rewardType: varchar('reward_type', { length: 20 }).notNull().default('cash'),
 		rewardAmount: decimal('reward_amount', { precision: 30, scale: 8 }).notNull().default('0'),
 		rewardLabel: varchar('reward_label', { length: 100 }),
+		gemReward: integer('gem_reward').notNull().default(0),
 		sortOrder: integer('sort_order').notNull().default(0),
 		isActive: boolean('is_active').notNull().default(true)
 	},

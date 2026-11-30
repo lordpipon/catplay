@@ -216,10 +216,20 @@ export const POST: RequestHandler = async ({ request }) => {
 		return json({ error: `Task not complete yet: ${quest.taskDescription}` }, { status: 400 });
 
 	const rewardAmount = Number(quest.rewardAmount) || 0;
+	const cashReward = quest.rewardType === 'gems' ? 0 : rewardAmount;
+	const gemReward =
+		(quest.rewardType === 'gems' ? rewardAmount : 0) + (Number(quest.gemReward) || 0);
+	const rewardLabel = [
+		cashReward > 0 ? quest.rewardLabel || `$${cashReward}` : null,
+		gemReward > 0 ? `${gemReward} gems` : null
+	]
+		.filter(Boolean)
+		.join(' + ');
+
 	const userUpdate: any = { updatedAt: now };
-	if (quest.rewardType === 'gems') userUpdate.gems = sql`${user.gems} + ${rewardAmount}`;
-	if (quest.rewardType === 'cash')
-		userUpdate.baseCurrencyBalance = sql`CAST(${user.baseCurrencyBalance} AS NUMERIC) + ${rewardAmount}`;
+	if (cashReward > 0)
+		userUpdate.baseCurrencyBalance = sql`CAST(${user.baseCurrencyBalance} AS NUMERIC) + ${cashReward}`;
+	if (gemReward > 0) userUpdate.gems = sql`${user.gems} + ${gemReward}`;
 
 	const claimed = await db.transaction(async (tx) => {
 		const [updatedRow] = await tx
@@ -240,7 +250,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			session.user.id.toString(),
 			'BATTLEPASS',
 			'Quest completed!',
-			`${quest.title}: ${quest.rewardLabel || `+ ${rewardAmount}`}`,
+			`${quest.title}: ${rewardLabel}`,
 			'/quests'
 		);
 	} catch (error) {
@@ -249,6 +259,11 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	return json({
 		success: true,
-		reward: { type: quest.rewardType, amount: rewardAmount, label: quest.rewardLabel }
+		reward: {
+			type: quest.rewardType,
+			amount: cashReward,
+			gems: gemReward,
+			label: rewardLabel
+		}
 	});
 };

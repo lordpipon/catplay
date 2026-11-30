@@ -1,18 +1,50 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import * as Card from '$lib/components/ui/card';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import { Progress } from '$lib/components/ui/progress';
 	import SEO from '$lib/components/self/SEO.svelte';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { CrownIcon, Tick01Icon, LockIcon, Award01Icon, GemIcon } from '@hugeicons/core-free-icons';
+	import {
+		Calendar01Icon,
+		CrownIcon,
+		Tick01Icon,
+		LockIcon,
+		Award01Icon,
+		GemIcon
+	} from '@hugeicons/core-free-icons';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import SignInConfirmDialog from '$lib/components/self/SignInConfirmDialog.svelte';
 	import { goto } from '$app/navigation';
 	import { formatValue } from '$lib/utils';
 
-	interface Season { id: number; name: string; description: string; startsAt: string; endsAt: string; isActive: boolean; }
-	interface Tier { id: number; seasonId: number; level: number; tier: string; taskDescription: string; taskType: string; taskTarget: number; rewardType: string; rewardAmount: string; rewardLabel: string; }
-	interface Progress { level: number; xp: number; claimedTiers: string; }
+	interface Season {
+		id: number;
+		name: string;
+		description: string;
+		startsAt: string;
+		endsAt: string;
+		isActive: boolean;
+	}
+	interface Tier {
+		id: number;
+		seasonId: number;
+		level: number;
+		tier: string;
+		taskDescription: string;
+		taskType: string;
+		taskTarget: number;
+		rewardType: string;
+		rewardAmount: string;
+		rewardLabel: string;
+	}
+	interface Progress {
+		level: number;
+		xp: number;
+		claimedTiers: string;
+	}
 
 	let season = $state<Season | null>(null);
 	let tiers = $state<Tier[]>([]);
@@ -31,11 +63,17 @@
 			return [];
 		}
 	});
-	let levels = $derived([...new Set(tiers.map(t => t.level))].sort((a, b) => a - b));
+	let levels = $derived([...new Set(tiers.map((t) => t.level))].sort((a, b) => a - b));
 	let currentLevel = $derived(progress?.level ?? 0);
+	let claimedFreeCount = $derived(
+		tiers.filter((tier) => tier.tier === 'free' && claimedIds.includes(tier.id)).length
+	);
+	let progressPct = $derived(
+		levels.length > 0 ? Math.round((currentLevel / levels.length) * 100) : 0
+	);
 
 	function tierForLevel(tierType: 'free' | 'premium', level: number): Tier | undefined {
-		return tiers.find(t => t.tier === tierType && t.level === level);
+		return tiers.find((t) => t.tier === tierType && t.level === level);
 	}
 
 	function isTierComplete(tier: Tier): boolean {
@@ -58,7 +96,8 @@
 
 	function taskProgress(tier: Tier): { current: number; target: number; pct: number } {
 		const current = Math.min(counts[tier.taskType] ?? 0, tier.taskTarget);
-		const pct = tier.taskTarget > 0 ? Math.min(100, Math.round((current / tier.taskTarget) * 100)) : 100;
+		const pct =
+			tier.taskTarget > 0 ? Math.min(100, Math.round((current / tier.taskTarget) * 100)) : 100;
 		return { current, target: tier.taskTarget, pct };
 	}
 
@@ -67,6 +106,17 @@
 		const amount = Math.round(Number(tier.rewardAmount) || 0);
 		const cash = tier.tier === 'premium' ? amount * 25 : 0;
 		return { amount, cash };
+	}
+
+	function formatDate(isoDate: string): string {
+		const date = new Date(isoDate);
+		if (Number.isNaN(date.getTime())) return isoDate.slice(0, 10);
+		return date.toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric',
+			timeZone: 'UTC'
+		});
 	}
 
 	async function load() {
@@ -89,11 +139,14 @@
 	let claimingAll = $state(false);
 	let shouldSignIn = $state(false);
 
-	let claimableTiers = $derived(tiers.filter(tier => canClaim(tier)));
+	let claimableTiers = $derived(tiers.filter((tier) => canClaim(tier)));
 
 	async function claimAll() {
 		if (claimingAll || claimableTiers.length === 0) return;
-		if (!$USER_DATA) { shouldSignIn = true; return; }
+		if (!$USER_DATA) {
+			shouldSignIn = true;
+			return;
+		}
 		claimingAll = true;
 		let claimed = 0;
 		let failed = 0;
@@ -120,7 +173,9 @@
 						};
 					}
 				} else failed++;
-			} catch { failed++; }
+			} catch {
+				failed++;
+			}
 		}
 		await load();
 		claimingAll = false;
@@ -129,7 +184,10 @@
 	}
 
 	async function claim(tier: Tier) {
-		if (!$USER_DATA) { shouldSignIn = true; return; }
+		if (!$USER_DATA) {
+			shouldSignIn = true;
+			return;
+		}
 		claiming = tier.id;
 		try {
 			const res = await fetch('/api/battlepass', {
@@ -155,169 +213,216 @@
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
-	<!-- Masthead -->
-	<header class="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-		<div class="flex items-end justify-between gap-4">
-			<div class="min-w-0">
-				<h1 class="text-[clamp(2rem,8vw,3.25rem)] font-bold leading-none tracking-tight">
-					Battle<span class="text-amber-600 dark:text-amber-400">pass</span>
-				</h1>
-				<p class="mt-2 text-sm text-muted-foreground">Complete tasks, claim rewards in order, repeat every 3 months.</p>
-			</div>
-			<div class="shrink-0 rounded-xl bg-muted/60 px-3 py-2 text-right">
-				<p class="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Level</p>
-				<p class="font-mono text-2xl font-bold leading-none tabular-nums tracking-tight sm:text-3xl">{String(currentLevel).padStart(2, '0')}</p>
-			</div>
+<div class="container mx-auto max-w-6xl p-6 pb-16">
+	<header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+		<div>
+			<h1 class="text-3xl font-bold">Battlepass</h1>
+			<p class="mt-1 max-w-2xl text-muted-foreground">
+				Complete tasks and claim rewards in order. Each season runs for 3 months.
+			</p>
 		</div>
 		{#if season}
-			<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-[11px]">
-				<span class="font-semibold uppercase tracking-[0.12em]">Resets every 3 months</span>
-				<span class="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-					{season.startsAt.slice(0, 10)} / {season.endsAt.slice(0, 10)}
-				</span>
+			<div class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+				<HugeiconsIcon icon={Calendar01Icon} class="h-4 w-4 text-muted-foreground" />
+				<span class="text-muted-foreground">Ends</span>
+				<span class="font-medium">{formatDate(season.endsAt)}</span>
 			</div>
 		{/if}
 	</header>
 
 	{#if loading}
-		<div class="mt-5 space-y-2">
-			{#each Array(5) as _}
-				<div class="h-24 animate-pulse rounded-2xl border border-border bg-muted/40"></div>
-			{/each}
+		<div class="space-y-3">
+			<div class="h-28 animate-pulse rounded-xl border bg-muted/40"></div>
+			<div class="h-96 animate-pulse rounded-xl border bg-muted/40"></div>
 		</div>
 	{:else if !season}
-		<div class="mt-5 rounded-2xl border border-border bg-card p-10 text-center shadow-sm">
-			<HugeiconsIcon icon={Award01Icon} class="mx-auto size-8 text-muted-foreground" />
-			<p class="mt-3 text-2xl font-bold">No active season</p>
-			<p class="mt-1 text-sm text-muted-foreground">Check back soon.</p>
-		</div>
+		<Card.Root>
+			<Card.Content class="p-10 text-center">
+				<HugeiconsIcon icon={Award01Icon} class="mx-auto h-8 w-8 text-muted-foreground" />
+				<p class="mt-3 text-xl font-semibold">No active season</p>
+				<p class="mt-1 text-sm text-muted-foreground">Check back soon.</p>
+			</Card.Content>
+		</Card.Root>
 	{:else}
-		<!-- Progress rail -->
-		<div class="mt-5 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
-			<div class="flex gap-1" aria-hidden="true">
-				{#each levels as level}
-					<span class="h-2 flex-1 rounded-full {currentLevel >= level ? 'bg-amber-400' : currentLevel === level - 1 ? 'bg-amber-400/35' : 'bg-foreground/10'}"></span>
-				{/each}
-			</div>
-			<p class="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-				{levels.length} levels · level {currentLevel} reached
-			</p>
-		</div>
-
-		<!-- Action bar -->
-		<div class="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
-			{#if claimableTiers.length > 0}
-				<Button
-					class="h-8 rounded-lg bg-amber-400 px-3 text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-950 hover:bg-amber-300"
-					onclick={claimAll}
-					disabled={claimingAll}
-				>
-					{claimingAll ? 'Claiming...' : `Claim all (${claimableTiers.length})`}
-				</Button>
-			{/if}
-			{#if !isVip}
-				<Button
-					variant="outline"
-					onclick={() => goto('/vip')}
-					class="h-8 gap-1.5 rounded-lg border-amber-500/60 px-3 text-[11px] font-bold uppercase tracking-[0.1em] text-amber-700 hover:bg-amber-500/10 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200"
-				>
-					<HugeiconsIcon icon={CrownIcon} class="size-3.5" />Upgrade to VIP
-				</Button>
-			{:else}
-				<span class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-500/50 px-3 text-[11px] font-bold uppercase tracking-[0.1em] text-amber-700 dark:text-amber-300">
-					<HugeiconsIcon icon={CrownIcon} class="size-3.5" />VIP active
-				</span>
-			{/if}
-			<div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-				<span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm border border-border bg-foreground/5"></span>Free</span>
-				<span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm border-l-2 border-amber-500 bg-amber-500/5"></span>Premium</span>
-				<span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-emerald-600"></span>Claimed</span>
-			</div>
-		</div>
-
-		<!-- Ladder -->
-		<div class="mt-3 space-y-2">
-			{#each levels as level}
-				{@const free = tierForLevel('free', level)}
-				{@const premium = tierForLevel('premium', level)}
-				{@const unlocked = currentLevel >= level}
-				{@const isNext = currentLevel === level - 1}
-				{@const isCurrent = currentLevel === level}
-
-				<div class="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm sm:grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] {isNext ? 'ring-1 ring-amber-400/40' : ''}">
-					<!-- Level number -->
-					<div class="flex items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2 sm:justify-center sm:px-0 sm:py-2">
-						<span class="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground sm:hidden">Level</span>
-						<span class="inline-flex h-6 min-w-7 items-center justify-center rounded-md px-1 font-mono text-xs font-bold tabular-nums {isCurrent ? 'bg-foreground text-background' : isNext ? 'text-amber-700 dark:text-amber-300' : unlocked ? 'text-foreground' : 'text-muted-foreground/50'}">
-							{String(level).padStart(2, '0')}
-						</span>
+		<Card.Root class="mb-4">
+			<Card.Content class="p-4 sm:p-5">
+				<div class="flex flex-col gap-4 lg:flex-row lg:items-center">
+					<div class="flex items-center gap-3">
+						<div class="grid size-12 shrink-0 place-items-center rounded-lg bg-muted text-xl font-bold tabular-nums">
+							{currentLevel}
+						</div>
+						<div>
+							<p class="font-medium">
+								Level {currentLevel}
+								<span class="text-muted-foreground">/ {levels.length}</span>
+							</p>
+							<p class="text-sm text-muted-foreground">{claimedFreeCount} free rewards claimed</p>
+						</div>
 					</div>
 
-					<!-- Free lane -->
-					{#if free}
-						{@const claimed = claimedIds.includes(free.id)}
-						{@const claimable = canClaim(free)}
-						{@const prog = taskProgress(free)}
-						<div class="rounded-xl border border-border/70 bg-background/40 px-3 py-2.5">
-							<span class="mb-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground sm:hidden">Free track</span>
-							<div class="flex items-start justify-between gap-3">
-								<div class="min-w-0">
-									<p class="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground" title={free.taskDescription}>{free.taskDescription}</p>
-									<p class="mt-0.5 truncate text-sm font-bold leading-tight {claimed ? 'text-muted-foreground' : ''}">{@render rewardText(free)}</p>
-								</div>
-								{#if claimed}
-									<span class="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-emerald-700 dark:text-emerald-400"><HugeiconsIcon icon={Tick01Icon} class="size-3" />Claimed</span>
-								{:else if claimable}
-									<Button size="xs" class="h-6 rounded-lg px-2 text-[10px] font-bold uppercase tracking-[0.1em]" onclick={() => claim(free)} disabled={claiming === free.id}>
-										{claiming === free.id ? '...' : 'Claim'}
-									</Button>
-								{:else}
-									<span class="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">{prog.current}<span class="text-foreground/30">/{prog.target}</span></span>
-								{/if}
-							</div>
-							{#if !claimed && free.taskType !== 'manual'}
-								<div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
-									<div class="h-full rounded-full bg-foreground/60 transition-[width] duration-300" style="width:{prog.pct}%"></div>
-								</div>
-							{/if}
+					<div class="min-w-0 flex-1">
+						<Progress value={currentLevel} max={levels.length || 1} />
+						<div class="mt-2 flex justify-between text-xs text-muted-foreground">
+							<span>Season progress</span>
+							<span class="tabular-nums">{progressPct}%</span>
 						</div>
-					{:else}<div class="rounded-xl border border-border/70 bg-background/40"></div>{/if}
+					</div>
 
-					<!-- Premium lane -->
-					{#if premium}
-						{@const claimed = claimedIds.includes(premium.id)}
-						{@const claimable = canClaim(premium)}
-						{@const prog = taskProgress(premium)}
-						<div class="rounded-xl border border-amber-500/30 bg-amber-500/[0.04] px-3 py-2.5">
-							<span class="mb-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-300 sm:hidden">Premium track</span>
-							<div class="flex items-start justify-between gap-3">
-								<div class="min-w-0">
-									<p class="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-700/80 dark:text-amber-300/70" title={premium.taskDescription}>{premium.taskDescription}</p>
-									<p class="mt-0.5 truncate text-sm font-bold leading-tight {claimed ? 'text-muted-foreground' : 'text-amber-900 dark:text-amber-200'}">{@render rewardText(premium)}</p>
-								</div>
-								{#if !isVip}
-									<span class="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-amber-700/80 dark:text-amber-300/70"><HugeiconsIcon icon={LockIcon} class="size-3" />VIP</span>
-								{:else if claimed}
-									<span class="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-emerald-700 dark:text-emerald-400"><HugeiconsIcon icon={Tick01Icon} class="size-3" />Claimed</span>
-								{:else if claimable}
-									<Button size="xs" class="h-6 rounded-lg bg-amber-400 px-2 text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-950 hover:bg-amber-300" onclick={() => claim(premium)} disabled={claiming === premium.id}>
-										{claiming === premium.id ? '...' : 'Claim'}
-									</Button>
-								{:else}
-									<span class="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">{prog.current}<span class="text-foreground/30">/{prog.target}</span></span>
-								{/if}
-							</div>
-							{#if !claimed && isVip && premium.taskType !== 'manual'}
-								<div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
-									<div class="h-full rounded-full bg-amber-500 transition-[width] duration-300" style="width:{prog.pct}%"></div>
-								</div>
-							{/if}
-						</div>
-					{:else}<div class="rounded-xl border border-amber-500/30 bg-amber-500/[0.04]"></div>{/if}
+					<div class="flex flex-wrap items-center gap-2">
+						{#if claimableTiers.length > 0}
+							<Button onclick={claimAll} disabled={claimingAll}>
+								{claimingAll ? 'Claiming...' : `Claim all (${claimableTiers.length})`}
+							</Button>
+						{/if}
+						{#if !isVip}
+							<Button variant="outline" onclick={() => goto('/vip')}>
+								<HugeiconsIcon icon={CrownIcon} class="h-4 w-4 text-yellow-500" />
+								Get VIP
+							</Button>
+						{:else}
+							<Badge variant="outline" class="h-8 gap-1.5 px-3 text-yellow-600 dark:text-yellow-400">
+								<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5" />
+								VIP active
+							</Badge>
+						{/if}
+					</div>
 				</div>
-			{/each}
-		</div>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root class="gap-0 overflow-hidden py-0">
+			<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-3 border-b py-4">
+				<div>
+					<Card.Title class="text-base">Reward track</Card.Title>
+					<Card.Description>Free and premium rewards, claimed in level order.</Card.Description>
+				</div>
+				<div class="flex items-center gap-4 text-xs text-muted-foreground">
+					<span>Free</span>
+					<span class="flex items-center gap-1">
+						<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5 text-yellow-500" />
+						Premium
+					</span>
+				</div>
+			</Card.Header>
+
+			<div class="hidden border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+				<span>Level</span>
+				<span>Free reward</span>
+				<span class="flex items-center gap-1">
+					<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5 text-yellow-500" />
+					Premium reward
+				</span>
+			</div>
+
+			<div class="divide-y">
+				{#each levels as level}
+					{@const free = tierForLevel('free', level)}
+					{@const premium = tierForLevel('premium', level)}
+					{@const unlocked = currentLevel >= level}
+					{@const isCurrent = currentLevel === level}
+					{@const isNext = currentLevel === level - 1}
+
+					<div class="grid gap-2 px-3 py-3 sm:grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3 sm:px-4 {isNext ? 'bg-muted/25' : ''}">
+						<div class="flex items-center justify-between sm:justify-start">
+							<span class="text-xs text-muted-foreground sm:hidden">Level</span>
+							<span class="grid h-7 min-w-8 place-items-center rounded-md border px-1 text-xs font-semibold tabular-nums {isCurrent ? 'bg-primary text-primary-foreground' : unlocked ? 'bg-muted/40' : 'text-muted-foreground'}">
+								{level}
+							</span>
+						</div>
+
+						{#if free}
+							{@const claimed = claimedIds.includes(free.id)}
+							{@const claimable = canClaim(free)}
+							{@const prog = taskProgress(free)}
+							<div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2 {claimed ? 'bg-muted/30' : ''}">
+								<div class="min-w-0">
+									<p class="text-[11px] font-medium text-muted-foreground sm:hidden">Free</p>
+									<p class="truncate text-xs text-muted-foreground" title={free.taskDescription}>
+										{free.taskDescription}
+									</p>
+									<p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold {claimed ? 'text-muted-foreground' : ''}">
+										<span>{@render rewardText(free)}</span>
+										{#if !claimed && free.taskType !== 'manual'}
+											<span class="text-xs font-normal tabular-nums text-muted-foreground">
+												{prog.current}/{prog.target}
+											</span>
+										{/if}
+									</p>
+								</div>
+								<div class="shrink-0">
+									{#if claimed}
+										<Badge variant="secondary" class="gap-1">
+											<HugeiconsIcon icon={Tick01Icon} class="h-3 w-3" />
+											Claimed
+										</Badge>
+									{:else if claimable}
+										<Button
+											size="sm"
+											class="h-7 px-2.5 text-xs"
+											onclick={() => claim(free)}
+											disabled={claiming === free.id}
+										>
+											{claiming === free.id ? '...' : 'Claim'}
+										</Button>
+									{/if}
+								</div>
+							</div>
+						{:else}
+							<div class="rounded-lg border"></div>
+						{/if}
+
+						{#if premium}
+							{@const claimed = claimedIds.includes(premium.id)}
+							{@const claimable = canClaim(premium)}
+							{@const prog = taskProgress(premium)}
+							<div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-2">
+								<div class="min-w-0">
+									<p class="flex items-center gap-1 text-[11px] font-medium text-yellow-600 dark:text-yellow-400 sm:hidden">
+										<HugeiconsIcon icon={CrownIcon} class="h-3 w-3" />
+										Premium
+									</p>
+									<p class="truncate text-xs text-muted-foreground" title={premium.taskDescription}>
+										{premium.taskDescription}
+									</p>
+									<p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold {claimed ? 'text-muted-foreground' : ''}">
+										<span>{@render rewardText(premium)}</span>
+										{#if !claimed && premium.taskType !== 'manual'}
+											<span class="text-xs font-normal tabular-nums text-muted-foreground">
+												{prog.current}/{prog.target}
+											</span>
+										{/if}
+									</p>
+								</div>
+								<div class="shrink-0">
+									{#if !isVip}
+										<Badge variant="outline" class="gap-1 text-yellow-600 dark:text-yellow-400">
+											<HugeiconsIcon icon={LockIcon} class="h-3 w-3" />
+											VIP
+										</Badge>
+									{:else if claimed}
+										<Badge variant="secondary" class="gap-1">
+											<HugeiconsIcon icon={Tick01Icon} class="h-3 w-3" />
+											Claimed
+										</Badge>
+									{:else if claimable}
+										<Button
+											size="sm"
+											class="h-7 bg-yellow-500 px-2.5 text-xs text-black hover:bg-yellow-400"
+											onclick={() => claim(premium)}
+											disabled={claiming === premium.id}
+										>
+											{claiming === premium.id ? '...' : 'Claim'}
+										</Button>
+									{/if}
+								</div>
+							</div>
+						{:else}
+							<div class="rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04]"></div>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</Card.Root>
 	{/if}
 </div>
 
@@ -325,7 +430,7 @@
 	{@const gems = gemReward(tier)}
 	{#if gems}
 		<span class="inline-flex items-center gap-1">
-			<HugeiconsIcon icon={GemIcon} class="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
+			<HugeiconsIcon icon={GemIcon} class="h-3.5 w-3.5 shrink-0 text-yellow-500" />
 			<span>{gems.amount}</span>
 			{#if gems.cash > 0}
 				<span class="font-normal text-muted-foreground">+ {formatValue(gems.cash)}</span>
