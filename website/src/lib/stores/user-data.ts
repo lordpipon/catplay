@@ -14,6 +14,8 @@ export type User = {
 
 	baseCurrencyBalance: number;
 	bio: string;
+	country: string | null;
+	gender: string | null;
 
 	volumeMaster: number;
 	volumeMuted: boolean;

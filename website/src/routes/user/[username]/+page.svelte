@@ -45,6 +45,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { haptic } from '$lib/stores/haptics';
 	import { formatTimezone, getTimezoneDate } from '$lib/utils/timezones.js';
+	import { getCountry } from '$lib/data/countries';
 
 	const cardMotion =
 		'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 transition-all duration-200 hover:shadow-sm';
@@ -783,6 +784,27 @@
 							<p class="text-muted-foreground mb-3 max-w-2xl break-words leading-relaxed">
 								{profileData.profile.bio}
 							</p>
+						{/if}
+						{#if profileData.profile.country || profileData.profile.gender}
+							<div class="text-muted-foreground mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+								{#if profileData.profile.country}
+									{@const c = getCountry(profileData.profile.country)}
+									{#if c}
+										<span class="inline-flex items-center gap-1.5"><span>{c.flag}</span><span>{c.name}</span></span>
+									{/if}
+								{/if}
+								{#if profileData.profile.gender}
+									<span>
+										{profileData.profile.gender === 'female'
+											? 'Female'
+											: profileData.profile.gender === 'male'
+												? 'Male'
+												: profileData.profile.gender === 'prefer_not_to_say'
+													? 'Prefer not to say'
+													: profileData.profile.gender}
+									</span>
+								{/if}
+							</div>
 						{/if}
 						<div class="text-muted-foreground flex items-center gap-2 text-sm">
 							<HugeiconsIcon icon={ClockIcon} class="h-4 w-4" />

@@ -37,13 +37,34 @@
 	import { haptic } from '$lib/stores/haptics';
 	import { Select } from 'bits-ui';
 	import { formatTimezone, timezoneList } from '$lib/utils/timezones';
+	import { COUNTRIES, getCountry } from '$lib/data/countries';
 	import qrcode from '$lib/qrcode-generator';
+
+	const GENDER_OPTIONS = [
+		{ value: '', label: 'Not set' },
+		{ value: 'female', label: 'Female' },
+		{ value: 'male', label: 'Male' },
+		{ value: 'custom', label: 'Custom' },
+		{ value: 'prefer_not_to_say', label: 'Prefer not to say' }
+	] as const;
+
+	function initialGenderState(saved: string | null | undefined) {
+		const value = (saved || '').trim();
+		if (!value) return { choice: '', custom: '' };
+		if (value === 'prefer_not_to_say') return { choice: 'prefer_not_to_say', custom: '' };
+		if (value === 'female' || value === 'male') return { choice: value, custom: '' };
+		return { choice: 'custom', custom: value };
+	}
 
 	let shouldSignIn = $state(false);
 	let name = $state($USER_DATA?.name || '');
 	let bio = $state($USER_DATA?.bio ?? '');
 	let username = $state($USER_DATA?.username || '');
 	let timezone = $state($USER_DATA?.timezone == null ? '' : $USER_DATA.timezone.toString());
+	let country = $state($USER_DATA?.country || '');
+	const _initialGender = initialGenderState($USER_DATA?.gender);
+	let genderChoice = $state(_initialGender.choice);
+	let customGender = $state(_initialGender.custom);
 	console.log($USER_DATA);
 	const initialUsername = $USER_DATA?.username || '';
 	let avatarFile: FileList | undefined = $state(undefined);
@@ -53,12 +74,16 @@
 
 	let nameError = $state('');
 
+	const genderValue = $derived(genderChoice === 'custom' ? customGender.trim() : genderChoice);
+
 	let isDirty = $derived(
 		name !== ($USER_DATA?.name || '') ||
 			bio !== ($USER_DATA?.bio ?? '') ||
 			username !== ($USER_DATA?.username || '') ||
 			avatarFile !== undefined ||
-			+timezone !== (($USER_DATA?.timezone == null ? '' : $USER_DATA.timezone.toString()))
+			+timezone !== (($USER_DATA?.timezone == null ? '' : $USER_DATA.timezone.toString())) ||
+			country !== ($USER_DATA?.country || '') ||
+			genderValue !== ($USER_DATA?.gender || '')
 	);
 
 	let fileInput: HTMLInputElement | undefined = $state(undefined);
@@ -211,6 +236,8 @@
 			fd.append('bio', bio);
 			fd.append('username', username);
 			fd.append('timezone', timezone);
+			fd.append('country', country);
+			fd.append('gender', genderValue);
 			if (avatarFile?.[0]) fd.append('avatar', avatarFile[0]);
 
 			const res = await fetch('/api/settings', { method: 'POST', body: fd });
@@ -227,7 +254,9 @@
 									avatarUrl: result.imageKey ?? u.avatarUrl,
 									name: result.name ?? u.name,
 									bio: result.bio ?? u.bio,
-									username: result.username ?? u.username
+									username: result.username ?? u.username,
+									country: result.country ?? null,
+									gender: result.gender ?? null
 								}
 							: u
 					);
@@ -1132,6 +1161,74 @@
 						<div class="space-y-2">
 							<Label for="bio">Bio</Label>
 							<Textarea id="bio" bind:value={bio} rows={4} placeholder="Tell us about yourself" />
+						</div>
+
+						<div class="grid gap-4 sm:grid-cols-2">
+							<div class="space-y-2">
+								<Label>Country</Label>
+								<Select.Root type="single" value={country} onValueChange={(v) => (country = v)}>
+									<Select.Trigger
+										class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+									>
+										<span class="truncate">
+											{#if country}
+												{@const c = getCountry(country)}
+												{c ? `${c.flag} ${c.name}` : 'Select country'}
+											{:else}
+												Not set
+											{/if}
+										</span>
+										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
+									</Select.Trigger>
+									<Select.Content
+										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1 max-h-72"
+									>
+										<Select.Group>
+											<Select.Item value="" label="Not set">
+												<div class="flex items-center gap-2">Not set</div>
+											</Select.Item>
+											{#each COUNTRIES as c (c.code)}
+												<Select.Item value={c.code} label={`${c.flag} ${c.name}`}>
+													<div class="flex items-center gap-2">
+														<span>{c.flag}</span>
+														<span class="truncate">{c.name}</span>
+													</div>
+												</Select.Item>
+											{/each}
+										</Select.Group>
+									</Select.Content>
+								</Select.Root>
+							</div>
+
+							<div class="space-y-2">
+								<Label>Gender</Label>
+								<Select.Root type="single" value={genderChoice} onValueChange={(v) => (genderChoice = v)}>
+									<Select.Trigger
+										class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+									>
+										{GENDER_OPTIONS.find((o) => o.value === genderChoice)?.label ?? 'Not set'}
+										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
+									</Select.Trigger>
+									<Select.Content
+										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+									>
+										<Select.Group>
+											{#each GENDER_OPTIONS as opt (opt.value)}
+												<Select.Item value={opt.value} label={opt.label}>
+													{opt.label}
+												</Select.Item>
+											{/each}
+										</Select.Group>
+									</Select.Content>
+								</Select.Root>
+								{#if genderChoice === 'custom'}
+									<Input
+										placeholder="Enter your gender"
+										bind:value={customGender}
+										maxlength={30}
+									/>
+								{/if}
+							</div>
 						</div>
 
 						<div class="space-y-2">

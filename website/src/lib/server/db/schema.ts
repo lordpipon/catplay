@@ -76,6 +76,8 @@ export const user = pgTable(
 			.notNull()
 			.default('100.00000000'), // $100
 		bio: varchar('bio', { length: 160 }).default('An profile on Catplay!'),
+		country: varchar('country', { length: 2 }),
+		gender: varchar('gender', { length: 30 }),
 		username: varchar('username', { length: 30 }).notNull().unique(),
 
 		volumeMaster: decimal('volume_master', { precision: 3, scale: 2 }).notNull().default('0.70'),

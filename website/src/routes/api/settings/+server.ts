@@ -8,13 +8,18 @@ import { MAX_FILE_SIZE } from '$lib/data/constants';
 import { isNameAppropriate } from '$lib/server/moderation';
 import { checkAndAwardAchievements } from '$lib/server/achievements';
 import { timezoneList } from '$lib/utils/timezones.js';
+import { COUNTRY_CODES } from '$lib/data/countries';
+
+const ALLOWED_GENDERS = new Set(['female', 'male', 'prefer_not_to_say']);
 
 async function validateInputs(
 	name: string,
 	bio: string,
 	username: string,
 	avatarFile: File | null,
-	timezone: string
+	timezone: string,
+	country: string,
+	gender: string
 ) {
 	if (!name || !name.trim()) {
 		throw error(400, 'Display name is required');
@@ -68,6 +73,23 @@ async function validateInputs(
 	if (timezone && !timezoneList.includes(+timezone)) {
 		throw error(400, 'Invalid Timezone provided');
 	}
+
+	if (country && !COUNTRY_CODES.has(country.toUpperCase())) {
+		throw error(400, 'Invalid country');
+	}
+
+	if (gender) {
+		if (ALLOWED_GENDERS.has(gender)) {
+			// ok
+		} else {
+			if (gender.length < 1 || gender.length > 30) {
+				throw error(400, 'Gender must be 30 characters or less');
+			}
+			if (!(await isNameAppropriate(gender))) {
+				throw error(400, 'Gender contains inappropriate content');
+			}
+		}
+	}
 }
 
 export async function POST({ request }) {
@@ -86,14 +108,20 @@ export async function POST({ request }) {
 	const username = (formData.get('username') as string)?.toLowerCase().trim();
 	const avatarFile = formData.get('avatar') as File | null;
 	const timezone = (formData.get('timezone') as string)?.trim();
+	const country = ((formData.get('country') as string) || '').trim().toUpperCase();
+	const genderRaw = ((formData.get('gender') as string) || '').trim();
+	const gender = genderRaw.toLowerCase();
+	const normalizedGender = ALLOWED_GENDERS.has(gender) ? gender : genderRaw;
 	name = name?.trim().replace(/\s+/g, ' ');
 
-	await validateInputs(name, bio, username, avatarFile, timezone);
+	await validateInputs(name, bio, username, avatarFile, timezone, country, normalizedGender);
 
 	const updates: Record<string, any> = {
 		name,
 		bio,
 		username,
+		country: country || null,
+		gender: normalizedGender || null,
 		updatedAt: new Date()
 	};
 
@@ -134,6 +162,8 @@ export async function POST({ request }) {
 		ts: Date.now(),
 		name: name ?? null,
 		bio: bio ?? null,
-		username: username ?? null
+		username: username ?? null,
+		country: updates.country ?? null,
+		gender: updates.gender ?? null
 	});
 }

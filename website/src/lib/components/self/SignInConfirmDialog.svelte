@@ -563,14 +563,16 @@
 					<span>{$_('sign_in.form.services.google')}</span>
 				</Button>
 
-				<div class="grid grid-cols-2 gap-2">
-					<Button variant="outline" size="sm" onclick={signInWithPasskey} disabled={loading}>
-						Use passkey
-					</Button>
-					<Button variant="outline" size="sm" onclick={openMagicLinkPrompt} disabled={loading}>
-						Magic link
-					</Button>
-				</div>
+				{#if mode === 'signin'}
+					<div class="grid grid-cols-2 gap-2">
+						<Button variant="outline" size="sm" onclick={signInWithPasskey} disabled={loading}>
+							Use passkey
+						</Button>
+						<Button variant="outline" size="sm" onclick={openMagicLinkPrompt} disabled={loading}>
+							Magic link
+						</Button>
+					</div>
+				{/if}
 
 				<p class="text-muted-foreground text-center text-xs">
 					{$_('sign_in.form.terms.0')}

@@ -23,6 +23,8 @@ export async function GET({ params, request }) {
 				name: true,
 				username: true,
 				bio: true,
+				country: true,
+				gender: true,
 				image: true,
 				createdAt: true,
 				baseCurrencyBalance: true,
