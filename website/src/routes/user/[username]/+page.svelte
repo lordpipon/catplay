@@ -785,8 +785,24 @@
 								{profileData.profile.bio}
 							</p>
 						{/if}
+						<div class="text-muted-foreground flex items-center gap-2 text-sm">
+							<HugeiconsIcon icon={ClockIcon} class="h-4 w-4" />
+							<span
+								><b
+									>{usersTimezone.getHours().toString().padStart(2, '0')}:{usersTimezone
+										.getMinutes()
+										.toString()
+										.padStart(2, '0')}h</b
+								>
+								(UTC{formatTimezone(profileData?.profile?.timezone ?? 0)})</span
+							>
+						</div>
+						<div class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+							<HugeiconsIcon icon={Calendar01Icon} class="h-4 w-4 shrink-0" />
+							<span class="whitespace-nowrap">Joined {memberSince}</span>
+						</div>
 						{#if profileData.profile.country || (profileData.profile.gender && profileData.profile.gender !== 'prefer_not_to_say')}
-							<div class="text-muted-foreground mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+							<div class="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 								{#if profileData.profile.country}
 									{@const c = getCountry(profileData.profile.country)}
 									{#if c}
@@ -807,22 +823,6 @@
 								{/if}
 							</div>
 						{/if}
-						<div class="text-muted-foreground flex items-center gap-2 text-sm">
-							<HugeiconsIcon icon={ClockIcon} class="h-4 w-4" />
-							<span
-								><b
-									>{usersTimezone.getHours().toString().padStart(2, '0')}:{usersTimezone
-										.getMinutes()
-										.toString()
-										.padStart(2, '0')}h</b
-								>
-								(UTC{formatTimezone(profileData?.profile?.timezone ?? 0)})</span
-							>
-						</div>
-						<div class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-							<HugeiconsIcon icon={Calendar01Icon} class="h-4 w-4 shrink-0" />
-							<span class="whitespace-nowrap">Joined {memberSince}</span>
-						</div>
 						{#if followData}
 							<div class="mt-3 flex items-center gap-4 text-sm">
 								<button
