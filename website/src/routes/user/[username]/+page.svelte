@@ -785,7 +785,7 @@
 								{profileData.profile.bio}
 							</p>
 						{/if}
-						{#if profileData.profile.country || profileData.profile.gender}
+						{#if profileData.profile.country || (profileData.profile.gender && profileData.profile.gender !== 'prefer_not_to_say')}
 							<div class="text-muted-foreground mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 								{#if profileData.profile.country}
 									{@const c = getCountry(profileData.profile.country)}
@@ -796,10 +796,10 @@
 										</span>
 									{/if}
 								{/if}
-								{#if profileData.profile.gender}
+								{#if profileData.profile.gender && profileData.profile.gender !== 'prefer_not_to_say'}
 									{@const g = profileData.profile.gender}
-									{@const genderLabel = g === 'female' ? 'Female' : g === 'male' ? 'Male' : g === 'prefer_not_to_say' ? 'Prefer not to say' : g}
-									{@const genderIcon = g === 'female' ? '♀' : g === 'male' ? '♂' : g === 'prefer_not_to_say' ? '—' : '✦'}
+									{@const genderLabel = g === 'female' ? 'Female' : g === 'male' ? 'Male' : g}
+									{@const genderIcon = g === 'female' ? '♀' : g === 'male' ? '♂' : '✦'}
 									<span class="inline-flex items-center gap-1.5" title={genderLabel}>
 										<span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[11px] leading-none text-foreground/80">{genderIcon}</span>
 										<span>{genderLabel}</span>

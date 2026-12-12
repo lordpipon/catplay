@@ -41,11 +41,11 @@
 	import qrcode from '$lib/qrcode-generator';
 
 	const GENDER_OPTIONS = [
-		{ value: '', label: 'Not set' },
-		{ value: 'female', label: 'Female' },
-		{ value: 'male', label: 'Male' },
-		{ value: 'custom', label: 'Custom' },
-		{ value: 'prefer_not_to_say', label: 'Prefer not to say' }
+		{ value: '', label: 'Not set', icon: '—' },
+		{ value: 'female', label: 'Female', icon: '♀' },
+		{ value: 'male', label: 'Male', icon: '♂' },
+		{ value: 'custom', label: 'Custom', icon: '✦' },
+		{ value: 'prefer_not_to_say', label: 'Prefer not to say', icon: '—' }
 	] as const;
 
 	function initialGenderState(saved: string | null | undefined) {
@@ -1181,18 +1181,17 @@
 										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
 									</Select.Trigger>
 									<Select.Content
-										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1 max-h-72"
+										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-72 min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
 									>
 										<Select.Group>
-											<Select.Item value="" label="Not set">
-												<div class="flex items-center gap-2">Not set</div>
+											<Select.Item value="" label="Not set" class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
+												<span class="text-muted-foreground inline-flex w-5 justify-center text-xs">—</span>
+												<span>Not set</span>
 											</Select.Item>
 											{#each COUNTRIES as c (c.code)}
-												<Select.Item value={c.code} label={`${c.flag} ${c.name}`}>
-													<div class="flex items-center gap-2">
-														<span>{c.flag}</span>
-														<span class="truncate">{c.name}</span>
-													</div>
+												<Select.Item value={c.code} label={`${c.flag} ${c.name}`} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
+													<span class="inline-flex w-5 justify-center text-base leading-none">{c.flag}</span>
+													<span class="truncate">{c.name}</span>
 												</Select.Item>
 											{/each}
 										</Select.Group>
@@ -1206,16 +1205,21 @@
 									<Select.Trigger
 										class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 									>
-										{GENDER_OPTIONS.find((o) => o.value === genderChoice)?.label ?? 'Not set'}
+										{@const selectedGender = GENDER_OPTIONS.find((o) => o.value === genderChoice)}
+										<span class="inline-flex items-center gap-2 truncate">
+											<span class="text-muted-foreground inline-flex w-4 justify-center text-xs">{selectedGender?.icon ?? '—'}</span>
+											<span class="truncate">{selectedGender?.label ?? 'Not set'}</span>
+										</span>
 										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
 									</Select.Trigger>
 									<Select.Content
-										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
 									>
 										<Select.Group>
 											{#each GENDER_OPTIONS as opt (opt.value)}
-												<Select.Item value={opt.value} label={opt.label}>
-													{opt.label}
+												<Select.Item value={opt.value} label={opt.label} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
+													<span class="text-muted-foreground inline-flex w-4 justify-center text-xs">{opt.icon}</span>
+													<span>{opt.label}</span>
 												</Select.Item>
 											{/each}
 										</Select.Group>
@@ -1245,21 +1249,17 @@
 									<HugeiconsIcon icon={Down} class="h-4 w-4" />
 								</Select.Trigger>
 								<Select.Content
-									class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) max-h-55 min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+									class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-72 min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
 								>
 									<Select.Group>
-										<Select.Item value="" label="None">
-											<div class="flex items-center gap-2">
-												<HugeiconsIcon icon={Clock} class="h-4 w-4" />
-												None
-											</div>
+										<Select.Item value="" label="None" class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
+											<HugeiconsIcon icon={Clock} class="text-muted-foreground h-4 w-4" />
+											<span>None</span>
 										</Select.Item>
 										{#each timezoneList as timezone}
-											<Select.Item value={timezone.toString()} label={formatTimezone(timezone)}>
-												<div class="flex items-center gap-2">
-													<HugeiconsIcon icon={Clock} class="h-4 w-4" />
-													{formatTimezone(timezone)}
-												</div>
+											<Select.Item value={timezone.toString()} label={formatTimezone(timezone)} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
+												<HugeiconsIcon icon={Clock} class="text-muted-foreground h-4 w-4" />
+												<span>{formatTimezone(timezone)}</span>
 											</Select.Item>
 										{/each}
 									</Select.Group>
