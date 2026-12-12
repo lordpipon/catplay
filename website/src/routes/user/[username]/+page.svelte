@@ -790,18 +790,19 @@
 								{#if profileData.profile.country}
 									{@const c = getCountry(profileData.profile.country)}
 									{#if c}
-										<span class="inline-flex items-center gap-1.5"><span>{c.flag}</span><span>{c.name}</span></span>
+										<span class="inline-flex items-center gap-1.5" title={c.name}>
+											<span class="text-base leading-none">{c.flag}</span>
+											<span>{c.name}</span>
+										</span>
 									{/if}
 								{/if}
 								{#if profileData.profile.gender}
-									<span>
-										{profileData.profile.gender === 'female'
-											? 'Female'
-											: profileData.profile.gender === 'male'
-												? 'Male'
-												: profileData.profile.gender === 'prefer_not_to_say'
-													? 'Prefer not to say'
-													: profileData.profile.gender}
+									{@const g = profileData.profile.gender}
+									{@const genderLabel = g === 'female' ? 'Female' : g === 'male' ? 'Male' : g === 'prefer_not_to_say' ? 'Prefer not to say' : g}
+									{@const genderIcon = g === 'female' ? '♀' : g === 'male' ? '♂' : g === 'prefer_not_to_say' ? '—' : '✦'}
+									<span class="inline-flex items-center gap-1.5" title={genderLabel}>
+										<span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[11px] leading-none text-foreground/80">{genderIcon}</span>
+										<span>{genderLabel}</span>
 									</span>
 								{/if}
 							</div>
