@@ -1020,14 +1020,13 @@
 							<Button
 								size="xs"
 								variant="ghost"
-								class="text-destructive hover:text-destructive gap-1"
+								class="text-destructive hover:text-destructive"
 								disabled={deletingConversation}
 								onclick={deleteConversation}
+								title="Delete chat"
+								aria-label="Delete chat"
 							>
 								<HugeiconsIcon icon={Delete01Icon} class="h-3.5 w-3.5" />
-								<span class="hidden sm:inline"
-									>{deletingConversation ? 'Deleting...' : 'Delete chat'}</span
-								>
 							</Button>
 						{/if}
 					</div>

@@ -20,7 +20,8 @@
 		Rocket01Icon,
 		LanternIcon,
 		Award01Icon,
-		UserGroupIcon
+		UserGroupIcon,
+		GiftIcon
 	} from '@hugeicons/core-free-icons';
 	import { toast } from 'svelte-sonner';
 	import { onMount } from 'svelte';
@@ -45,7 +46,7 @@
 
 	// Special Badges State
 	let badgeUsername = $state('');
-	let badgeLoading = $state<'supporter' | 'developer' | 'owner' | 'contributor' | 'halloween' | null>(null);
+	let badgeLoading = $state<'supporter' | 'developer' | 'owner' | 'contributor' | 'halloween' | 'christmas' | 'easter' | null>(null);
 
 	// Prestige State
 	let prestigeUsername = $state('');
@@ -201,7 +202,7 @@
 		}
 	}
 
-	async function toggleBadge(badge: 'supporter' | 'developer' | 'owner' | 'contributor' | 'halloween') {
+	async function toggleBadge(badge: 'supporter' | 'developer' | 'owner' | 'contributor' | 'halloween' | 'christmas' | 'easter') {
 		if (!badgeUsername.trim()) { toast.error('Enter a username first.'); return; }
 		badgeLoading = badge;
 		try {
@@ -529,6 +530,22 @@
 						>
 							<HugeiconsIcon icon={LanternIcon} class="h-4 w-4" />
 							{badgeLoading === 'halloween' ? 'Toggling...' : 'Halloween'}
+						</Button>
+						<Button
+							onclick={() => toggleBadge('christmas')}
+							disabled={!badgeUsername.trim() || badgeLoading !== null}
+							class="bg-emerald-600 text-white hover:bg-emerald-700"
+						>
+							<HugeiconsIcon icon={GiftIcon} class="h-4 w-4" />
+							{badgeLoading === 'christmas' ? 'Toggling...' : 'Christmas 2026'}
+						</Button>
+						<Button
+							onclick={() => toggleBadge('easter')}
+							disabled={!badgeUsername.trim() || badgeLoading !== null}
+							class="bg-pink-400 text-white hover:bg-pink-500"
+						>
+							<HugeiconsIcon icon={StarIcon} class="h-4 w-4" />
+							{badgeLoading === 'easter' ? 'Toggling...' : 'Easter 2026'}
 						</Button>
 					</div>
 				</Card.Content>

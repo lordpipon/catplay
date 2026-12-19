@@ -115,6 +115,11 @@
 	function finish() {
 		open = false;
 		clearSignInParam();
+		// Logging in from the settings page should return to the site, not park the user in settings.
+		if (window.location.pathname === '/settings') {
+			window.location.href = '/';
+			return;
+		}
 		location.reload();
 	}
 
@@ -602,7 +607,7 @@
 			</div>
 		{:else if stage === 'verify'}
 			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit code" />
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit code" oncomplete={verifyCode} />
 				<Button onclick={verifyCode} disabled={loading || otp.trim().length < 6}>Verify Code</Button>
 				<div class="flex justify-between text-xs">
 					<button
@@ -619,7 +624,7 @@
 			</div>
 		{:else if stage === 'reset'}
 			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit reset code" />
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit reset code" oncomplete={resetPassword} />
 				<div class="relative">
 					<Input
 						type={showPassword ? 'text' : 'password'}
@@ -671,7 +676,7 @@
 			</div>
 		{:else if stage === 'loginCode'}
 			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={loginCode} error={codeError} ariaLabel="6-digit login code" />
+				<VerificationCodeInput bind:value={loginCode} error={codeError} ariaLabel="6-digit login code" oncomplete={verifyLoginCode} />
 				<Button onclick={verifyLoginCode} disabled={loading || loginCode.trim().length < 6}>
 					Verify
 				</Button>
@@ -696,6 +701,7 @@
 					bind:value={twoFactorCode}
 					error={codeError}
 					ariaLabel="Authenticator or emailed code"
+					oncomplete={verifyTwoFactor}
 				/>
 				<div class="flex gap-2">
 					<Button

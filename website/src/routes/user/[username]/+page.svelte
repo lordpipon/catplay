@@ -826,7 +826,7 @@
 						{#if followData}
 							<div class="mt-3 flex items-center gap-4 text-sm">
 								<button
-									class="text-muted-foreground hover:text-foreground transition-colors"
+									class="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
 									onclick={() => openFollowDialog('followers')}
 									disabled={!isOwnProfile && !$USER_DATA}
 								>
@@ -834,7 +834,7 @@
 									Followers
 								</button>
 								<button
-									class="text-muted-foreground hover:text-foreground transition-colors"
+									class="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
 									onclick={() => openFollowDialog('following')}
 									disabled={!isOwnProfile && !$USER_DATA}
 								>

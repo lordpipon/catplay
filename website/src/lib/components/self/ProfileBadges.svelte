@@ -68,11 +68,17 @@
 	{#if user.halloweenBadge2026}
 		<SilentBadge icon="/pumpkin.png" text="Halloween 2026" class="text-primary {badgeClass}" />
 	{/if}
+	{#if hasFlag(user.flags, 'CHRISTMAS_BADGE_2026')}
+		<SilentBadge icon="/christmas-tree.svg" text="Christmas 2026" class="text-emerald-500 {badgeClass}" />
+	{/if}
+	{#if hasFlag(user.flags, 'EASTER_BADGE_2026')}
+		<SilentBadge icon="/easter-egg.svg" text="Easter 2026" class="text-pink-400 {badgeClass}" />
+	{/if}
 	{#if best}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				<div class="cursor-pointer rounded-full p-1 opacity-80 hover:opacity-100 {badgeClass}">
-					<HugeiconsIcon icon={ChampionIcon} class="h-4 w-4 text-white" />
+					<HugeiconsIcon icon={ChampionIcon} class="h-4 w-4 text-foreground" />
 				</div>
 			</Tooltip.Trigger>
 			<Tooltip.Content
@@ -97,7 +103,7 @@
 	{#if hasFlag(user.flags, 'IS_HEAD_ADMIN')}
 		<SilentBadge icon={KnightShieldIcon} text="Head Admin" class="text-orange-500 {badgeClass}" />
 	{:else if hasFlag(user.flags, 'IS_ADMIN')}
-		<SilentBadge icon={KnightShieldIcon} text="Admin" class="text-primary {badgeClass}" />
+		<SilentBadge icon={KnightShieldIcon} text="Admin" class="text-red-500 {badgeClass}" />
 	{/if}
 	{#if hasFlag(user.flags, 'DEVELOPER_BADGE')}
 		<SilentBadge icon={BinaryCodeIcon} text="Developer" class="text-violet-400 {badgeClass}" />

@@ -94,6 +94,11 @@
 		if (event.key === 'ArrowRight') {
 			event.preventDefault();
 			focusBox(Math.min(LENGTH - 1, index + 1));
+			return;
+		}
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			if (complete) oncomplete?.();
 		}
 	}
 
