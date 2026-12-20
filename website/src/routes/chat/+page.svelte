@@ -252,10 +252,9 @@
 		} else if (userQuery) {
 			// "Message" button from the friends page: open a DM with that friend.
 			const uid = parseInt(userQuery);
-			const target = channels.find((c) => c.kind === 'friend' && c.partnerId === uid);
-			if (target) {
-				await openChat(target);
-			}
+			const friend = acceptedFriends.find((f) => Number(otherUser(f).id) === uid);
+			if (friend) await openFriendChat(friend);
+			else toast.error('Friend unavailable');
 		} else if (channels.length > 0) {
 			selectChannel(channels[0].id!);
 		}
@@ -290,11 +289,13 @@
 	}
 
 	async function selectChannel(id: number) {
+		activeTab = 'chats';
 		activeChannelId = id;
 		ACTIVE_CHANNEL_ID.set(id);
 		clearChatUnread(id);
 		const url = new URL(window.location.href);
 		url.searchParams.set('channel', id.toString());
+		url.searchParams.delete('user');
 		window.history.replaceState({}, '', url);
 
 		try {

@@ -15,6 +15,8 @@ export interface UserProfile {
 	name: string;
 	username: string;
 	bio: string | null;
+	country?: string | null;
+	gender?: string | null;
 	image: string | null;
 	createdAt: Date;
 	flags: bigint;

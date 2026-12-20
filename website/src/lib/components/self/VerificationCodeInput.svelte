@@ -32,10 +32,8 @@
 
 	function commit(next: string[], focusIndex?: number) {
 		const nextValue = next.join('');
-		const wasComplete = complete;
 		value = nextValue;
 		if (focusIndex !== undefined) focusBox(focusIndex);
-		if (!wasComplete && nextValue.length === LENGTH) oncomplete?.();
 	}
 
 	function distribute(raw: string, startIndex: number) {
@@ -98,7 +96,7 @@
 		}
 		if (event.key === 'Enter') {
 			event.preventDefault();
-			if (complete) oncomplete?.();
+			if (complete && !event.repeat && !event.isComposing) oncomplete?.();
 		}
 	}
 

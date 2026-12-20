@@ -71,7 +71,7 @@
 	let codeError = $state(false);
 	let loginGateChecked = false;
 
-	const callbackURL = `${page.url.pathname}?signIn=1`;
+	const callbackURL = $derived(`${page.url.pathname === '/settings' ? '/' : page.url.pathname}?signIn=1`);
 
 	onMount(() => {
 		const handler = () => {
