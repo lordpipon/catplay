@@ -1,6 +1,8 @@
 import OpenAI from 'openai';
 import { z } from 'zod';
-import { OPENROUTER_API_KEY } from '$env/static/private';
+import { env } from '$env/dynamic/private';
+import { building } from '$app/environment';
+const OPENROUTER_API_KEY = building ? 'build-only' : env.OPENROUTER_API_KEY;
 import { db } from './db';
 import { coin, user, transaction, priceHistory } from './db/schema';
 import { eq, desc, sql, gte } from 'drizzle-orm';
