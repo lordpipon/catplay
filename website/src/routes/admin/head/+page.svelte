@@ -537,7 +537,7 @@
 							class="bg-emerald-600 text-white hover:bg-emerald-700"
 						>
 							<HugeiconsIcon icon={GiftIcon} class="h-4 w-4" />
-							{badgeLoading === 'christmas' ? 'Toggling...' : 'Christmas 2026'}
+							{badgeLoading === 'christmas' ? 'Toggling...' : 'Christmas'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('easter')}
@@ -545,7 +545,7 @@
 							class="bg-pink-400 text-white hover:bg-pink-500"
 						>
 							<HugeiconsIcon icon={StarIcon} class="h-4 w-4" />
-							{badgeLoading === 'easter' ? 'Toggling...' : 'Easter 2026'}
+							{badgeLoading === 'easter' ? 'Toggling...' : 'Easter'}
 						</Button>
 					</div>
 				</Card.Content>

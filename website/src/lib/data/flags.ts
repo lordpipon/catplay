@@ -13,7 +13,7 @@ export const UserFlags = {
 	OWNER_BADGE: 1n << 11n,
 	CONTRIBUTOR_BADGE: 1n << 12n,
 	CHRISTMAS_BADGE_2026: 1n << 13n,
-	EASTER_BADGE_2026: 1n << 14n
+	EASTER_BADGE_2027: 1n << 14n
 } as const;
 export function hasFlag(
 	_flags: bigint | number | string | undefined,

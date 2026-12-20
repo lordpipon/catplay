@@ -71,8 +71,8 @@
 	{#if hasFlag(user.flags, 'CHRISTMAS_BADGE_2026')}
 		<SilentBadge icon="/christmas-tree.svg" text="Christmas 2026" class="text-emerald-500 {badgeClass}" />
 	{/if}
-	{#if hasFlag(user.flags, 'EASTER_BADGE_2026')}
-		<SilentBadge icon="/easter-egg.svg" text="Easter 2026" class="text-pink-400 {badgeClass}" />
+	{#if hasFlag(user.flags, 'EASTER_BADGE_2027')}
+		<SilentBadge icon="/easter-egg.svg" text="Easter 2027" class="text-pink-400 {badgeClass}" />
 	{/if}
 	{#if best}
 		<Tooltip.Root>

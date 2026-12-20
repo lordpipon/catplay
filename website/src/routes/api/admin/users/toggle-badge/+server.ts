@@ -14,7 +14,7 @@ const BADGES = {
 	contributor: { flagName: 'CONTRIBUTOR_BADGE', label: 'Contributor' },
 	halloween: { label: 'Halloween' },
 	christmas: { flagName: 'CHRISTMAS_BADGE_2026', label: 'Christmas 2026' },
-	easter: { flagName: 'EASTER_BADGE_2026', label: 'Easter 2026' }
+	easter: { flagName: 'EASTER_BADGE_2027', label: 'Easter 2027' }
 } as const;
 
 type BadgeKey = keyof typeof BADGES;
