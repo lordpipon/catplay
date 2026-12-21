@@ -69,10 +69,10 @@
 		<SilentBadge icon="/pumpkin.png" text="Halloween 2026" class="text-primary {badgeClass}" />
 	{/if}
 	{#if hasFlag(user.flags, 'CHRISTMAS_BADGE_2026')}
-		<SilentBadge icon="/christmas-tree.svg" text="Christmas 2026" class="text-emerald-500 {badgeClass}" />
+		<SilentBadge icon="/christmas-tree.svg?v=2" text="Christmas 2026" class={badgeClass} />
 	{/if}
 	{#if hasFlag(user.flags, 'EASTER_BADGE_2027')}
-		<SilentBadge icon="/easter-egg.svg" text="Easter 2027" class="text-pink-400 {badgeClass}" />
+		<SilentBadge icon="/easter-egg.svg?v=2" text="Easter 2027" class={badgeClass} />
 	{/if}
 	{#if best}
 		<Tooltip.Root>
