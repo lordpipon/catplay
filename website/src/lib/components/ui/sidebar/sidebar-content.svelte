@@ -15,10 +15,27 @@
 	data-slot="sidebar-content"
 	data-sidebar="content"
 	class={cn(
-		'flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden',
+		'sidebar-content-column',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sidebar-content-column) {
+			display: flex;
+			min-height: 0;
+			flex: 1;
+			flex-direction: column;
+			gap: 0.5rem;
+			overflow: auto;
+		}
+
+		:global(.sidebar-content-column:is(:where(.group)[data-collapsible="icon"] *)) {
+			overflow: hidden;
+		}
+	}
+</style>

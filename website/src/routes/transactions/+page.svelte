@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { transactionNote } from '$lib/utils/promo';
+	import { m } from '$lib/paraglide/messages';
 	import PullToRefresh from '$lib/components/self/PullToRefresh.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Popover from '$lib/components/ui/popover';
@@ -22,7 +24,6 @@
 		SlidersHorizontalIcon,
 		ArrowLeft01Icon,
 		ArrowRight01Icon,
-		ReceiptDollarIcon,
 		Invoice03Icon,
 		ArrowDown01Icon,
 		FileEditIcon
@@ -56,17 +57,17 @@
 	let siblingCount = $derived(isDesktop.current ? 1 : 0);
 
 	const typeFilterOptions = [
-		{ value: 'all', label: 'All transactions' },
-		{ value: 'BUY', label: 'Buys only' },
-		{ value: 'SELL', label: 'Sells only' },
-		{ value: 'BURN', label: 'Burns only' },
-		{ value: 'TRANSFER_IN', label: 'Received transfers' },
-		{ value: 'TRANSFER_OUT', label: 'Sent transfers' }
+		{ value: 'all', label: m.all_transactions() },
+		{ value: 'BUY', label: m.buys_only() },
+		{ value: 'SELL', label: m.sells_only() },
+		{ value: 'BURN', label: m.burns_only() },
+		{ value: 'TRANSFER_IN', label: m.received_transfers() },
+		{ value: 'TRANSFER_OUT', label: m.sent_transfers() }
 	];
 
 	const sortOrderOptions = [
-		{ value: 'desc', label: 'Newest first' },
-		{ value: 'asc', label: 'Oldest first' }
+		{ value: 'desc', label: m.newest_first() },
+		{ value: 'asc', label: m.oldest_first() }
 	];
 
 	const debouncedSearch = debounce(performSearch, 300);
@@ -139,12 +140,12 @@
 				transactions = result.transactions;
 				totalCount = result.total;
 			} else {
-				toast.error('Failed to load transactions');
+				toast.error(m.failed_to_load_transactions());
 			}
 		} catch (e) {
 			if (controller.signal.aborted) return;
 			console.error('Failed to fetch transactions:', e);
-			toast.error('Failed to load transactions');
+			toast.error(m.failed_to_load_transactions());
 		} finally {
 			if (transactionsRequest === controller) loading = false;
 		}
@@ -230,15 +231,15 @@
 	}
 
 	let currentTypeFilterLabel = $derived(
-		typeFilterOptions.find((option) => option.value === typeFilter)?.label || 'All transactions'
+		typeFilterOptions.find((option) => option.value === typeFilter)?.label || m.all_transactions()
 	);
 	let currentSortOrderLabel = $derived(
-		sortOrderOptions.find((option) => option.value === sortOrder)?.label || 'Newest first'
+		sortOrderOptions.find((option) => option.value === sortOrder)?.label || m.newest_first()
 	);
 </script>
 
 <SEO
-	title="Transactions - Catplay"
+	title={m.transactions_catplay()}
 	description="View your complete trading history and transaction records in the Catplay cryptocurrency simulation game."
 	noindex={true}
 	keywords="trading history game, transaction records simulator, crypto trading log, virtual trading history"
@@ -246,28 +247,28 @@
 
 <PullToRefresh onRefresh={fetchTransactions} />
 
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<h1 class="mb-2 text-3xl font-bold">Transactions</h1>
-			<p class="text-muted-foreground mb-6">
-				Complete record of your trading activity and transactions
+<div class="page">
+	<header class="header">
+		<div>
+			<h1 class="input">{m.transactions()}</h1>
+			<p class="note-3">
+				{m.complete_record_of_your_trading_activity()}
 			</p>
 
-			<div class="mx-auto flex max-w-2xl items-center justify-center gap-2">
-				<div class="relative flex-1">
+			<div class="inline-box-9">
+				<div class="part-6">
 					<HugeiconsIcon
 						icon={Search01Icon}
-						class="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+						class="icon-3"
 					/>
 					<Input
 						bind:value={searchQuery}
-						placeholder="Search by coin name or symbol..."
+						placeholder={m.search_by_coin_name_or_symbol()}
 						enterkeyhint="search"
 						autocapitalize="off"
 						autocorrect="off"
 						spellcheck="false"
-						class="pl-10 pr-4"
+						class="transactions-input"
 						onblur={updateSearchUrl}
 						onkeydown={handleSearchKeydown}
 					/>
@@ -275,58 +276,60 @@
 
 				<Popover.Root bind:open={showFilterPopover}>
 					<Popover.Trigger>
-						<Button variant="outline" size="default" class="flex items-center gap-2">
-							<HugeiconsIcon icon={SlidersHorizontalIcon} class="h-4 w-4" />
-							Filters
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="default" class="inline-box">
+							<HugeiconsIcon icon={SlidersHorizontalIcon} class="" />
+							{m.filters()}
 							{#if hasActiveFilters}
-								<Badge variant="secondary" class="h-5 w-5 rounded-full p-0 text-xs">•</Badge>
+								<Badge variant="secondary" class="transactions-badge">•</Badge>
 							{/if}
 						</Button>
+						{/snippet}
 					</Popover.Trigger>
-					<Popover.Content class="w-80 p-4" align="end">
-						<div class="space-y-4">
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Sort By</Label>
-								<div class="grid grid-cols-2 gap-2">
+					<Popover.Content class="transactions-popover-content" align="end">
+						<div class="card-content-2">
+							<div class="stack">
+								<Label class="user-name">{m.sort_by()}</Label>
+								<div class="grid-box-2">
 									<Button
 										variant={sortBy === 'timestamp' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('timestamp')}
 									>
-										Date
+										{m.date()}
 									</Button>
 									<Button
 										variant={sortBy === 'totalBaseCurrencyAmount' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('totalBaseCurrencyAmount')}
 									>
-										Amount
+										{m.amount_2()}
 									</Button>
 									<Button
 										variant={sortBy === 'quantity' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('quantity')}
 									>
-										Quantity
+										{m.quantity()}
 									</Button>
 									<Button
 										variant={sortBy === 'pricePerCoin' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('pricePerCoin')}
 									>
-										Price
+										{m.price()}
 									</Button>
 								</div>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Sort Order</Label>
+							<div class="stack">
+								<Label class="user-name">{m.sort_order()}</Label>
 								<Select.Root
 									type="single"
 									bind:value={sortOrder}
 									onValueChange={handleSortOrderChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentSortOrderLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -341,14 +344,14 @@
 								</Select.Root>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Transaction Type</Label>
+							<div class="stack">
+								<Label class="user-name">{m.transaction_type()}</Label>
 								<Select.Root
 									type="single"
 									bind:value={typeFilter}
 									onValueChange={handleTypeFilterChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentTypeFilterLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -363,97 +366,90 @@
 								</Select.Root>
 							</div>
 
-							<div class="flex gap-2 pt-2">
-								<Button variant="outline" size="sm" onclick={resetFilters} class="flex-1">
-									Reset
+							<div class="inline-box-10">
+								<Button variant="outline" size="sm" onclick={resetFilters} class="part">
+									{m.reset()}
 								</Button>
-								<Button size="sm" onclick={applyFilters} class="flex-1">Apply</Button>
+								<Button size="sm" onclick={applyFilters} class="part">{m.apply()}</Button>
 							</div>
 						</div>
 					</Popover.Content>
 				</Popover.Root>
 
-				<Button variant="outline" size="default" onclick={fetchTransactions} disabled={loading}>
-					<HugeiconsIcon icon={Refresh01Icon} class="h-4 w-4" />
+				<Button aria-label={m.refresh()} variant="outline" size="default" onclick={fetchTransactions} disabled={loading}>
+					<HugeiconsIcon icon={Refresh01Icon} class="" />
 				</Button>
 			</div>
 		</div>
 	</header>
 
-	<!-- Pagination Info -->
 	{#if !loading && totalCount > 0}
-		<div class="mb-4 flex items-center justify-between">
-			<div class="text-muted-foreground text-sm">
-				Showing {startIndex}-{endIndex} of {totalCount} transactions
+		<div class="bar-5">
+			<div class="note">
+				{m.showing_startindex_endindex_of_totalcount_transa({ startIndex, endIndex, totalCount })}
 			</div>
 			{#if hasActiveFilters}
-				<Button variant="link" size="sm" onclick={resetFilters} class="h-auto p-0">
-					Clear all filters
+				<Button variant="link" size="sm" onclick={resetFilters} class="transactions-button">
+					{m.clear_all_filters()}
 				</Button>
 			{/if}
 		</div>
 	{/if}
 
-	<!-- Transactions Table -->
 	<Card.Root>
 		<Card.Header>
-			<Card.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={ReceiptDollarIcon} class="h-5 w-5" />
-				History
-			</Card.Title>
-			<Card.Description>Complete record of your trading activity and transfers</Card.Description>
+			<Card.Title>{m.history()}</Card.Title>
+			<Card.Description>{m.complete_record_of_your_trading_activity_2()}</Card.Description>
 		</Card.Header>
 		<Card.Content>
 			{#if loading}
-				<div class="space-y-4">
+				<div class="card-content-2">
 					{#each Array(10) as _}
-						<div class="bg-muted h-16 animate-pulse rounded-lg"></div>
+						<div class="placeholder-2"></div>
 					{/each}
 				</div>
 			{:else if transactions.length === 0}
-				<div class="py-12 text-center">
+				<div class="spaced-2">
 					<div
-						class="bg-muted mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
+						class="center-3"
 					>
-						<HugeiconsIcon icon={Invoice03Icon} class="text-muted-foreground h-6 w-6" />
+						<HugeiconsIcon icon={Invoice03Icon} class="transactions-icon-24" />
 					</div>
-					<h3 class="mb-2 text-lg font-semibold">No transactions found</h3>
-					<p class="text-muted-foreground">
+					<h3 class="title-2">{m.no_transactions_found()}</h3>
+					<p class="tone-muted">
 						{hasActiveFilters
-							? 'No transactions match your current filters. Try adjusting your search criteria.'
-							: "You haven't made any trades or transfers yet. Start by buying coins or sending money to other users."}
+							? m.no_transactions_match_your_current_filters()
+							: m.you_havent_made_any_trades_or()}
 					</p>
 				</div>
 			{:else}
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head class="w-[10%] min-w-[80px]">Type</Table.Head>
-							<Table.Head class="w-[20%] min-w-[120px]">Asset</Table.Head>
-							<Table.Head class="w-[12%] min-w-[80px]">Sender</Table.Head>
-							<Table.Head class="w-[12%] min-w-[80px]">Receiver</Table.Head>
-							<Table.Head class="w-[15%] min-w-[100px] font-mono">Quantity</Table.Head>
-							<Table.Head class="w-[15%] min-w-[80px] font-mono">Price</Table.Head>
-							<Table.Head class="w-[15%] min-w-[80px] font-mono">Total</Table.Head>
-							<Table.Head class="w-[25%] min-w-[120px]">Date</Table.Head>
-							<!-- chevron column -->
-							<Table.Head class="w-8"></Table.Head>
+							<Table.Head class="transactions-table-head">{m.type()}</Table.Head>
+							<Table.Head class="transactions-table-head-2">{m.asset()}</Table.Head>
+							<Table.Head class="transactions-table-head-3">{m.sender()}</Table.Head>
+							<Table.Head class="transactions-table-head-3">{m.receiver()}</Table.Head>
+							<Table.Head class="transactions-table-head-4">{m.quantity()}</Table.Head>
+							<Table.Head class="transactions-table-head-5">{m.price()}</Table.Head>
+							<Table.Head class="transactions-table-head-5">{m.total()}</Table.Head>
+							<Table.Head class="transactions-table-head-6">{m.date()}</Table.Head>
+							<Table.Head class="transactions-table-head-7"><span class="sr-only">{m.show_details()}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each transactions as tx (tx.id)}
 							{@const isExpanded = expandedRows.has(tx.id)}
-							{@const hasNote = tx.isTransfer && tx.note}
-							<!-- Main row -->
+							{@const note = transactionNote(tx)}
+							{@const hasNote = tx.isTransfer && note}
 							<Table.Row
-								class="hover:bg-muted/50 cursor-pointer transition-colors select-none"
+								class="transactions-table-row"
 								onclick={() => toggleRow(tx.id)}
 							>
-								<!-- Type -->
 								<Table.Cell>
 									{#if tx.isTransfer}
-										<Badge variant="default" class="text-xs">
-											{tx.isIncoming ? 'Received' : 'Sent'}
+										<Badge variant="default" class="copy-3">
+											{tx.isIncoming ? m.received() : m.sent_2()}
 										</Badge>
 									{:else}
 										<Badge
@@ -462,95 +458,95 @@
 												: tx.type === 'BURN'
 													? 'fire'
 													: 'destructive'}
-											class="text-xs"
+											class="copy-3"
 										>
-											{tx.type === 'BUY' ? 'Buy' : tx.type === 'BURN' ? 'Burn' : 'Sell'}
+											{tx.type === 'BUY' ? m.buy_2() : tx.type === 'BURN' ? m.burn() : m.sell_2()}
 										</Badge>
 									{/if}
 								</Table.Cell>
 								<!-- Asset – link stops propagation so clicking coin navigates, not expands -->
 								<Table.Cell>
 									{#if tx.isTransfer && !tx.isCoinTransfer}
-										<span class="font-medium">Cash ($)</span>
+										<span class="copy-2">{m.cash()}</span>
 									{:else if tx.coin}
 										<a
 											href="/coin/{tx.coin.symbol}"
-											class="flex items-center gap-2 hover:underline"
+											class="link-2"
 											onclick={(e) => e.stopPropagation()}
 										>
 											<CoinIcon icon={tx.coin.icon} symbol={tx.coin.symbol} size={6} />
-											<span class="max-w-44 truncate font-medium">*{tx.coin.symbol}</span>
+											<span class="ellipsis-5">*{tx.coin.symbol}</span>
 										</a>
 									{/if}
 								</Table.Cell>
-								<!-- Sender -->
 								<Table.Cell>
 									{#if tx.isTransfer && tx.sender}
-										<span class="font-medium">{tx.sender}</span>
+										<span class="copy-2">{tx.sender}</span>
 									{:else}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{/if}
 								</Table.Cell>
-								<!-- Receiver -->
 								<Table.Cell>
 									{#if tx.isTransfer && tx.recipient}
-										<span class="font-medium">{tx.recipient}</span>
+										<span class="copy-2">{tx.recipient}</span>
 									{:else}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{/if}
 								</Table.Cell>
-								<!-- Quantity -->
-								<Table.Cell class="font-mono">
+								<Table.Cell class="badge">
 									{#if tx.isTransfer && tx.quantity === 0}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{:else}
 										{formatQuantity(tx.quantity)}
 									{/if}
 								</Table.Cell>
-								<!-- Price -->
-								<Table.Cell class="font-mono">
+								<Table.Cell class="badge">
 									{#if tx.isTransfer || tx.pricePerCoin === 0}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{:else}
 										${formatPrice(tx.pricePerCoin)}
 									{/if}
 								</Table.Cell>
-								<!-- Total -->
-								<Table.Cell class="font-mono font-medium">
+								<Table.Cell class="copy-10">
 									{tx.type === 'TRANSFER_IN' || tx.type === 'BUY' ? '+' : '-'}{#if tx.currencyType === 'gems'}
-										{tx.totalBaseCurrencyAmount} gems
+										{m.totalbasecurrencyamount_gems({ totalBaseCurrencyAmount: tx.totalBaseCurrencyAmount })}
 									{:else}
 										{formatValue(tx.totalBaseCurrencyAmount)}
 									{/if}
 								</Table.Cell>
-								<!-- Date -->
-								<Table.Cell class="text-muted-foreground text-sm">
+								<Table.Cell class="note">
 									{formatDate(tx.timestamp)}
 								</Table.Cell>
-								<!-- Chevron -->
-								<Table.Cell class="w-8 pr-3 text-right">
-									<HugeiconsIcon
-										icon={ArrowDown01Icon}
-										class="text-muted-foreground h-4 w-4 transition-transform duration-200 {isExpanded
-											? 'rotate-180'
-											: ''} {hasNote ? '' : 'opacity-30'}"
-									/>
+								<Table.Cell class="transactions-table-cell">
+									<!-- The click bubbles to the row, which does the toggling. -->
+									<button
+										type="button"
+										class="row-toggle"
+										aria-expanded={isExpanded}
+										aria-label={m.show_details()}
+									>
+										<HugeiconsIcon
+											icon={ArrowDown01Icon}
+											class="transactions-icon {isExpanded
+												? 'transactions-icon-2'
+												: ''} {hasNote ? '' : 'transactions-icon-3'}"
+										/>
+									</button>
 								</Table.Cell>
 							</Table.Row>
-							<!-- Expanded detail row -->
 							{#if isExpanded}
-								<Table.Row class="bg-muted/30 hover:bg-muted/30">
-									<Table.Cell colspan={9} class="px-6 py-3">
-										<div class="flex items-start gap-2 text-sm">
+								<Table.Row class="transactions-table-row-2">
+									<Table.Cell colspan={9} class="transactions-table-cell-2">
+										<div class="inline-box-11">
 											<HugeiconsIcon
 												icon={FileEditIcon}
-												class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
+												class="transactions-icon-4"
 											/>
 											{#if hasNote}
-												<p class="text-foreground whitespace-pre-wrap">{tx.note}</p>
+												<p class="copy-11">{note}</p>
 											{:else}
-												<p class="text-muted-foreground italic">
-													No note attached to this transfer.
+												<p class="note-8">
+													{m.no_note_attached_to_this_transfer()}
 												</p>
 											{/if}
 										</div>
@@ -564,9 +560,8 @@
 		</Card.Content>
 	</Card.Root>
 
-	<!-- Pagination -->
 	{#if !loading && totalPages > 1}
-		<div class="mt-8 flex justify-center">
+		<div class="inline-box-12">
 			<Pagination.Root
 				count={totalCount}
 				{perPage}
@@ -578,8 +573,8 @@
 					<Pagination.Content>
 						<Pagination.Item>
 							<Pagination.PrevButton>
-								<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-								<span class="hidden sm:block">Previous</span>
+								<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
+								<span class="part-5">{m.previous()}</span>
 							</Pagination.PrevButton>
 						</Pagination.Item>
 						{#each pages as page (page.key)}
@@ -597,8 +592,8 @@
 						{/each}
 						<Pagination.Item>
 							<Pagination.NextButton>
-								<span class="hidden sm:block">Next</span>
-								<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+								<span class="part-5">{m.next()}</span>
+								<HugeiconsIcon icon={ArrowRight01Icon} class="" />
 							</Pagination.NextButton>
 						</Pagination.Item>
 					</Pagination.Content>
@@ -607,3 +602,216 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.inline-box-9 {
+		display: flex;
+		max-width: 42rem;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.transactions-input) {
+		padding-right: 1rem;
+		padding-left: 2.5rem;
+	}
+
+	:global(.transactions-badge) {
+		height: 1.25rem;
+		width: 1.25rem;
+		border-radius: 9999px;
+		padding: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.transactions-popover-content) {
+		width: 20rem;
+		padding: 1rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		gap: 0.5rem;
+		padding-top: 0.5rem;
+	}
+
+	:global(.transactions-button) {
+		height: auto;
+		padding: 0;
+	}
+
+	.placeholder-2 {
+		height: 4rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: var(--radius);
+		background-color: var(--muted);
+	}
+
+	.center-3 {
+		margin-inline: auto;
+		margin-bottom: 1rem;
+		display: flex;
+		height: 3rem;
+		width: 3rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	:global(.transactions-icon-24) {
+		height: 1.5rem;
+		width: 1.5rem;
+		color: var(--muted-foreground);
+	}
+
+	:global(.transactions-table-head) {
+		width: 10%;
+		min-width: 80px;
+	}
+
+	:global(.transactions-table-head-2) {
+		width: 20%;
+		min-width: 120px;
+	}
+
+	:global(.transactions-table-head-3) {
+		width: 12%;
+		min-width: 80px;
+	}
+
+	:global(.transactions-table-head-4) {
+		width: 15%;
+		min-width: 100px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.transactions-table-head-5) {
+		width: 15%;
+		min-width: 80px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.transactions-table-head-6) {
+		width: 25%;
+		min-width: 120px;
+	}
+
+	:global(.transactions-table-head-7) {
+		width: 2rem;
+	}
+
+	:global(.transactions-table-row) {
+		cursor: pointer;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	@media (hover: hover) {
+		:global(.transactions-table-row:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	.link-2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.ellipsis-5 {
+		max-width: 11rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+
+	:global(.transactions-table-cell) {
+		width: 2rem;
+		text-align: right;
+	}
+
+	:global(.transactions-icon) {
+		height: 1rem;
+		width: 1rem;
+		color: var(--muted-foreground);
+		transition-property: transform, translate, scale, rotate;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	:global(.transactions-table-row-2) {
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+	}
+
+	@media (hover: hover) {
+		:global(.transactions-table-row-2:hover) {
+			background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		}
+	}
+
+	:global(.transactions-table-cell-2) {
+		padding-inline: 1.5rem;
+		padding-block: 0.75rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.transactions-icon-4) {
+		margin-top: 0.125rem;
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+
+	.copy-11 {
+		white-space: pre-wrap;
+		color: var(--foreground);
+	}
+
+	.note-8 {
+		color: var(--muted-foreground);
+		font-style: italic;
+	}
+
+	.inline-box-12 {
+		margin-top: 2rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(.transactions-icon-2) {
+		rotate: 180deg;
+	}
+
+	:global(.transactions-icon-3) {
+		opacity: 30%;
+	}
+
+	.row-toggle {
+		display: inline-flex;
+		min-width: 1.5rem;
+		min-height: 1.5rem;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+	}
+</style>

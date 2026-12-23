@@ -1,4 +1,5 @@
 <script>
+	import { m } from '$lib/paraglide/messages';
 	import { scale } from 'svelte/transition';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { Tick01Icon, Copy01Icon } from '@hugeicons/core-free-icons';
@@ -20,8 +21,8 @@
 	}
 </script>
 
-<div class="bg-primary/10 flex w-full items-center gap-2 overflow-hidden rounded-md border">
-	<code class="block flex-grow overflow-x-auto p-3 font-mono text-sm whitespace-pre-wrap">
+<div class="inline-box-9">
+	<code class="code">
 		{text}
 	</code>
 
@@ -29,19 +30,58 @@
 		<Button
 			variant="ghost"
 			size="sm"
-			class="hover:bg-primary/15 mr-1 h-8 w-8 flex-shrink-0 p-0"
+			class="codeblock-button"
 			onclick={copyToClipboard}
-			aria-label="Copy to clipboard"
+			aria-label={m.copy_to_clipboard()}
 		>
 			{#if isSuccess}
 				<div in:scale|fade={{ duration: 150 }}>
-					<HugeiconsIcon icon={Tick01Icon} class="h-4 w-4" />
+					<HugeiconsIcon icon={Tick01Icon} class="" />
 				</div>
 			{:else}
 				<div in:scale|fade={{ duration: 150 }}>
-					<HugeiconsIcon icon={Copy01Icon} class="h-4 w-4" />
+					<HugeiconsIcon icon={Copy01Icon} class="" />
 				</div>
 			{/if}
 		</Button>
 	{/if}
 </div>
+
+<style>
+	.inline-box-9 {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.5rem;
+		overflow: hidden;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	.code {
+		display: block;
+		flex-grow: 1;
+		overflow-x: auto;
+		padding: 0.75rem;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		white-space: pre-wrap;
+	}
+
+	:global(.codeblock-button) {
+		margin-right: 0.25rem;
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		padding: 0;
+	}
+
+	@media (hover: hover) {
+		:global(.codeblock-button:hover) {
+			background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+		}
+	}
+</style>

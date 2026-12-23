@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button';
 	import { CONTACT_EMAIL, DISCORD_INVITE } from '$lib/site';
@@ -11,15 +12,15 @@
 	function getDefaultMessage(status: number) {
 		switch (status) {
 			case 404:
-				return "This page doesn't exist. You might have followed an old link or mistyped something!";
+				return m.this_page_doesnt_exist_you_might();
 			case 403:
-				return "You don't have permission to access this page. Your credentials are likely ####.";
+				return m.you_dont_have_permission_to_access();
 			case 429:
-				return "Too many requests! You're hitting our servers. They have feelings too :(";
+				return m.too_many_requests_youre_hitting_our();
 			case 500:
-				return "Our magic machine just imploded. Don't worry though, we're on it!";
+				return m.our_magic_machine_just_imploded_dont();
 			default:
-				return 'Something went wrong. We have no idea what happened, but you can blame us for it on X!';
+				return m.something_went_wrong_we_have_no();
 		}
 	}
 
@@ -41,22 +42,22 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="flex min-h-[70vh] items-center justify-center gap-12">
-	<div class="flex max-w-lg flex-col items-center justify-center text-center">
-		<h1 class="text-primary mb-4 font-bold" style="font-size: 3rem; line-height: 1;">
-			{status} WRONG TURN?
+<div class="center-3">
+	<div class="column-3">
+		<h1 class="title-3" style="font-size: 3rem; line-height: 1;">
+			{m.status_wrong_turn({ status })}
 		</h1>
-		<p class="text-muted-foreground mb-8 text-lg">
+		<p class="note-8">
 			{message}
 		</p>
-		<div class="flex flex-col">
+		<div class="column-4">
 			<Button variant="link" href={DISCORD_INVITE} target="_blank">@Discord</Button>
 			<Button variant="link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</Button>
 		</div>
 	</div>
 
 	<div
-		class="group relative hidden lg:block"
+		class="group part-9"
 		role="button"
 		tabindex="0"
 		onclick={handleImageClick}
@@ -67,20 +68,127 @@
 				handleImageClick();
 			}
 		}}
-		aria-label="Click to interact with error illustration"
+		aria-label={m.click_to_interact_with_error_illustration()}
 	>
 		<img
 			src="/404.gif"
-			alt="404 Error Illustration"
-			class="h-64 w-64 cursor-pointer object-contain transition-transform duration-300 hover:scale-110 hover:rotate-12"
+			alt={m.n_404_error_illustration()}
+			class="image"
 		/>
 		<div
-			class="absolute -top-12 left-1/2 z-10 -translate-x-1/2 transform rounded-lg bg-black px-3 py-1 text-sm whitespace-nowrap text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+			class="error-overlay"
 		>
 			{tooltipMessage}
 			<div
-				class="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 transform border-t-4 border-r-4 border-l-4 border-transparent border-t-black"
+				class="overlay"
 			></div>
 		</div>
 	</div>
 </div>
+
+<style>
+	.center-3 {
+		display: flex;
+		min-height: 70vh;
+		align-items: center;
+		justify-content: center;
+		gap: 3rem;
+	}
+
+	.column-3 {
+		display: flex;
+		max-width: 32rem;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.title-3 {
+		margin-bottom: 1rem;
+		color: var(--primary);
+	}
+
+	.note-8 {
+		margin-bottom: 2rem;
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		color: var(--muted-foreground);
+	}
+
+	.column-4 {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.part-9 {
+		position: relative;
+		display: none;
+	}
+
+	@media (width >= 64rem) {
+		.part-9 {
+			display: block;
+		}
+	}
+
+	.image {
+		height: 16rem;
+		width: 16rem;
+		cursor: pointer;
+		object-fit: contain;
+		transition-property: transform, translate, scale, rotate;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 300ms;
+	}
+
+	@media (hover: hover) {
+		.image:hover {
+			scale: 110% 110%;
+			rotate: 12deg;
+		}
+	}
+
+	:global(.error-overlay) {
+		position: absolute;
+		top: -3rem;
+		left: 50%;
+		z-index: 10;
+		translate: -50% 0;
+		border-radius: var(--radius);
+		background-color: #000;
+		padding-inline: 0.75rem;
+		padding-block: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		white-space: nowrap;
+		color: #fff;
+		opacity: 0%;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	@media (hover: hover) {
+		:global(.error-overlay:is(:where(.group):hover *)) {
+			opacity: 100%;
+		}
+	}
+
+	.overlay {
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		height: 0;
+		width: 0;
+		translate: -50% 0;
+		border-top-style: solid;
+		border-top-width: 4px;
+		border-right-style: solid;
+		border-right-width: 4px;
+		border-left-style: solid;
+		border-left-width: 4px;
+		border-color: transparent;
+		border-top-color: #000;
+	}
+</style>

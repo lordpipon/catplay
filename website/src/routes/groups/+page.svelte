@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onSurface } from '$lib/utils/keyboard';
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -55,7 +58,7 @@
 				totalPages = d.totalPages;
 			}
 		} catch {
-			toast.error('Failed to load groups');
+			toast.error(m.failed_to_load_groups());
 		} finally {
 			loading = false;
 		}
@@ -78,7 +81,7 @@
 
 	async function handleCreate() {
 		if (!newName.trim()) {
-			toast.error('Name required');
+			toast.error(m.name_required());
 			return;
 		}
 		creating = true;
@@ -90,17 +93,17 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed to create group');
+				toast.error(translateText(d.message || m.failed_to_create_group()));
 				return;
 			}
-			toast.success('Group created!');
+			toast.success(m.group_created());
 			createOpen = false;
 			newName = '';
 			newDesc = '';
 			newPublic = true;
 			goto(`/groups/${d.group.id}`);
 		} catch {
-			toast.error('Failed to create group');
+			toast.error(m.failed_to_create_group());
 		} finally {
 			creating = false;
 		}
@@ -117,99 +120,96 @@
 </script>
 
 <Dialog.Root bind:open={createOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title>Create a Group</Dialog.Title>
+			<Dialog.Title>{m.create_a_group()}</Dialog.Title>
 			<Dialog.Description
-				>Costs ${CREATION_COST} to create a group. You can create up to 2 groups.</Dialog.Description
+				>{m.costs_creation_cost_to_create_a({ CREATION_COST })}</Dialog.Description
 			>
 		</Dialog.Header>
-		<div class="space-y-4">
-			<div class="space-y-1">
-				<Label>Name</Label>
-				<Input bind:value={newName} placeholder="My Awesome Group" maxlength={50} />
-				<p class="text-muted-foreground text-xs">Letters, numbers, spaces, dashes, underscores</p>
+		<div class="card-content-2">
+			<div class="stack-2">
+				<Label>{m.name()}</Label>
+				<Input bind:value={newName} placeholder={m.my_awesome_group()} maxlength={50} />
+				<p class="fine-print">{m.letters_numbers_spaces_dashes_underscores()}</p>
 			</div>
-			<div class="space-y-1">
-				<Label>Description</Label>
+			<div class="stack-2">
+				<Label>{m.description()}</Label>
 				<Textarea
 					bind:value={newDesc}
-					placeholder="What is this group about?"
+					placeholder={m.what_is_this_group_about()}
 					maxlength={500}
 					rows={3}
 				/>
 			</div>
-			<div class="flex items-center justify-between rounded-lg border p-3">
+			<div class="bar-6">
 				<div>
-					<p class="text-sm font-medium">Public Group</p>
-					<p class="text-muted-foreground text-xs">Anyone can join without approval</p>
+					<p class="user-name">{m.public_group()}</p>
+					<p class="fine-print">{m.anyone_can_join_without_approval()}</p>
 				</div>
-				<Switch bind:checked={newPublic} />
+				<Switch aria-label={m.public_group()} bind:checked={newPublic} />
 			</div>
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (createOpen = false)}>Cancel</Button>
+			<Button variant="outline" onclick={() => (createOpen = false)}>{m.cancel()}</Button>
 			<Button onclick={handleCreate} disabled={creating || !newName.trim()}>
-				{creating ? 'Creating...' : `Create ($${CREATION_COST})`}
+				{creating ? m.creating() : m.create_creation_cost({ CREATION_COST })}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
 
-<div class="container mx-auto max-w-7xl p-6">
-	<header class="mb-8">
-		<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="page">
+	<header class="header">
+		<div class="column-2">
 			<div>
-				<h1 class="flex items-center gap-2 text-3xl font-bold">
-					<HugeiconsIcon icon={UserGroupIcon} class="h-8 w-8" />
-					Groups
-				</h1>
-				<p class="text-muted-foreground">Join communities and manage a shared treasury</p>
+				<h1>{m.groups()}</h1>
+				<p class="tone-muted">{m.join_communities_and_manage_a_shared()}</p>
 			</div>
 			{#if $USER_DATA}
 				<Button onclick={() => (createOpen = true)}>
-					<HugeiconsIcon icon={Add01Icon} class="h-4 w-4" />
-					Create Group
+					<HugeiconsIcon icon={Add01Icon} class="" />
+					{m.create_group()}
 				</Button>
 			{/if}
 		</div>
 	</header>
 
 	{#if $USER_DATA && myGroups.length > 0}
-		<section class="mb-8">
-			<h2 class="mb-4 text-xl font-semibold">My Groups</h2>
+		<section class="header">
+			<h2 class="title-3">{m.my_groups()}</h2>
 			{#if myLoading}
-				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{#each Array(3) as _}<Skeleton class="h-32 rounded-xl" />{/each}
+				<div class="grid-box-5">
+					{#each Array(3) as _}<Skeleton class="groups-skeleton" />{/each}
 				</div>
 			{:else}
-				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<div class="grid-box-5">
 					{#each myGroups as g}
 						<button
-							class="hover:bg-card/80 flex flex-col gap-2 rounded-xl border p-4 text-left transition-colors"
+							class="button-3"
 							onclick={() => goto(`/groups/${g.id}`)}
 						>
-							<div class="flex items-center justify-between">
-								<span class="font-semibold">{g.name}</span>
-								<div class="flex gap-1">
+							<div class="bar">
+								<span class="copy-5">{g.name}</span>
+								<div class="inline-box-9">
 									<Badge
 										variant={g.role === 'owner'
 											? 'default'
 											: g.role === 'admin'
 												? 'secondary'
 												: 'outline'}
-										class="text-xs capitalize">{g.role}</Badge
+										class="groups-badge">{g.role}</Badge
 									>
 									{#if !g.isPublic}<HugeiconsIcon
-											icon={Lock01Icon}
-											class="text-muted-foreground h-3 w-3"
+											icon={Locker01Icon}
+											class="groups-icon-12"
 										/>{/if}
 								</div>
 							</div>
-							{#if g.description}<p class="text-muted-foreground line-clamp-2 text-sm">
+							{#if g.description}<p class="note-8">
 									{g.description}
 								</p>{/if}
-							<p class="text-muted-foreground text-xs">{g.memberCount} members</p>
+							<p class="fine-print">{m.membercount_members({ memberCount: g.memberCount })}</p>
 						</button>
 					{/each}
 				</div>
@@ -218,20 +218,20 @@
 	{/if}
 
 	<section>
-		<div class="mb-4 flex items-center gap-2">
-			<div class="relative flex-1">
+		<div class="inline-box-10">
+			<div class="part-6">
 				<HugeiconsIcon
 					icon={Search01Icon}
-					class="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+					class="icon-3"
 				/>
 				<Input
 					bind:value={search}
 					oninput={onSearchInput}
-					placeholder="Search groups..."
-					class="pl-10"
+					placeholder={m.search_groups()}
+					class="groups-input"
 				/>
 			</div>
-			<Button
+			<Button aria-label={m.refresh()}
 				variant="outline"
 				onclick={() => {
 					page = 1;
@@ -239,45 +239,44 @@
 				}}
 				disabled={loading}
 			>
-				<HugeiconsIcon icon={Refresh01Icon} class="h-4 w-4" />
+				<HugeiconsIcon icon={Refresh01Icon} class="" />
 			</Button>
 		</div>
 
 		{#if loading}
-			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				{#each Array(6) as _}<Skeleton class="h-40 rounded-xl" />{/each}
+			<div class="grid-box-5">
+				{#each Array(6) as _}<Skeleton class="groups-skeleton-2" />{/each}
 			</div>
 		{:else if allGroups.length === 0}
-			<div class="flex h-60 flex-col items-center justify-center gap-4 text-center">
-				<HugeiconsIcon icon={UserGroupIcon} class="text-muted-foreground/40 h-16 w-16" />
-				<p class="text-muted-foreground">No groups found</p>
+			<div class="column-3">
+				<HugeiconsIcon icon={UserGroupIcon} class="groups-icon" />
+				<p class="tone-muted">{m.no_groups_found()}</p>
 			</div>
 		{:else}
-			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="grid-box-5">
 				{#each allGroups as g}
-					<Card.Root
-						class="hover:bg-card/80 cursor-pointer transition-colors"
-						onclick={() => goto(`/groups/${g.id}`)}
+					<Card.Root class="groups-card"
+						onclick={onSurface(() => goto(`/groups/${g.id}`))}
 					>
-						<Card.Header class="pb-2">
-							<div class="flex items-center justify-between">
-								<Card.Title class="text-base">{g.name}</Card.Title>
+						<Card.Header>
+							<div class="bar">
+								<Card.Title><a href="/groups/{g.id}">{g.name}</a></Card.Title>
 								<HugeiconsIcon
 									icon={g.isPublic ? Globe02Icon : Locker01Icon}
-									class="text-muted-foreground h-4 w-4"
+									class="icon-16-2"
 								/>
 							</div>
 							{#if g.ownerName}
-								<Card.Description class="text-xs">by {g.ownerName}</Card.Description>
+								<Card.Description class="copy-3">{m.by_ownername({ ownerName: g.ownerName })}</Card.Description>
 							{/if}
 						</Card.Header>
 						<Card.Content>
 							{#if g.description}
-								<p class="text-muted-foreground mb-2 line-clamp-2 text-sm">{g.description}</p>
+								<p class="note-9">{g.description}</p>
 							{/if}
-							<div class="text-muted-foreground flex gap-4 text-xs">
-								<span>{g.memberCount} members</span>
-								<span>Treasury: {formatValue(Number(g.treasuryBalance))}</span>
+							<div class="inline-box-11">
+								<span>{m.membercount_members({ memberCount: g.memberCount })}</span>
+								<span>{m.treasury_treasurybalance({ treasuryBalance: formatValue(Number(g.treasuryBalance)) })}</span>
 							</div>
 						</Card.Content>
 					</Card.Root>
@@ -285,7 +284,7 @@
 			</div>
 
 			{#if totalPages > 1}
-				<div class="mt-6 flex justify-center gap-2">
+				<div class="inline-box-12">
 					<Button
 						variant="outline"
 						size="sm"
@@ -293,9 +292,9 @@
 						onclick={() => {
 							page--;
 							fetchGroups();
-						}}>Previous</Button
+						}}>{m.previous()}</Button
 					>
-					<span class="flex items-center text-sm">{page} / {totalPages}</span>
+					<span class="inline-box-13">{page} / {totalPages}</span>
 					<Button
 						variant="outline"
 						size="sm"
@@ -303,10 +302,166 @@
 						onclick={() => {
 							page++;
 							fetchGroups();
-						}}>Next</Button
+						}}>{m.next()}</Button
 					>
 				</div>
 			{/if}
 		{/if}
 	</section>
 </div>
+
+<style>
+	.title-3 {
+		margin-bottom: 1rem;
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	:global(.groups-skeleton) {
+		height: 8rem;
+		border-radius: var(--radius-xl);
+	}
+
+	.button-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		border-radius: var(--radius-xl);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+		text-align: left;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			background-color: color-mix(in oklab, var(--card) 80%, transparent);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	:global(.groups-badge) {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		text-transform: capitalize;
+	}
+
+	:global(.groups-icon-12) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: var(--muted-foreground);
+	}
+
+	.note-8 {
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-10 {
+		margin-bottom: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.groups-input) {
+		padding-left: 2.5rem;
+	}
+
+	:global(.groups-skeleton-2) {
+		height: 10rem;
+		border-radius: var(--radius-xl);
+	}
+
+	.column-3 {
+		display: flex;
+		height: 15rem;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+		text-align: center;
+	}
+
+	:global(.groups-icon) {
+		height: 4rem;
+		width: 4rem;
+		color: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+	}
+
+	:global(.groups-card) {
+		cursor: pointer;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.groups-card:hover) {
+			background-color: color-mix(in oklab, var(--card) 80%, transparent);
+		}
+	}
+
+	.note-9 {
+		margin-bottom: 0.5rem;
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-11 {
+		display: flex;
+		gap: 1rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-12 {
+		margin-top: 1.5rem;
+		display: flex;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+
+	.inline-box-13 {
+		display: flex;
+		align-items: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+</style>

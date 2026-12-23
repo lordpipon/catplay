@@ -10,21 +10,21 @@
 
     function getNotificationColorClasses(type: string, isNew: boolean, isRead: boolean) {
         const base =
-            'hover:bg-muted/50 pointer-coarse:active:bg-muted flex w-full items-start gap-3 rounded-md p-3 sm:gap-4 text-left transition-all duration-200';
+            'notifications-notification-item-cell';
 
 		if (isNew) {
-			return `${base} bg-primary/10`;
+			return `${base} notifications-notification-item-cell-2`;
 		}
 
 		if (!isRead) {
 			const colors = {
-				HOPIUM: 'bg-blue-50/50 dark:bg-blue-950/10',
-				TRANSFER: 'bg-green-50/50 dark:bg-green-950/10',
-				RUG_PULL: 'bg-red-50/50 dark:bg-red-950/10',
-				SYSTEM: 'bg-purple-50/50 dark:bg-purple-950/10',
-				BATTLEPASS: 'bg-yellow-50/50 dark:bg-yellow-950/10'
+				HOPIUM: 'notifications-notification-item-cell-3',
+				TRANSFER: 'notifications-notification-item-cell-4',
+				RUG_PULL: 'notifications-notification-item-cell-5',
+				SYSTEM: 'notifications-notification-item-cell-3',
+				BATTLEPASS: 'notifications-notification-item-cell-6'
 			};
-			return `${base} ${colors[type as keyof typeof colors] || 'bg-muted/20'}`;
+			return `${base} ${colors[type as keyof typeof colors] || 'notifications-notification-item-cell-7'}`;
 		}
 
 		return base;
@@ -43,3 +43,76 @@
 		<slot />
 	</div>
 {/if}
+
+<style>
+	:global(.notifications-notification-item-cell) {
+		display: flex;
+		width: 100%;
+		align-items: flex-start;
+		gap: 0.75rem;
+		border-radius: var(--radius-md);
+		padding: 0.75rem;
+		text-align: left;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	@media (hover: hover) {
+		:global(.notifications-notification-item-cell:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	@media (width >= 40rem) {
+		:global(.notifications-notification-item-cell) {
+			gap: 1rem;
+		}
+	}
+
+	@media (pointer: coarse) {
+		:global(.notifications-notification-item-cell:active) {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.notifications-notification-item-cell-2) {
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-3) {
+		background-color: color-mix(in oklab, var(--info) 50%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-3:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--info) 10%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-4) {
+		background-color: color-mix(in oklab, var(--success) 50%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-4:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--success) 10%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-5) {
+		background-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-5:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-6) {
+		background-color: color-mix(in oklab, var(--warning) 50%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-6:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--warning) 10%, transparent);
+	}
+
+	:global(.notifications-notification-item-cell-7) {
+		background-color: color-mix(in oklab, var(--muted) 20%, transparent);
+	}
+</style>

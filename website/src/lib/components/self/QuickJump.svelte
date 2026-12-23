@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
@@ -58,54 +59,54 @@
 	};
 
 	const PAGES: PageEntry[] = [
-		{ title: 'Home', url: '/', icon: Home03Icon },
-		{ title: 'Market', url: '/market', icon: Store01Icon, keywords: 'coins browse' },
-		{ title: 'Portfolio', url: '/portfolio', icon: Briefcase01Icon, auth: true, keywords: 'holdings' },
-		{ title: 'Transactions', url: '/transactions', icon: ReceiptDollarIcon, auth: true, keywords: 'history' },
-		{ title: 'Hopium', url: '/hopium', icon: ArrowUpDownIcon, keywords: 'predictions bets' },
-		{ title: 'Arcade', url: '/arcade', icon: Joystick04Icon, keywords: 'games gamble' },
-		{ title: 'Arcade: Coinflip', url: '/arcade?game=coinflip', icon: Joystick04Icon, keywords: 'game' },
-		{ title: 'Arcade: Slots', url: '/arcade?game=slots', icon: Joystick04Icon, keywords: 'game' },
-		{ title: 'Arcade: Mines', url: '/arcade?game=mines', icon: Joystick04Icon, keywords: 'game' },
-		{ title: 'Arcade: Dice', url: '/arcade?game=dice', icon: Joystick04Icon, keywords: 'game' },
-		{ title: 'Arcade: Tower', url: '/arcade?game=tower', icon: Joystick04Icon, keywords: 'game' },
-		{ title: 'Lottery', url: '/lottery', icon: Money01Icon, keywords: 'tickets draw' },
-		{ title: 'Leaderboard', url: '/leaderboard', icon: ChampionIcon, keywords: 'top rich' },
-		{ title: 'Season', url: '/season', icon: ChampionIcon, keywords: 'ranked' },
-		{ title: 'Live Trades', url: '/live', icon: Activity01Icon, keywords: 'stream feed' },
-		{ title: 'Treemap', url: '/treemap', icon: Analytics01Icon },
-		{ title: 'Shop', url: '/shop', icon: ShoppingBasket01Icon, keywords: 'gems crates cosmetics' },
-		{ title: 'Achievements', url: '/achievements', icon: Award05Icon },
-		{ title: 'Groups', url: '/groups', icon: UserGroupIcon, keywords: 'clans teams community' },
-		{ title: 'Create coin', url: '/coin/create', icon: Coins02Icon, keywords: 'new launch' },
-		{ title: 'Notifications', url: '/notifications', icon: Notification01Icon, auth: true },
-		{ title: 'Messages', url: '/chat', icon: Message01Icon, auth: true, keywords: 'chat dm inbox' },
-		{ title: 'Friends', url: '/friends', icon: UserGroupIcon, auth: true, keywords: 'followers following' },
-		{ title: 'VIP', url: '/vip', icon: CrownIcon, keywords: 'membership crown' },
-		{ title: 'Battlepass', url: '/battlepass', icon: Award05Icon, keywords: 'battle pass rewards season pass' },
-		{ title: 'Quests', url: '/quests', icon: File01Icon, keywords: 'daily weekly monthly tasks missions' },
-		{ title: 'Updates', url: '/updates', icon: News01Icon, keywords: 'news changelog announcements' },
-		{ title: 'Prestige', url: '/prestige', icon: CrownIcon, auth: true },
-		{ title: 'Settings', url: '/settings', icon: Settings01Icon, auth: true, keywords: 'account profile' },
-		{ title: 'API', url: '/api', icon: Key01Icon, auth: true, keywords: 'keys developer' },
-		{ title: 'Terms of Service', url: '/legal/terms', icon: LegalHammerIcon, keywords: 'legal tos' },
-		{ title: 'Privacy Policy', url: '/legal/privacy', icon: BookOpen01Icon, keywords: 'legal privacy' },
-		{ title: 'About', url: '/about', icon: InformationCircleIcon },
-		{ title: 'Admin: Dashboard', url: '/admin', icon: Layout01Icon, admin: true },
-		{ title: 'Admin: Head', url: '/admin/head', icon: ShieldUserIcon, admin: true },
-		{ title: 'Admin: Users', url: '/admin/users', icon: Shield01Icon, admin: true },
-		{ title: 'Admin: Promo codes', url: '/admin/promo', icon: Shield01Icon, admin: true },
-		{ title: 'Admin: Seasons', url: '/admin/seasons', icon: Shield01Icon, admin: true },
-		{ title: 'Admin: Transactions', url: '/admin/transactions', icon: ReceiptDollarIcon, admin: true },
-		{ title: 'Admin: Logs', url: '/admin/logs', icon: Shield01Icon, admin: true }
+		{ title: m.home(), url: '/', icon: Home03Icon },
+		{ title: m.market(), url: '/market', icon: Store01Icon, keywords: 'coins browse' },
+		{ title: m.portfolio(), url: '/portfolio', icon: Briefcase01Icon, auth: true, keywords: 'holdings' },
+		{ title: m.transactions(), url: '/transactions', icon: ReceiptDollarIcon, auth: true, keywords: 'history' },
+		{ title: m.hopium(), url: '/hopium', icon: ArrowUpDownIcon, keywords: 'predictions bets' },
+		{ title: m.arcade(), url: '/arcade', icon: Joystick04Icon, keywords: 'games gamble' },
+		{ title: m.arcade_coinflip(), url: '/arcade?game=coinflip', icon: Joystick04Icon, keywords: 'game' },
+		{ title: m.arcade_slots(), url: '/arcade?game=slots', icon: Joystick04Icon, keywords: 'game' },
+		{ title: m.arcade_mines(), url: '/arcade?game=mines', icon: Joystick04Icon, keywords: 'game' },
+		{ title: m.arcade_dice(), url: '/arcade?game=dice', icon: Joystick04Icon, keywords: 'game' },
+		{ title: m.arcade_tower(), url: '/arcade?game=tower', icon: Joystick04Icon, keywords: 'game' },
+		{ title: m.lottery(), url: '/lottery', icon: Money01Icon, keywords: 'tickets draw' },
+		{ title: m.leaderboard(), url: '/leaderboard', icon: ChampionIcon, keywords: 'top rich' },
+		{ title: m.season(), url: '/season', icon: ChampionIcon, keywords: 'ranked' },
+		{ title: m.live_trades(), url: '/live', icon: Activity01Icon, keywords: 'stream feed' },
+		{ title: m.treemap(), url: '/treemap', icon: Analytics01Icon },
+		{ title: m.shop(), url: '/shop', icon: ShoppingBasket01Icon, keywords: 'gems crates cosmetics' },
+		{ title: m.achievements(), url: '/achievements', icon: Award05Icon },
+		{ title: m.groups(), url: '/groups', icon: UserGroupIcon, keywords: 'clans teams community' },
+		{ title: m.create_coin_2(), url: '/coin/create', icon: Coins02Icon, keywords: 'new launch' },
+		{ title: m.notifications(), url: '/notifications', icon: Notification01Icon, auth: true },
+		{ title: m.messages(), url: '/chat', icon: Message01Icon, auth: true, keywords: 'chat dm inbox' },
+		{ title: m.friends(), url: '/friends', icon: UserGroupIcon, auth: true, keywords: 'followers following' },
+		{ title: m.vip(), url: '/vip', icon: CrownIcon, keywords: 'membership crown' },
+		{ title: m.battlepass(), url: '/battlepass', icon: Award05Icon, keywords: 'battle pass rewards season pass' },
+		{ title: m.quests(), url: '/quests', icon: File01Icon, keywords: 'daily weekly monthly tasks missions' },
+		{ title: m.updates(), url: '/updates', icon: News01Icon, keywords: 'news changelog announcements' },
+		{ title: m.prestige(), url: '/prestige', icon: CrownIcon, auth: true },
+		{ title: m.settings(), url: '/settings', icon: Settings01Icon, auth: true, keywords: 'account profile' },
+		{ title: m.api(), url: '/api', icon: Key01Icon, auth: true, keywords: 'keys developer' },
+		{ title: m.terms_of_service(), url: '/legal/terms', icon: LegalHammerIcon, keywords: 'legal tos' },
+		{ title: m.privacy_policy(), url: '/legal/privacy', icon: BookOpen01Icon, keywords: 'legal privacy' },
+		{ title: m.about(), url: '/about', icon: InformationCircleIcon },
+		{ title: m.admin_dashboard(), url: '/admin', icon: Layout01Icon, admin: true },
+		{ title: m.admin_head(), url: '/admin/head', icon: ShieldUserIcon, admin: true },
+		{ title: m.admin_users(), url: '/admin/users', icon: Shield01Icon, admin: true },
+		{ title: m.admin_promo_codes(), url: '/admin/promo', icon: Shield01Icon, admin: true },
+		{ title: m.admin_seasons(), url: '/admin/seasons', icon: Shield01Icon, admin: true },
+		{ title: m.admin_transactions(), url: '/admin/transactions', icon: ReceiptDollarIcon, admin: true },
+		{ title: m.admin_logs_2(), url: '/admin/logs', icon: Shield01Icon, admin: true }
 	];
 
 	const FILTERS = [
-		{ id: 'all', label: 'All' },
-		{ id: 'coin', label: 'Coins' },
-		{ id: 'user', label: 'Players' },
-		{ id: 'question', label: 'Hopium' },
-		{ id: 'page', label: 'Pages' }
+		{ id: 'all', label: m.all() },
+		{ id: 'coin', label: m.coins() },
+		{ id: 'user', label: m.players_2() },
+		{ id: 'question', label: m.hopium() },
+		{ id: 'page', label: m.pages() }
 	] as const;
 	type FilterId = (typeof FILTERS)[number]['id'];
 
@@ -154,7 +155,7 @@
 									group: 'Pages',
 									key: 'page:profile',
 									url: `/user/${$USER_DATA.username}`,
-									page: { title: 'My profile', url: '', icon: UserIcon }
+									page: { title: m.my_profile(), url: '', icon: UserIcon }
 								}
 							]
 						: []),
@@ -163,8 +164,8 @@
 							(!entry.auth || $USER_DATA) &&
 							(!entry.admin || $USER_DATA?.isAdmin) &&
 							(needle
-								? `${entry.title} ${entry.keywords ?? ''}`.toLowerCase().includes(needle)
-								: !entry.admin && !entry.title.startsWith('Arcade:'))
+								? `${entry.title} ${entry.url} ${entry.keywords ?? ''}`.toLowerCase().includes(needle)
+								: !entry.admin && !entry.url.startsWith('/arcade?'))
 					).map((entry) => ({
 						kind: 'page' as const,
 						group: 'Pages',
@@ -188,7 +189,7 @@
 						kind: 'action' as const,
 						group: 'Actions',
 						key: 'action:theme',
-						title: mode.current === 'light' ? 'Switch to dark mode' : 'Switch to light mode',
+						title: mode.current === 'light' ? m.switch_to_dark_mode() : m.switch_to_light_mode(),
 						icon: mode.current === 'light' ? Moon01Icon : Sun01Icon,
 						run: () => setMode(mode.current === 'light' ? 'dark' : 'light')
 					}
@@ -222,7 +223,7 @@
 		needle
 			? []
 			: [
-					...(shows('coin') ? watchlist.slice(0, 5).map((coin) => coinItem(coin, 'Your watchlist')) : []),
+					...(shows('coin') ? watchlist.slice(0, 5).map((coin) => coinItem(coin, m.your_watchlist())) : []),
 					...(shows('user')
 						? following.slice(0, filter === 'user' ? 12 : 4).map((user) => ({
 								kind: 'user' as const,
@@ -236,10 +237,10 @@
 						.filter((recent) => shows(recent.kind))
 						.map((recent) =>
 							recent.kind === 'coin'
-								? coinItem({ symbol: recent.id, name: `*${recent.id}` }, 'Recently viewed')
+								? coinItem({ symbol: recent.id, name: `*${recent.id}` }, m.recently_viewed())
 								: {
 										kind: 'user' as const,
-										group: 'Recently viewed',
+										group: m.recently_viewed(),
 										key: `recent-user:${recent.id}`,
 										url: `/user/${recent.id}`,
 										user: { username: recent.id, name: recent.id }
@@ -415,30 +416,29 @@
 		searching
 			? 'Searching...'
 			: trimmed
-				? `Nothing found for "${trimmed}"`
+				? m.nothing_found_for_trimmed({ trimmed })
 				: filter === 'user'
-					? 'Type at least two letters of a name or username'
+					? m.type_at_least_two_letters_of()
 					: filter === 'coin'
-						? 'Type a coin name or symbol'
-						: 'Nothing here yet'
+						? m.type_a_coin_name_or_symbol()
+						: m.nothing_here_yet()
 	);
 </script>
 
 <Dialog.Root bind:open>
 	<Dialog.Content
 		sheet={false}
-		class="top-[12%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl [&>button:last-child]:hidden"
+		class="quick-jump-dialog-content"
 	>
-		<Dialog.Title class="sr-only">Quick jump</Dialog.Title>
+		<Dialog.Title class="sr-only">{m.quick_jump()}</Dialog.Title>
 		<Dialog.Description class="sr-only">
-			Search coins, players, predictions and pages. Use the arrow keys and Enter to open a result,
-			Tab to switch category.
+			{m.search_coins_players_predictions_and_pages()}
 		</Dialog.Description>
 
-		<div class="flex items-center gap-3 border-b px-4">
+		<div class="inline-box-9">
 			<HugeiconsIcon
 				icon={Search01Icon}
-				class="text-muted-foreground h-4 w-4 shrink-0"
+				class="quick-jump-icon-16"
 			/>
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
@@ -447,49 +447,49 @@
 				autofocus
 				autocomplete="off"
 				spellcheck="false"
-				placeholder="Search coins, players, predictions, pages..."
+				placeholder={m.search_coins_players_predictions_pages()}
 				enterkeyhint="search"
 				autocapitalize="off"
 				autocorrect="off"
-				class="placeholder:text-muted-foreground h-12 w-full bg-transparent text-sm outline-none"
+				class="field"
 			/>
-			<Kbd class="text-muted-foreground hidden sm:inline-flex">Esc</Kbd>
+			<Kbd class="quick-jump-kbd">{m.esc()}</Kbd>
 		</div>
 
-		<div class="flex items-center gap-1 border-b px-3 py-2" role="tablist" aria-label="Result type">
+		<div class="inline-box-10" role="tablist" aria-label={m.result_type()}>
 			{#each FILTERS as entry (entry.id)}
 				<button
 					type="button"
 					role="tab"
 					aria-selected={filter === entry.id}
 					tabindex="-1"
-					class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors {filter ===
+					class="button-3 {filter ===
 					entry.id
-						? 'bg-primary text-primary-foreground'
-						: 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}"
+						? 'highlighted'
+						: 'state'}"
 					onclick={() => setFilter(entry.id)}
 				>
 					{entry.label}
 				</button>
 			{/each}
-			<span class="text-muted-foreground ml-auto hidden items-center gap-1 text-[10px] sm:flex">
-				<Kbd>Tab</Kbd> to switch
+			<span class="note-8">
+				<Kbd>{m.tab()}</Kbd> {m.to_switch()}
 			</span>
 		</div>
 
-		<div class="max-h-[min(60vh,440px)] overflow-y-auto p-2" bind:this={listElement}>
+		<div class="spaced-5" bind:this={listElement}>
 			{#if items.length === 0}
-				<p class="text-muted-foreground py-8 text-center text-sm">{emptyMessage}</p>
+				<p class="note-9">{emptyMessage}</p>
 			{/if}
 
 			{#each items as item, index (item.key)}
 				{@const previous = items[index - 1]}
 				{#if !previous || previous.group !== item.group}
-					<div class="text-muted-foreground flex items-center gap-1.5 px-2 pb-1 pt-2 text-xs font-medium">
+					<div class="inline-box-11">
 						{#if item.group === 'Your watchlist'}
-							<HugeiconsIcon icon={StarIcon} class="h-3 w-3 fill-yellow-400 text-yellow-500" />
+							<HugeiconsIcon icon={StarIcon} class="quick-jump-icon" />
 						{:else if item.group === 'Recently viewed'}
-							<HugeiconsIcon icon={Clock01Icon} class="h-3 w-3" />
+							<HugeiconsIcon icon={Clock01Icon} class="icon-12" />
 						{/if}
 						{item.group}
 					</div>
@@ -498,59 +498,255 @@
 					type="button"
 					data-index={index}
 					tabindex="-1"
-					class="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-left text-sm {index ===
+					class="button-4 {index ===
 					selected
-						? 'bg-accent text-accent-foreground'
+						? 'highlighted-2'
 						: ''}"
 					onmousemove={() => (selected = index)}
 					onclick={() => go(item)}
 				>
 					{#if item.kind === 'coin'}
 						<CoinIcon icon={item.coin.icon} symbol={item.coin.symbol} name={item.coin.name} size={6} />
-						<span class="min-w-0 flex-1 truncate">
-							<span class="font-medium">{item.coin.name}</span>
+						<span class="ellipsis-5">
+							<span class="copy-2">{item.coin.name}</span>
 							{#if item.coin.name !== `*${item.coin.symbol}`}
-								<span class="text-muted-foreground ml-1 font-mono text-xs">*{item.coin.symbol}</span>
+								<span class="fine-print-6">*{item.coin.symbol}</span>
 							{/if}
 						</span>
 						{@const price = item.coin.currentPrice ?? item.coin.price}
 						{#if price !== undefined}
-							<span class="text-muted-foreground font-mono text-xs">${formatPrice(price)}</span>
+							<span class="fine-print-5">${formatPrice(price)}</span>
 							<Badge
 								variant={item.coin.change24h >= 0 ? 'success' : 'destructive'}
-								class="shrink-0 text-xs"
+								class="quick-jump-badge"
 							>
 								{item.coin.change24h >= 0 ? '+' : ''}{item.coin.change24h.toFixed(2)}%
 							</Badge>
 						{/if}
 					{:else if item.kind === 'user'}
-						<Avatar.Root class="h-6 w-6">
+						<Avatar.Root class="avatar-2">
 							<Avatar.Image src={getPublicUrl(item.user.image)} alt={item.user.name} />
-							<Avatar.Fallback class="text-xs">
+							<Avatar.Fallback class="copy-3">
 								{item.user.name?.charAt(0)?.toUpperCase() ?? '?'}
 							</Avatar.Fallback>
 						</Avatar.Root>
-						<span class="min-w-0 flex-1 truncate">
+						<span class="ellipsis-5">
 							{#if item.user.name !== item.user.username}
-								<span class="font-medium">{item.user.name}</span>
+								<span class="copy-2">{item.user.name}</span>
 							{/if}
-							<span class="text-muted-foreground ml-1 text-xs">@{item.user.username}</span>
+							<span class="fine-print-7">@{item.user.username}</span>
 						</span>
 					{:else if item.kind === 'question'}
-						<HugeiconsIcon icon={MessageQuestionIcon} class="text-muted-foreground h-4 w-4 shrink-0" />
-						<span class="min-w-0 flex-1 truncate">{item.question.question}</span>
-						<Badge variant="outline" class="shrink-0 text-xs">
-							{item.question.yesPercentage.toFixed(0)}% yes
+						<HugeiconsIcon icon={MessageQuestionIcon} class="quick-jump-icon-16" />
+						<span class="ellipsis-5">{item.question.question}</span>
+						<Badge variant="outline" class="quick-jump-badge">
+							{m.yespercentage_yes({ yesPercentage: item.question.yesPercentage.toFixed(0) })}
 						</Badge>
 					{:else if item.kind === 'page' && item.page}
-						<HugeiconsIcon icon={item.page.icon} class="text-muted-foreground h-4 w-4" />
-						<span class="flex-1">{item.page.title}</span>
+						<HugeiconsIcon icon={item.page.icon} class="icon-16-2" />
+						<span class="part">{item.page.title}</span>
 					{:else}
-						<HugeiconsIcon icon={item.icon} class="text-muted-foreground h-4 w-4" />
-						<span class="flex-1">{item.title}</span>
+						<HugeiconsIcon icon={item.icon} class="icon-16-2" />
+						<span class="part">{item.title}</span>
 					{/if}
 				</button>
 			{/each}
 		</div>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	:global(.quick-jump-dialog-content) {
+		top: 12%;
+		translate: -50% 0;
+		gap: 0;
+		overflow: hidden;
+		padding: 0;
+	}
+
+	@media (width >= 40rem) {
+		:global(.quick-jump-dialog-content) {
+			max-width: 36rem;
+		}
+	}
+
+	:global(.quick-jump-dialog-content>button:last-child) {
+		display: none;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-inline: 1rem;
+	}
+
+	:global(.quick-jump-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+
+	.field {
+		height: 3rem;
+		width: 100%;
+		background-color: transparent;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		outline-style: none;
+	}
+
+	.field::placeholder {
+		color: var(--muted-foreground);
+	}
+
+	:global(.quick-jump-kbd) {
+		display: none;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		:global(.quick-jump-kbd) {
+			display: inline-flex;
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.button-3 {
+		cursor: pointer;
+		border-radius: var(--radius-md);
+		padding-inline: 0.625rem;
+		padding-block: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.note-8 {
+		margin-left: auto;
+		display: none;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 10px;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.note-8 {
+			display: flex;
+		}
+	}
+
+	.spaced-5 {
+		max-height: min(60vh, 440px);
+		overflow-y: auto;
+		padding: 0.5rem;
+	}
+
+	.note-9 {
+		padding-block: 2rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding-inline: 0.5rem;
+		padding-top: 0.5rem;
+		padding-bottom: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		color: var(--muted-foreground);
+	}
+
+	:global(.quick-jump-icon) {
+		height: 0.75rem;
+		width: 0.75rem;
+		fill: var(--warning);
+		color: var(--warning);
+	}
+
+	.button-4 {
+		display: flex;
+		width: 100%;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius-md);
+		padding-inline: 0.5rem;
+		padding-block: 0.5rem;
+		text-align: left;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.ellipsis-5 {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.fine-print-6 {
+		margin-left: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.quick-jump-badge) {
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.fine-print-7 {
+		margin-left: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.highlighted {
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	.state {
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.state:hover {
+			background-color: var(--accent);
+			color: var(--accent-foreground);
+		}
+	}
+
+	.highlighted-2 {
+		background-color: var(--accent);
+		color: var(--accent-foreground);
+	}
+</style>

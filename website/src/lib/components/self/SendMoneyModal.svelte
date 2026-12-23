@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Select from '$lib/components/ui/select';
 	import { Button } from '$lib/components/ui/button';
@@ -16,7 +17,7 @@
 	import { PORTFOLIO_DATA } from '$lib/stores/portfolio-data';
 	import { toast } from 'svelte-sonner';
 	import { haptic } from '$lib/stores/haptics';
-	import { _ } from 'svelte-i18n';
+	import { m } from '$lib/paraglide/messages';
 	let {
 		open = $bindable(false),
 		onSuccess,
@@ -140,23 +141,19 @@
 					throw new Error(result.message);
 				}
 
-				throw new Error(result.error || 'Transfer failed');
+				throw new Error(result.error || m.transfer_failed());
 			}
 
 			if (result.type === 'CASH') {
 				haptic.trigger('success');
-				toast.success('Cash sent successfully!', {
-					description: `Sent $${result.amount.toFixed(2)} to @${result.recipient}`
+				toast.success(m.cash_sent_successfully(), {
+					description: m.sent_amount_to_recipient({ amount: result.amount.toFixed(2), recipient: result.recipient })
 				});
 			} else {
 				const estimatedValueForToast = estimatedValue;
 				haptic.trigger('success');
-				toast.success($_('portfolio.send_money.coins.6'), {
-					description: $_('portfolio.send_money.coins.7')
-						.replace('{{amount}}', result.amount.toFixed(6))
-						.replace('{{symbol}}', result.coinSymbol)
-						.replace('{{estimated}}', estimatedValueForToast.toFixed(2))
-						.replace('{{recipent}}', result.recipent)
+				toast.success(m.coins_sent_successfully(), {
+					description: m.sent_amount_symbol_estimated_to_recipent({ amount: result.amount.toFixed(6), symbol: result.coinSymbol, estimated: estimatedValueForToast.toFixed(2), recipent: result.recipent })
 				});
 			}
 
@@ -164,8 +161,8 @@
 			handleClose();
 		} catch (e) {
 			haptic.trigger('error');
-			toast.error('Transfer failed', {
-				description: (e as Error).message
+			toast.error(m.transfer_failed(), {
+				description: translateText((e as Error).message)
 			});
 		} finally {
 			loading = false;
@@ -173,18 +170,18 @@
 	}
 
 	let transferTypeOptions = [
-		{ value: 'CASH', label: $_('portfolio.send_money.type.1') },
-		{ value: 'COIN', label: $_('portfolio.send_money.type.2') }
+		{ value: 'CASH', label: m.cash() },
+		{ value: 'COIN', label: m.coins() }
 	];
 
 	let currentTransferTypeLabel = $derived(
 		transferTypeOptions.find((option) => option.value === transferType)?.label ||
-			$_('portfolio.send_money.type.1')
+			m.cash()
 	);
 
 	let currentCoinLabel = $derived(
 		!selectedCoinSymbol
-			? 'Select coin to send'
+			? m.select_coin_to_send()
 			: (() => {
 					const holding = coinHoldings.find((h) => h.symbol === selectedCoinSymbol);
 					return holding
@@ -199,50 +196,48 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={SentIcon} class="h-5 w-5" />
-				{$_('portfolio.send_money.send.0')}
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={SentIcon} class="icon-20" />
+				{m.send()}
 			</Dialog.Title>
-			<Dialog.Description>{$_('portfolio.send_money.description')}</Dialog.Description>
+			<Dialog.Description>{m.send_cash_or_coins_to_another()}</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="space-y-4">
-			<!-- Recipient Username -->
-			<div class="space-y-2">
-				<Label for="recipient">{$_('portfolio.send_money.recipient.0')}</Label>
+		<div class="card-content-2">
+			<div class="stack">
+				<Label for="recipient">{m.recipient()}</Label>
 				<Input
 					id="recipient"
 					type="text"
 					bind:value={recipientUsername}
-					placeholder={$_('portfolio.send_money.recipient.1')}
+					placeholder={m.enter_username_without()}
 					autocapitalize="none"
 					autocorrect="off"
 					spellcheck="false"
-					class="flex-1"
+					class="part"
 				/>
 			</div>
 
-			<!-- Transfer Type -->
-			<div class="space-y-2">
-				<Label>Type</Label>
+			<div class="stack">
+				<Label>{m.type()}</Label>
 				<Select.Root type="single" bind:value={transferType} onValueChange={handleTypeChange}>
-					<Select.Trigger class="w-full">
+					<Select.Trigger class="button">
 						{currentTransferTypeLabel}
 					</Select.Trigger>
 					<Select.Content>
 						<Select.Group>
-							<Select.Item value="CASH" label="Cash ($)">
-								<div class="flex items-center gap-2">
-									<HugeiconsIcon icon={DollarCircleIcon} class="h-4 w-4" />
-									{$_('portfolio.send_money.type.1')}
+							<Select.Item value="CASH" label={m.cash()}>
+								<div class="inline-box">
+									<HugeiconsIcon icon={DollarCircleIcon} class="icon-16" />
+									{m.cash()}
 								</div>
 							</Select.Item>
-							<Select.Item value="COIN" label="Coins" disabled={coinHoldings.length === 0}>
-								<div class="flex items-center gap-2">
-									<HugeiconsIcon icon={Coins01Icon} class="h-4 w-4" />
-									{$_('portfolio.send_money.type.2')}
+							<Select.Item value="COIN" label={m.coins()} disabled={coinHoldings.length === 0}>
+								<div class="inline-box">
+									<HugeiconsIcon icon={Coins01Icon} class="icon-16" />
+									{m.coins()}
 								</div>
 							</Select.Item>
 						</Select.Group>
@@ -250,23 +245,22 @@
 				</Select.Root>
 			</div>
 
-			<!-- Coin Selection (if coin transfer) -->
 			{#if transferType === 'COIN'}
-				<div class="space-y-2">
-					<Label>{$_('portfolio.send_money.coins.0')}</Label>
+				<div class="stack">
+					<Label>{m.select_coin()}</Label>
 					<Select.Root
 						type="single"
 						bind:value={selectedCoinSymbol}
 						onValueChange={handleCoinChange}
 					>
-						<Select.Trigger class="w-full">
+						<Select.Trigger class="button">
 							{currentCoinLabel}
 						</Select.Trigger>
 						<Select.Content>
 							<Select.Group>
 								{#each coinHoldings as holding}
 									<Select.Item value={holding.symbol} label="*{holding.symbol}">
-										*{holding.symbol} ({holding.quantity.toFixed(6)} available)
+										{m.symbol_quantity_available({ symbol: holding.symbol, quantity: holding.quantity.toFixed(6) })}
 									</Select.Item>
 								{/each}
 							</Select.Group>
@@ -275,14 +269,13 @@
 				</div>
 			{/if}
 
-			<!-- Amount Input -->
-			<div class="space-y-2">
+			<div class="stack">
 				<Label for="amount">
 					{transferType === 'CASH'
-						? $_('portfolio.send_money.cash.0')
-						: $_('portfolio.send_money.coins.1').replace('{{coinSymbol}}', selectedCoinSymbol)}
+						? m.amount_3()
+						: m.amount_coinsymbol({ coinSymbol: selectedCoinSymbol })}
 				</Label>
-				<div class="flex gap-2">
+				<div class="inline-box-3">
 					<Input
 						id="amount"
 						type="number"
@@ -291,112 +284,153 @@
 						min="0"
 						bind:value={amount}
 						placeholder="0.00"
-						class="flex-1"
+						class="part"
 					/>
-					<Button variant="outline" size="icon" class="w-14" onclick={setMaxAmount}
-						>{$_('global.max')}</Button
+					<Button variant="outline" size="icon" class="send-money-modal-button" onclick={setMaxAmount}
+						>{m.max()}</Button
 					>
 				</div>
-				<div class="flex justify-between text-xs">
-					<p class="text-muted-foreground">
+				<div class="bar-7">
+					<p class="tone-muted">
 						{transferType === 'CASH'
-							? $_('portfolio.send_money.cash.1').replace('{{balance}}', userBalance.toFixed(2))
-							: $_('portfolio.send_money.coins.2').replace(
-									'{{shares}}',
-									selectedCoinHolding
-										? `${selectedCoinHolding.quantity.toFixed(6)} ${selectedCoinSymbol}`
-										: '0'
-								)}
+							? m.available_balance({ balance: userBalance.toFixed(2) })
+							: m.available_shares({ shares: selectedCoinHolding ? `${selectedCoinHolding.quantity.toFixed(6)} ${selectedCoinSymbol}` : '0' })}
 					</p>
 					{#if transferType === 'COIN' && estimatedValue > 0}
-						<p class="text-muted-foreground">
+						<p class="tone-muted">
 							≈ ${estimatedValue.toFixed(2)}
 						</p>
 					{/if}
 				</div>
 				{#if transferType === 'CASH'}
-					<p class="text-muted-foreground text-xs">{$_('portfolio.send_money.cash.2')}</p>
+					<p class="fine-print">{m.minimum_10_00_per_transfer()}</p>
 				{:else if transferType === 'COIN'}
-					<p class="text-muted-foreground text-xs">{$_('portfolio.send_money.coins.3')}</p>
+					<p class="fine-print">{m.minimum_estimated_value_10_00_per()}</p>
 				{/if}
 			</div>
 
-			<!-- Optional Note -->
-			<div class="space-y-2">
+			<div class="stack">
 				<Label for="note"
-					>{$_('portfolio.send_money.note.0')}
-					<span class="text-muted-foreground font-normal">{$_('portfolio.send_money.note.1')}</span
+					>{m.note()}
+					<span class="note-8">{m.optional()}</span
 					></Label
 				>
 				<Textarea
 					id="note"
 					bind:value={note}
-					placeholder={$_('portfolio.send_money.note.2')}
-					class="resize-none text-sm"
+					placeholder={m.add_a_reference_note_to_this()}
+					class="send-money-modal-textarea"
 					rows={3}
 				/>
 				<p
-					class="text-end text-xs {noteCharCount > 500
-						? 'text-destructive font-medium'
-						: 'text-muted-foreground'}"
+					class="copy-11 {noteCharCount > 500
+						? 'state'
+						: 'tone-muted-2'}"
 				>
 					{noteCharCount}/500
 				</p>
 			</div>
 
 			{#if !hasEnoughFunds && hasValidAmount}
-				<Badge variant="destructive" class="text-xs">
-					Insufficient {transferType === 'CASH' ? 'funds' : 'coins'}
+				<Badge variant="destructive" class="copy-3">
+					{transferType === 'CASH' ? m.insufficient_funds() : m.insufficient_coins()}
 				</Badge>
 			{:else if !isWithinCashLimit && hasValidAmount}
-				<Badge variant="destructive" class="text-xs">
-					{$_('portfolio.send_money.cash.3')}
+				<Badge variant="destructive" class="copy-3">
+					{m.cash_transfers_require_a_minimum_of()}
 				</Badge>
 			{:else if !isWithinCoinValueLimit && hasValidAmount}
-				<Badge variant="destructive" class="text-xs">
-					{$_('portfolio.send_money.coins.3')}
+				<Badge variant="destructive" class="copy-3">
+					{m.minimum_estimated_value_10_00_per()}
 				</Badge>
 			{/if}
 
 			{#if hasValidAmount && hasEnoughFunds && hasValidRecipient && isWithinCashLimit && isWithinCoinValueLimit}
-				<div class="bg-muted/50 rounded-lg p-3">
-					<div class="flex items-center justify-between">
-						<span class="text-sm font-medium">{$_('portfolio.send_money.youre_sending.0')}</span>
-						<div class="text-right">
-							<span class="block font-bold">
+				<div class="spaced-5">
+					<div class="bar">
+						<span class="user-name">{m.youre_sending()}</span>
+						<div class="part-4">
+							<span class="copy-12">
 								{transferType === 'CASH'
 									? `$${numericAmount.toFixed(2)}`
 									: `${numericAmount.toFixed(6)} ${selectedCoinSymbol}`}
 							</span>
 							{#if transferType === 'COIN' && estimatedValue > 0}
-								<span class="text-muted-foreground text-xs">
-									{$_('portfolio.send_money.youre_sending.1').replace(
-										'{{amount}}',
-										estimatedValue.toFixed(2)
-									)}
+								<span class="fine-print">
+									{m.amount_usd({ amount: estimatedValue.toFixed(2) })}
 								</span>
 							{/if}
 						</div>
 					</div>
-					<div class="flex items-center justify-between">
-						<span class="text-sm font-medium">{$_('portfolio.send_money.youre_sending.2')}</span>
-						<span class="font-bold">@{recipientUsername}</span>
+					<div class="bar">
+						<span class="user-name">{m.to()}</span>
+						<span class="copy-4">@{recipientUsername}</span>
 					</div>
 				</div>
 			{/if}
 		</div>
 
-		<Dialog.Footer class="flex gap-2">
-			<Button variant="outline" onclick={handleClose} disabled={loading}>Cancel</Button>
+		<Dialog.Footer class="inline-box-3">
+			<Button variant="outline" onclick={handleClose} disabled={loading}>{m.cancel()}</Button>
 			<Button onclick={handleSend} disabled={!canSend}>
 				{#if loading}
-					<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-					{$_('portfolio.send_money.send.1')}
+					<HugeiconsIcon icon={Loading03Icon} class="icon" />
+					{m.sending()}
 				{:else}
-					<HugeiconsIcon icon={SentIcon} class="h-4 w-4" />
-					{$_('portfolio.send_money.send.0')}
+					<HugeiconsIcon icon={SentIcon} class="" />
+					{m.send()}
 				{/if}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	:global(.send-money-modal-button) {
+		width: 3.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.note-8 {
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	:global(.send-money-modal-textarea) {
+		resize: none;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.copy-11 {
+		text-align: end;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.spaced-5 {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding: 0.75rem;
+	}
+
+	.copy-12 {
+		display: block;
+		font-weight: 700;
+	}
+
+	.state {
+		font-weight: 500;
+		color: var(--destructive);
+	}
+
+	.tone-muted-2 {
+		color: var(--muted-foreground);
+	}
+</style>

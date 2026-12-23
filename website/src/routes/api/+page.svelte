@@ -5,13 +5,7 @@
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import * as Collapsible from '$lib/components/ui/collapsible';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Key01Icon,
-		Activity01Icon,
-		Alert02Icon,
-		ArrowDown01Icon,
-		ArrowRight01Icon
-	} from '@hugeicons/core-free-icons';
+	import { Key01Icon, Alert02Icon, ArrowDown01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 	import { toast } from 'svelte-sonner';
 	import Codeblock from '$lib/components/self/Codeblock.svelte';
 	import { USER_DATA } from '$lib/stores/user-data';
@@ -89,48 +83,44 @@
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-4xl space-y-6 py-4 md:p-8">
-	<div class="flex flex-col items-center justify-center">
-		<h1 class="text-3xl font-bold">API Access</h1>
-		<p class="text-muted-foreground">Manage your API access and usage</p>
+<div class="page page-narrow card-content-3">
+	<div>
+		<h1>API Access</h1>
+		<p class="tone-muted">Manage your API access and usage</p>
 	</div>
 
 	{#if !$USER_DATA}
 		<Card>
-			<CardContent class="flex flex-col items-center justify-center py-12">
-				<HugeiconsIcon icon={Key01Icon} class="text-muted-foreground mb-4 h-12 w-12" />
-				<h3 class="mb-2 text-lg font-semibold">Sign in required</h3>
-				<p class="text-muted-foreground mb-4 text-center">Sign in to get your free API key.</p>
+			<CardContent class="api-card-content">
+				<HugeiconsIcon icon={Key01Icon} class="api-icon-48" />
+				<h3 class="title-2">Sign in required</h3>
+				<p class="note-8">Sign in to get your free API key.</p>
 				<Button onclick={() => (shouldSignIn = true)}>Sign In</Button>
 			</CardContent>
 		</Card>
 	{:else}
-		<!-- Usage Card -->
 		<Card>
 			<CardHeader>
-				<CardTitle class="flex items-center gap-2">
-					<HugeiconsIcon icon={Activity01Icon} class="h-5 w-5" />
-					Today's Usage
-				</CardTitle>
+				<CardTitle>Today's Usage</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<div class="space-y-2">
+				<div class="stack">
 					{#if unlimited}
-						<div class="flex justify-between text-sm">
+						<div class="bar-3">
 							<span>{todayUsage.toLocaleString()} requests today</span>
 							<span>Unlimited</span>
 						</div>
-						<Progress value={usagePercentage} class="h-2" />
-						<p class="text-muted-foreground text-xs">
+						<Progress aria-label={"API usage"} value={usagePercentage} class="api-progress" />
+						<p class="fine-print">
 							@lordpipon has unlimited API access.
 						</p>
 					{:else}
-						<div class="flex justify-between text-sm">
+						<div class="bar-3">
 							<span>{todayUsage.toLocaleString()} requests</span>
 							<span>{maxDailyRequests.toLocaleString()} max</span>
 						</div>
-						<Progress value={usagePercentage} class="h-2" />
-						<p class="text-muted-foreground text-xs">
+						<Progress aria-label={"API usage"} value={usagePercentage} class="api-progress" />
+						<p class="fine-print">
 							{Math.max(0, maxDailyRequests - todayUsage).toLocaleString()} requests remaining today
 						</p>
 					{/if}
@@ -138,19 +128,18 @@
 			</CardContent>
 		</Card>
 
-		<!-- API Key Management -->
 		<Card>
 			<CardHeader>
-				<div class="flex items-start justify-between">
+				<div class="bar-7">
 					<div>
 						<CardTitle>API Key</CardTitle>
-						<p class="text-muted-foreground text-sm">
+						<p class="note">
 							Use this key to authenticate your API requests
 						</p>
 					</div>
 					{#if apiKeyId}
 						<Button variant="outline" onclick={regenerateKey} disabled={loading}>
-							<HugeiconsIcon icon={Key01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={Key01Icon} class="" />
 							Regenerate
 						</Button>
 					{/if}
@@ -158,10 +147,10 @@
 			</CardHeader>
 			<CardContent>
 				{#if apiKey && justCreated}
-					<div class="space-y-4">
+					<div class="card-content-2">
 						<Codeblock text={apiKey} />
 						<Alert>
-							<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
 							<AlertDescription>
 								This is the only time your full API key will be shown. If you lose it, you'll need
 								to create a new one.
@@ -169,42 +158,40 @@
 						</Alert>
 					</div>
 				{:else if !apiKey && data.apiKey && apiKeyId}
-					<div class="space-y-4">
+					<div class="card-content-2">
 						<Codeblock text={`${data.apiKey.prefix}${'x'.repeat(64)}`} displayOnly={true} />
-						<p class="text-muted-foreground text-xs">
+						<p class="fine-print">
 							For security reasons, the full API key is only shown once upon creation. If you've
 							lost your key, you'll need to regenerate it.
 						</p>
 					</div>
 				{:else}
 					<Button onclick={createKey} disabled={loading}>
-						<HugeiconsIcon icon={Key01Icon} class="h-4 w-4" />
+						<HugeiconsIcon icon={Key01Icon} class="" />
 						Create API Key
 					</Button>
 				{/if}
 			</CardContent>
 		</Card>
 
-		<!-- Documentation -->
 		<Card>
 			<CardHeader>
 				<CardTitle>API Documentation</CardTitle>
 			</CardHeader>
-			<CardContent class="space-y-4">
-				<!-- Authentication -->
+			<CardContent class="card-content-2">
 				<Collapsible.Root bind:open={authOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<h3 class="text-lg font-semibold">Authentication</h3>
+						<h3 class="figure">Authentication</h3>
 						{#if authOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Include your API key in the Authorization header for all requests:
 						</p>
 						<Codeblock
@@ -214,30 +201,29 @@
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Top Coins Endpoint -->
 				<Collapsible.Root bind:open={customScriptsOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Custom Scripts & Bots</h3>
-							<p class="text-muted-foreground text-sm">Build your own market trackers and tools</p>
+						<div class="part-9">
+							<h3 class="figure">Custom Scripts & Bots</h3>
+							<p class="note">Build your own market trackers and tools</p>
 						</div>
 						{#if customScriptsOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Use the API with any language that can make HTTP requests. All you need is an API key
-							(created above) passed as a <code class="bg-muted rounded px-1">Bearer</code> token.
+							(created above) passed as a <code class="code">Bearer</code> token.
 							Below are ready-to-use examples for tracking the market.
 						</p>
 
-						<div class="space-y-2">
-							<h4 class="font-medium">JavaScript — live market watcher (Node 18+ / Bun)</h4>
+						<div class="stack">
+							<h4 class="copy-2">JavaScript — live market watcher (Node 18+ / Bun)</h4>
 							<Codeblock
 								text={`const API_KEY = process.env.CATPLAY_API_KEY;
 const BASE = 'https://catplay.org';
@@ -268,8 +254,8 @@ watchMarket();`}
 							/>
 						</div>
 
-						<div class="space-y-2">
-							<h4 class="font-medium">Python — price alert for a specific coin</h4>
+						<div class="stack">
+							<h4 class="copy-2">Python — price alert for a specific coin</h4>
 							<Codeblock
 								text={`import os, time, requests
 
@@ -297,8 +283,8 @@ while True:
 							/>
 						</div>
 
-						<div class="space-y-2">
-							<h4 class="font-medium">curl — quick checks from the terminal</h4>
+						<div class="stack">
+							<h4 class="copy-2">curl — quick checks from the terminal</h4>
 							<Codeblock
 								text={`# Top movers
 curl -H "Authorization: Bearer ctpl_yourkey" \\
@@ -311,15 +297,15 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 							/>
 						</div>
 
-						<div class="rounded-lg border bg-muted/30 p-3 text-sm">
-							<p class="font-medium">Ideas for scripts</p>
-							<ul class="text-muted-foreground mt-1 list-inside list-disc space-y-0.5">
+						<div class="box">
+							<p class="copy-2">Ideas for scripts</p>
+							<ul class="api-list">
 								<li>Discord bot that posts top movers every hour</li>
 								<li>Portfolio tracker syncing your holdings into a spreadsheet</li>
 								<li>Price alerts via webhooks or push notifications</li>
 								<li>Custom dashboards charting candlestick data from /api/v1/coin</li>
 							</ul>
-							<p class="text-muted-foreground mt-2">
+							<p class="note-9">
 								Rate limit still applies (2,000 requests/day), so poll no faster than every ~45s.
 							</p>
 						</div>
@@ -328,26 +314,26 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 
 				<Collapsible.Root bind:open={topCoinsOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Top Coins</h3>
-							<p class="text-muted-foreground text-sm">GET /api/v1/top</p>
+						<div class="part-9">
+							<h3 class="figure">Get Top Coins</h3>
+							<p class="note">GET /api/v1/top</p>
 						</div>
 						{#if topCoinsOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">Returns the top 50 coins by market cap.</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">Returns the top 50 coins by market cap.</p>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock text="GET https://catplay.org/api/v1/top" displayOnly={true} />
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "coins": [
@@ -368,64 +354,63 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Market Data Endpoint -->
 				<Collapsible.Root bind:open={marketDataOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Market Data</h3>
-							<p class="text-muted-foreground text-sm">GET /api/v1/market</p>
+						<div class="part-9">
+							<h3 class="figure">Get Market Data</h3>
+							<p class="note">GET /api/v1/market</p>
 						</div>
 						{#if marketDataOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Returns paginated market data with filtering and sorting options.
 						</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock text="GET https://catplay.org/api/v1/market" displayOnly={true} />
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Query Parameters</h4>
-							<div class="rounded-md border p-3">
-								<div class="space-y-1 text-sm">
+						<div class="stack">
+							<h4 class="copy-2">Query Parameters</h4>
+							<div class="box-2">
+								<div class="api-stack">
 									<div>
-										<code class="bg-muted rounded px-1">search</code> - Search by coin name or symbol
+										<code class="code">search</code> - Search by coin name or symbol
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">sortBy</code> - Sort field: marketCap, currentPrice,
+										<code class="code">sortBy</code> - Sort field: marketCap, currentPrice,
 										change24h, volume24h, createdAt (default: marketCap)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">sortOrder</code> - Sort order: asc, desc (default:
+										<code class="code">sortOrder</code> - Sort order: asc, desc (default:
 										desc)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">priceFilter</code> - Price range: all, under1,
+										<code class="code">priceFilter</code> - Price range: all, under1,
 										1to10, 10to100, over100 (default: all)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">changeFilter</code> - Change filter: all, gainers,
+										<code class="code">changeFilter</code> - Change filter: all, gainers,
 										losers, hot, wild (default: all)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">page</code> - Page number (default: 1)
+										<code class="code">page</code> - Page number (default: 1)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">limit</code> - Items per page, max 100 (default:
+										<code class="code">limit</code> - Items per page, max 100 (default:
 										12)
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "coins": [
@@ -452,48 +437,47 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Coin Details Endpoint -->
 				<Collapsible.Root bind:open={coinDetailsOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Coin Details</h3>
-							<p class="text-muted-foreground text-sm">GET /api/v1/coin/&lbrace;symbol&rbrace;</p>
+						<div class="part-9">
+							<h3 class="figure">Get Coin Details</h3>
+							<p class="note">GET /api/v1/coin/&lbrace;symbol&rbrace;</p>
 						</div>
 						{#if coinDetailsOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Returns detailed information about a specific coin including price history.
 						</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock
 								text="GET https://catplay.org/api/v1/coin/&lbrace;symbol&rbrace;"
 								displayOnly={true}
 							/>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Parameters</h4>
-							<div class="rounded-md border p-3">
-								<div class="space-y-1 text-sm">
+						<div class="stack">
+							<h4 class="copy-2">Parameters</h4>
+							<div class="box-2">
+								<div class="api-stack">
 									<div>
-										<code class="bg-muted rounded px-1">symbol</code> - Coin symbol (e.g., "TEST")
+										<code class="code">symbol</code> - Coin symbol (e.g., "TEST")
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">timeframe</code> - Optional. Chart timeframe:
+										<code class="code">timeframe</code> - Optional. Chart timeframe:
 										1m, 5m, 15m, 1h, 4h, 1d (default: 1m)
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "coin": {
@@ -540,50 +524,49 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Coin Holders Endpoint -->
 				<Collapsible.Root bind:open={holdersOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Coin Holders</h3>
-							<p class="text-muted-foreground text-sm">
+						<div class="part-9">
+							<h3 class="figure">Get Coin Holders</h3>
+							<p class="note">
 								GET /api/v1/holders/&lbrace;symbol&rbrace;
 							</p>
 						</div>
 						{#if holdersOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Returns the top 50 holders of a specific coin.
 						</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock
 								text="GET https://catplay.org/api/v1/holders/&lbrace;symbol&rbrace;"
 								displayOnly={true}
 							/>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Parameters</h4>
-							<div class="rounded-md border p-3">
-								<div class="space-y-1 text-sm">
+						<div class="stack">
+							<h4 class="copy-2">Parameters</h4>
+							<div class="box-2">
+								<div class="api-stack">
 									<div>
-										<code class="bg-muted rounded px-1">symbol</code> - Coin symbol (e.g., "TEST")
+										<code class="code">symbol</code> - Coin symbol (e.g., "TEST")
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">limit</code> - Number of holders to return, max
+										<code class="code">limit</code> - Number of holders to return, max
 										200 (default: 50)
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "coinSymbol": "TEST",
@@ -613,49 +596,48 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Hopium Questions Endpoint -->
 				<Collapsible.Root bind:open={hopiumOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Prediction Markets (Hopium)</h3>
-							<p class="text-muted-foreground text-sm">GET /api/v1/hopium</p>
+						<div class="part-9">
+							<h3 class="figure">Get Prediction Markets (Hopium)</h3>
+							<p class="note">GET /api/v1/hopium</p>
 						</div>
 						{#if hopiumOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Returns prediction market questions with pagination and filtering options.
 						</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock text="GET https://catplay.org/api/v1/hopium" displayOnly={true} />
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Query Parameters</h4>
-							<div class="rounded-md border p-3">
-								<div class="space-y-1 text-sm">
+						<div class="stack">
+							<h4 class="copy-2">Query Parameters</h4>
+							<div class="box-2">
+								<div class="api-stack">
 									<div>
-										<code class="bg-muted rounded px-1">status</code> - Filter by status: ACTIVE, RESOLVED,
+										<code class="code">status</code> - Filter by status: ACTIVE, RESOLVED,
 										CANCELLED, ALL (default: ACTIVE)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">page</code> - Page number (default: 1)
+										<code class="code">page</code> - Page number (default: 1)
 									</div>
 									<div>
-										<code class="bg-muted rounded px-1">limit</code> - Items per page, max 100 (default:
+										<code class="code">limit</code> - Items per page, max 100 (default:
 										20)
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "questions": [
@@ -693,47 +675,46 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Hopium Question Details Endpoint -->
 				<Collapsible.Root bind:open={hopiumDetailsOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<div class="text-left">
-							<h3 class="text-lg font-semibold">Get Prediction Market Details</h3>
-							<p class="text-muted-foreground text-sm">
+						<div class="part-9">
+							<h3 class="figure">Get Prediction Market Details</h3>
+							<p class="note">
 								GET /api/v1/hopium/&lbrace;question_id&rbrace;
 							</p>
 						</div>
 						{#if hopiumDetailsOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-3 p-4">
-						<p class="text-muted-foreground text-sm">
+					<Collapsible.Content class="api-collapsible-content">
+						<p class="note">
 							Returns detailed information about a specific prediction market question including
 							recent bets and probability history.
 						</p>
-						<div class="space-y-2">
-							<h4 class="font-medium">Endpoint</h4>
+						<div class="stack">
+							<h4 class="copy-2">Endpoint</h4>
 							<Codeblock
 								text="GET https://catplay.org/api/v1/hopium/&lbrace;question_id&rbrace;"
 								displayOnly={true}
 							/>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Parameters</h4>
-							<div class="rounded-md border p-3">
-								<div class="space-y-1 text-sm">
+						<div class="stack">
+							<h4 class="copy-2">Parameters</h4>
+							<div class="box-2">
+								<div class="api-stack">
 									<div>
-										<code class="bg-muted rounded px-1">question_id</code> - Question ID (e.g., 101)
+										<code class="code">question_id</code> - Question ID (e.g., 101)
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-							<h4 class="font-medium">Example Response</h4>
+						<div class="stack">
+							<h4 class="copy-2">Example Response</h4>
 							<Codeblock
 								text={`{
   "question": {
@@ -789,21 +770,20 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Rate Limiting -->
 				<Collapsible.Root bind:open={rateLimitingOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<h3 class="text-lg font-semibold">Rate Limiting</h3>
+						<h3 class="figure">Rate Limiting</h3>
 						{#if rateLimitingOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="p-4">
-						<div class="rounded-md border p-4">
-							<div class="space-y-2 text-sm">
+					<Collapsible.Content class="api-collapsible-content-2">
+						<div class="box-3">
+							<div class="api-stack-2">
 								<div>
 									• <strong>Daily limit:</strong>
 									{maxDailyRequests.toLocaleString()} requests per day
@@ -818,37 +798,36 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 					</Collapsible.Content>
 				</Collapsible.Root>
 
-				<!-- Error Responses -->
 				<Collapsible.Root bind:open={errorResponsesOpen}>
 					<Collapsible.Trigger
-						class="hover:bg-muted/50 flex w-full items-center justify-between rounded-lg border p-4"
+						class="api-collapsible-trigger"
 					>
-						<h3 class="text-lg font-semibold">Error Responses</h3>
+						<h3 class="figure">Error Responses</h3>
 						{#if errorResponsesOpen}
-							<HugeiconsIcon icon={ArrowDown01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowDown01Icon} class="icon-16" />
 						{:else}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="icon-16" />
 						{/if}
 					</Collapsible.Trigger>
-					<Collapsible.Content class="space-y-2 p-4">
-						<h4 class="font-medium">Common Error Codes</h4>
-						<div class="rounded-md border p-4">
-							<div class="space-y-2 text-sm">
+					<Collapsible.Content class="api-collapsible-content-3">
+						<h4 class="copy-2">Common Error Codes</h4>
+						<div class="box-3">
+							<div class="api-stack-2">
 								<div>
-									• <code class="bg-muted rounded px-1">400</code> - Bad Request (invalid parameters)
+									• <code class="code">400</code> - Bad Request (invalid parameters)
 								</div>
 								<div>
-									• <code class="bg-muted rounded px-1">401</code> - Unauthorized (invalid or missing
+									• <code class="code">401</code> - Unauthorized (invalid or missing
 									API key)
 								</div>
 								<div>
-									• <code class="bg-muted rounded px-1">404</code> - Not Found (coin/question doesn't
+									• <code class="code">404</code> - Not Found (coin/question doesn't
 									exist)
 								</div>
 								<div>
-									• <code class="bg-muted rounded px-1">429</code> - Too Many Requests (rate limit exceeded)
+									• <code class="code">429</code> - Too Many Requests (rate limit exceeded)
 								</div>
-								<div>• <code class="bg-muted rounded px-1">500</code> - Internal Server Error</div>
+								<div>• <code class="code">500</code> - Internal Server Error</div>
 							</div>
 						</div>
 					</Collapsible.Content>
@@ -857,3 +836,141 @@ curl -H "Authorization: Bearer ctpl_yourkey" \\
 		</Card>
 	{/if}
 </div>
+
+<style>
+	:global(.api-card-content) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-block: 3rem;
+	}
+
+	:global(.api-icon-48) {
+		margin-bottom: 1rem;
+		height: 3rem;
+		width: 3rem;
+		color: var(--muted-foreground);
+	}
+
+	.note-8 {
+		margin-bottom: 1rem;
+		text-align: center;
+		color: var(--muted-foreground);
+	}
+
+	:global(.api-progress) {
+		height: 0.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+
+	:global(.api-collapsible-trigger) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	@media (hover: hover) {
+		:global(.api-collapsible-trigger:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	:global(.api-collapsible-content) {
+		padding: 1rem;
+	}
+
+	:global(:where(.api-collapsible-content > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	.part-9 {
+		text-align: left;
+	}
+
+	.code {
+		border-radius: 0.25rem;
+		background-color: var(--muted);
+		padding-inline: 0.25rem;
+	}
+
+	.box {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		padding: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.api-list) {
+		margin-top: 0.25rem;
+		list-style-position: inside;
+		list-style-type: disc;
+		color: var(--muted-foreground);
+	}
+
+	:global(:where(.api-list > :not(:last-child))) {
+		margin-bottom: 0.125rem;
+	}
+
+	.note-9 {
+		margin-top: 0.5rem;
+		color: var(--muted-foreground);
+	}
+
+	.box-2 {
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+	}
+
+	:global(.api-stack) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.api-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	:global(.api-collapsible-content-2) {
+		padding: 1rem;
+	}
+
+	.box-3 {
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	:global(.api-stack-2) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.api-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	:global(.api-collapsible-content-3) {
+		padding: 1rem;
+	}
+
+	:global(:where(.api-collapsible-content-3 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+</style>

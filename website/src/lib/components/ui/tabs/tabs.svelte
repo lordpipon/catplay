@@ -14,6 +14,19 @@
 	bind:ref
 	bind:value
 	data-slot="tabs"
-	class={cn("gap-2 group/tabs flex data-[orientation=horizontal]:flex-col", className)}
+	class={cn("group/tabs tabs", className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.tabs) {
+			display: flex;
+			gap: 0.5rem;
+		}
+
+		:global(.tabs[data-orientation="horizontal"]) {
+			flex-direction: column;
+		}
+	}
+</style>

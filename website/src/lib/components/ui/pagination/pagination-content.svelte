@@ -13,8 +13,19 @@
 <ul
 	bind:this={ref}
 	data-slot="pagination-content"
-	class={cn('flex flex-row items-center gap-1', className)}
+	class={cn('pagination-content-list', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </ul>
+
+<style>
+	@layer ui {
+		:global(.pagination-content-list) {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			gap: 0.25rem;
+		}
+	}
+</style>

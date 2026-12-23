@@ -1,4 +1,5 @@
-﻿<script lang="ts">
+<script lang="ts">
+	import { onRowKey, onSurface } from '$lib/utils/keyboard';
 	import * as Table from '$lib/components/ui/table';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as HoverCard from '$lib/components/ui/hover-card';
@@ -9,7 +10,7 @@
 	import { cn, getPublicUrl } from '$lib/utils';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { ArrowUp01Icon, ArrowDown01Icon, ArrowUpDownIcon } from '@hugeicons/core-free-icons';
-	import { _ } from 'svelte-i18n';
+	import { m } from '$lib/paraglide/messages';
 
 	interface Column {
 		key: string;
@@ -26,7 +27,7 @@
 		onRowClick,
 		emptyMessage = 'No data available',
 		emptyIcon,
-		emptyTitle = $_('leaderboard.no_data'),
+		emptyTitle = m.no_data(),
 		emptyDescription = '',
 		enableUserPreview = false,
 		mobileColumnOrder,
@@ -48,7 +49,7 @@
 		const plain = columns.map((col) => ({
 			column: col,
 			id: col.key,
-			headClass: col.class || 'min-w-[80px]',
+			headClass: col.class || 'data-table-cell',
 			cellClass: col.class
 		}));
 		if (!mobileColumnOrder?.length) return plain;
@@ -58,8 +59,8 @@
 			.map((col) => ({
 				column: col,
 				id: `${col.key}:phone`,
-				headClass: cn(col.class || 'min-w-[80px]', 'sm:hidden'),
-				cellClass: cn(col.class, 'sm:hidden')
+				headClass: cn(col.class || 'data-table-cell', 'data-table-cell-2'),
+				cellClass: cn(col.class, 'data-table-cell-2')
 			}));
 		return [
 			...phoneFirst,
@@ -67,8 +68,8 @@
 				mobileColumnOrder.includes(entry.id)
 					? {
 							...entry,
-							headClass: cn(entry.headClass, 'max-sm:hidden'),
-							cellClass: cn(entry.cellClass, 'max-sm:hidden')
+							headClass: cn(entry.headClass, 'data-table-cell-3'),
+							cellClass: cn(entry.cellClass, 'data-table-cell-3')
 						}
 					: entry
 			)
@@ -183,35 +184,35 @@
 </script>
 
 {#if data.length === 0}
-	<div class="py-12 text-center">
+	<div class="spaced-2">
 		{#if emptyIcon}
-			<div class="bg-muted mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-				<emptyIcon class="text-muted-foreground h-6 w-6"></emptyIcon>
+			<div class="center-3">
+				<emptyIcon class="note-8"></emptyIcon>
 			</div>
 		{/if}
-		<h3 class="mb-2 text-lg font-semibold">{emptyTitle}</h3>
-		<p class="text-muted-foreground">{emptyDescription || emptyMessage}</p>
+		<h3 class="title-2">{emptyTitle}</h3>
+		<p class="tone-muted">{emptyDescription || emptyMessage}</p>
 	</div>
 {:else}
 	<Table.Root>
 		<Table.Header>
 			<Table.Row>
 				{#each displayColumns as { column, id, headClass } (id)}
-					<Table.Head class={headClass}>
+					<Table.Head class="{headClass} column-heading">
 						{#if column.sortable}
 							<button
 								onclick={() => handleSort(column.key)}
-								class="hover:text-foreground flex items-center gap-1 transition-colors"
+								class="button-3"
 							>
 								{column.label}
 								{#if sortColumn === column.key}
 									{#if sortDirection === 'asc'}
-										<HugeiconsIcon icon={ArrowUp01Icon} class="text-primary h-4 w-4" />
+										<HugeiconsIcon icon={ArrowUp01Icon} class="data-table-icon-16" />
 									{:else}
-										<HugeiconsIcon icon={ArrowDown01Icon} class="text-primary h-4 w-4" />
+										<HugeiconsIcon icon={ArrowDown01Icon} class="data-table-icon-16" />
 									{/if}
 								{:else}
-									<HugeiconsIcon icon={ArrowUpDownIcon} class="h-4 w-4 opacity-50" />
+									<HugeiconsIcon icon={ArrowUpDownIcon} class="data-table-icon-16-2" />
 								{/if}
 							</button>
 						{:else}
@@ -224,8 +225,10 @@
 		<Table.Body>
 			{#each sortedData as row, index (row.symbol || row.id || index)}
 				<Table.Row
-					class={onRowClick ? 'hover:bg-muted/50 pointer-coarse:active:bg-muted cursor-pointer transition-colors' : ''}
-					onclick={onRowClick ? () => onRowClick(row) : undefined}
+					class={onRowClick ? 'data-table-table-row' : ''}
+					onclick={onRowClick ? onSurface(() => onRowClick(row)) : undefined}
+					tabindex={onRowClick ? 0 : undefined}
+					onkeydown={onRowClick ? onRowKey(() => onRowClick(row)) : undefined}
 				>
 					{#each displayColumns as { column, id, cellClass } (id)}
 						<Table.Cell class={cellClass}>
@@ -233,77 +236,72 @@
 							{#if cellData.type === 'badge'}
 								<Badge variant={cellData.variant} class={cellData.class}>
 									{#if cellData.icon === 'arrow-up'}
-										<HugeiconsIcon icon={ArrowUp01Icon} class="mr-1 h-3 w-3" />
+										<HugeiconsIcon icon={ArrowUp01Icon} class="icon-2" />
 									{:else if cellData.icon === 'arrow-down'}
-										<HugeiconsIcon icon={ArrowDown01Icon} class="mr-1 h-3 w-3" />
+										<HugeiconsIcon icon={ArrowDown01Icon} class="icon-2" />
 									{/if}
 									{cellData.text}
 								</Badge>
 							{:else if cellData.type === 'coin'}
-								<div class="flex min-w-0 items-center gap-2">
+								<div class="inline-box-6">
 									<CoinIcon icon={cellData.icon} symbol={cellData.symbol} size={cellData.size} />
-									<span class="max-w-[6.5rem] truncate font-medium sm:max-w-44">{cellData.name}</span>
+									<span class="ellipsis-5">{cellData.name}</span>
 								</div>
 							{:else if cellData.type === 'rank'}
-								<div class="flex items-center gap-2">
-									<div
-										class={`${cellData.color} hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium sm:flex`}
-									>
-										<HugeiconsIcon icon={cellData.icon} class="h-3.5 w-3.5" />
-									</div>
-									<span class="text-sm font-medium">#{cellData.number}</span>
+								<div class="inline-box">
+									<span class="tone-muted">{cellData.number}</span>
 								</div>
 							{:else if cellData.type === 'user'}
 								{#if enableUserPreview}
 									<HoverCard.Root>
 										<HoverCard.Trigger
-											class="flex w-full items-center gap-2 text-left"
-											onclick={(event) => handleUserClick(event, row)}
+											class="data-table-hover-card-trigger"
+											href="/user/{cellData.username}"
 										>
-											<div class="flex items-center gap-2">
-												<Avatar.Root class="h-7 w-7 shrink-0">
+											<div class="inline-box">
+												<Avatar.Root class="data-table-avatar">
 													<Avatar.Image src={getPublicUrl(cellData.image)} alt={cellData.name} />
-													<Avatar.Fallback class="text-xs">
+													<Avatar.Fallback class="copy-3">
 														{cellData.name?.charAt(0) || '?'}
 													</Avatar.Fallback>
 												</Avatar.Root>
-												<div class="flex min-w-0 max-w-[7.5rem] flex-col items-start sm:max-w-[16rem]">
+												<div class="column-3">
 													<UserName
 														name={cellData.name}
 														nameColor={cellData.nameColor}
 														username={cellData.username}
 														founderBadge={cellData.founderBadge}
-														class="text-sm font-medium"
+														class="user-name"
 													/>
-													<span class="text-muted-foreground max-w-full truncate text-xs">@{cellData.username}</span>
+													<span class="fine-print-6">@{cellData.username}</span>
 												</div>
 											</div>
 										</HoverCard.Trigger>
-										<HoverCard.Content class="w-80">
+										<HoverCard.Content class="hover-card-content">
 											<UserProfilePreview userId={row.userId} />
 										</HoverCard.Content>
 									</HoverCard.Root>
 								{:else}
 									<button
 										type="button"
-										class="flex w-full items-center gap-2 text-left"
+										class="data-table-hover-card-trigger"
 										onclick={(event) => handleUserClick(event, row)}
 									>
-										<Avatar.Root class="h-7 w-7 shrink-0">
+										<Avatar.Root class="data-table-avatar">
 											<Avatar.Image src={getPublicUrl(cellData.image)} alt={cellData.name} />
-											<Avatar.Fallback class="text-xs"
+											<Avatar.Fallback class="copy-3"
 												>{cellData.name?.charAt(0) || '?'}</Avatar.Fallback
 											>
 										</Avatar.Root>
-										<div class="flex min-w-0 max-w-[7.5rem] flex-col items-start sm:max-w-[16rem]">
+										<div class="column-3">
 											<UserName
 												name={cellData.name}
 												nameColor={cellData.nameColor}
 												username={cellData.username}
 												founderBadge={cellData.founderBadge}
-												class="text-sm font-medium"
+												class="user-name"
 											/>
-											<span class="text-muted-foreground max-w-full truncate text-xs">@{cellData.username}</span>
+											<span class="fine-print-6">@{cellData.username}</span>
 										</div>
 									</button>
 								{/if}
@@ -317,3 +315,145 @@
 		</Table.Body>
 	</Table.Root>
 {/if}
+
+<style>
+	.center-3 {
+		margin-inline: auto;
+		margin-bottom: 1rem;
+		display: flex;
+		height: 3rem;
+		width: 3rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	.note-8 {
+		height: 1.5rem;
+		width: 1.5rem;
+		color: var(--muted-foreground);
+	}
+
+	.button-3 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.data-table-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		color: var(--primary);
+	}
+
+	:global(.data-table-icon-16-2) {
+		height: 1rem;
+		width: 1rem;
+		opacity: 50%;
+	}
+
+	.ellipsis-5 {
+		max-width: 6.5rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+
+	@media (width >= 40rem) {
+		.ellipsis-5 {
+			max-width: 11rem;
+		}
+	}
+
+	:global(.data-table-hover-card-trigger) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.5rem;
+		text-align: left;
+	}
+
+	:global(.data-table-avatar) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+	}
+
+	.column-3 {
+		display: flex;
+		max-width: 7.5rem;
+		min-width: 0;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			max-width: 16rem;
+		}
+	}
+
+	.fine-print-6 {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.data-table-cell) {
+		min-width: 80px;
+	}
+
+	@media (width >= 40rem) {
+		:global(.data-table-cell-2) {
+			display: none;
+		}
+	}
+
+	@media (width < 40rem) {
+		:global(.data-table-cell-3) {
+			display: none;
+		}
+	}
+
+	:global(.data-table-table-row) {
+		cursor: pointer;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.data-table-table-row:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	@media (pointer: coarse) {
+		:global(.data-table-table-row:active) {
+			background-color: var(--muted);
+		}
+	}
+
+	/* Headings keep a column's width and alignment, not the look of its values */
+	:global(.column-heading) {
+		color: var(--muted-foreground) !important;
+		font-size: 0.75rem !important;
+		font-weight: 500 !important;
+		line-height: 1rem !important;
+	}
+</style>

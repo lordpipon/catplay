@@ -14,8 +14,25 @@
 <SelectPrimitive.ScrollUpButton
 	bind:ref
 	data-slot="select-scroll-up-button"
-	class={cn('flex cursor-default items-center justify-center py-1', className)}
+	class={cn('select-scroll-up-button', className)}
 	{...restProps}
 >
-	<HugeiconsIcon icon={ArrowUp01Icon} class="size-4" />
+	<HugeiconsIcon icon={ArrowUp01Icon} class="select-scroll-up-button-icon-16" />
 </SelectPrimitive.ScrollUpButton>
+
+<style>
+	@layer ui {
+		:global(.select-scroll-up-button) {
+			display: flex;
+			cursor: default;
+			align-items: center;
+			justify-content: center;
+			padding-block: 0.25rem;
+		}
+
+		:global(.select-scroll-up-button-icon-16) {
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+</style>

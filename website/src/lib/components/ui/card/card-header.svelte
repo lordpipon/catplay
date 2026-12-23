@@ -14,10 +14,33 @@
 	bind:this={ref}
 	data-slot="card-header"
 	class={cn(
-		"@container/card-header grid-cols-[minmax(0,1fr)] has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6 grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6",
+		"card-header-grid",
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.card-header-grid) {
+			container-type: inline-size;
+			container-name: card-header;
+			display: grid;
+			grid-auto-rows: min-content;
+			grid-template-columns: minmax(0,1fr);
+			grid-template-rows: auto auto;
+			align-items: flex-start;
+			gap: 0.25rem;
+		}
+
+		:global(.card-header-grid:has(*[data-slot="card-action"])) {
+			grid-template-columns: 1fr auto;
+		}
+
+		:global(.card-header-grid:is(.border-b)) {
+			padding-bottom: 1rem;
+		}
+	}
+</style>

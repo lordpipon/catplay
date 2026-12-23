@@ -10,15 +10,43 @@
 	}: WithElementRef<HTMLAttributes<HTMLElement>> = $props();
 </script>
 
-<main
+<div
 	bind:this={ref}
 	data-slot="sidebar-inset"
 	class={cn(
-		'bg-background relative flex w-full flex-1 flex-col',
-		'md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
+		'sidebar-inset-main',
+		'sidebar-inset-main-2',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
-</main>
+</div>
+
+<style>
+	@layer ui {
+		:global(.sidebar-inset-main) {
+			position: relative;
+			display: flex;
+			width: 100%;
+			flex: 1;
+			flex-direction: column;
+			background-color: var(--background);
+		}
+
+		@media (width >= 48rem) {
+			:global(.sidebar-inset-main-2:is(:where(.peer)[data-variant="inset"] ~ *)) {
+				margin: 0.5rem;
+				margin-left: 0;
+				border-radius: var(--radius-xl);
+				box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+			}
+		}
+
+		@media (width >= 48rem) {
+			:global(.sidebar-inset-main-2:is(:where(.peer)[data-variant="inset"] ~ *):is(:where(.peer)[data-state="collapsed"] ~ *)) {
+				margin-left: 0.5rem;
+			}
+		}
+	}
+</style>

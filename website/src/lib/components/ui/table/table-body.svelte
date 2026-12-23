@@ -13,8 +13,17 @@
 <tbody
 	bind:this={ref}
 	data-slot="table-body"
-	class={cn('[&_tr:last-child]:border-0', className)}
+	class={cn('table-body-part', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </tbody>
+
+<style>
+	@layer ui {
+		:global(.table-body-part tr:last-child) {
+			border-style: solid;
+			border-width: 0px;
+		}
+	}
+</style>

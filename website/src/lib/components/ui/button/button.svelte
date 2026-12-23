@@ -1,27 +1,30 @@
 <script lang="ts" module>
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	import { cn, variants, type VariantProps, type WithElementRef } from '$lib/utils.js';
+	
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
-	import { type VariantProps, tv } from 'tailwind-variants';
 
-	export const buttonVariants = tv({
-		base: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer pointer-coarse:active:scale-[0.97] pointer-coarse:select-none",
+	export const buttonVariants = variants({
+		base: "button-base",
 		variants: {
 			variant: {
-				default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+				default:
+					'button-default',
 				destructive:
-					'bg-destructive shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 text-white',
+					'button-destructive',
 				outline:
-					'bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 border',
-				secondary: 'bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80',
-				ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-				link: 'text-primary underline-offset-4 hover:underline'
+					'button-outline',
+				secondary: 'button-secondary',
+				ghost: 'button-ghost',
+				highlight: 'button-highlight',
+				buy: 'button-buy',
+				link: 'button-link'
 			},
 			size: {
-				default: 'h-9 px-4 py-2 has-[>svg]:px-3',
-				sm: 'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
-				lg: 'h-10 rounded-md px-6 has-[>svg]:px-4',
-				icon: 'size-9',
-				xs: 'h-7 gap-1 rounded-md px-2.5 text-xs has-[>svg]:px-2'
+				default: 'button-default-2',
+				sm: 'button-sm',
+				lg: 'button-lg',
+				icon: 'button-icon',
+				xs: 'button-xs'
 			}
 		},
 		defaultVariants: {
@@ -79,3 +82,227 @@
 		{@render children?.()}
 	</button>
 {/if}
+
+<style>
+	@layer ui {
+		:global(.button-base) {
+			display: inline-flex;
+			flex-shrink: 0;
+			cursor: pointer;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+			border-radius: 9999px;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			font-weight: 700;
+			white-space: nowrap;
+			transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+			transition-duration: 150ms;
+			outline-style: none;
+		}
+
+		:global(.button-base:focus-visible) {
+			border-color: var(--ring);
+			box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		}
+
+		:global(.button-base:disabled) {
+			pointer-events: none;
+			opacity: 50%;
+		}
+
+		:global(.button-base[aria-disabled="true"]) {
+			pointer-events: none;
+			opacity: 50%;
+		}
+
+		:global(.button-base[aria-invalid="true"]) {
+			border-color: var(--destructive);
+		}
+
+		@media (pointer: coarse) {
+			:global(.button-base) {
+				-webkit-user-select: none;
+				user-select: none;
+			}
+		}
+
+		@media (pointer: coarse) {
+			:global(.button-base:active) {
+				scale: 0.97;
+			}
+		}
+
+		:global(.button-base svg) {
+			pointer-events: none;
+			flex-shrink: 0;
+		}
+
+		:global(:where(.button-base svg)) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		:global(.button-default) {
+			background-color: var(--primary);
+			color: var(--primary-foreground);
+		}
+
+		@media (hover: hover) {
+			:global(.button-default:hover) {
+				background-color: color-mix(in oklab, var(--primary) 90%, transparent);
+			}
+		}
+
+		:global(.button-destructive) {
+			background-color: var(--destructive);
+			color: #fff;
+		}
+
+		@media (hover: hover) {
+			:global(.button-destructive:hover) {
+				background-color: color-mix(in oklab, var(--destructive) 90%, transparent);
+			}
+		}
+
+		:global(.button-destructive:is(.dark *)) {
+			background-color: color-mix(in oklab, var(--destructive) 60%, transparent);
+		}
+
+		:global(.button-outline) {
+			border-style: solid;
+			border-width: 1px;
+			background-color: var(--card);
+		}
+
+		@media (hover: hover) {
+			:global(.button-outline:hover) {
+				background-color: var(--accent);
+				color: var(--accent-foreground);
+			}
+		}
+
+		:global(.button-outline:is(.dark *)) {
+			border-color: var(--input);
+			background-color: color-mix(in oklab, var(--input) 30%, transparent);
+		}
+
+		@media (hover: hover) {
+			:global(.button-outline:is(.dark *):hover) {
+				background-color: color-mix(in oklab, var(--input) 50%, transparent);
+			}
+		}
+
+		:global(.button-secondary) {
+			background-color: var(--secondary);
+			color: var(--secondary-foreground);
+		}
+
+		@media (hover: hover) {
+			:global(.button-secondary:hover) {
+				background-color: color-mix(in oklab, var(--secondary) 80%, transparent);
+			}
+		}
+
+		@media (hover: hover) {
+			:global(.button-ghost:hover) {
+				background-color: var(--accent);
+				color: var(--accent-foreground);
+			}
+		}
+
+		@media (hover: hover) {
+			:global(.button-ghost:is(.dark *):hover) {
+				background-color: color-mix(in oklab, var(--accent) 50%, transparent);
+			}
+		}
+
+		:global(.button-highlight) {
+			background-color: var(--highlight);
+			color: var(--highlight-foreground);
+		}
+
+		@media (hover: hover) {
+			:global(.button-highlight:hover) {
+				background-color: color-mix(in oklab, var(--highlight) 80%, transparent);
+			}
+		}
+
+		:global(.button-buy) {
+			background-color: var(--success);
+			color: #fff;
+		}
+
+		@media (hover: hover) {
+			:global(.button-buy:hover) {
+				background-color: color-mix(in oklab, var(--success) 90%, transparent);
+			}
+		}
+
+		:global(.button-buy:is(.dark *)) {
+			color: var(--background);
+		}
+
+		:global(.button-link) {
+			color: var(--primary);
+			text-underline-offset: 4px;
+		}
+
+		@media (hover: hover) {
+			:global(.button-link:hover) {
+				text-decoration-line: underline;
+			}
+		}
+
+		:global(.button-default-2) {
+			height: 2.25rem;
+			padding-inline: 1rem;
+			padding-block: 0.5rem;
+		}
+
+		:global(.button-default-2:has(>svg)) {
+			padding-inline: 0.75rem;
+		}
+
+		:global(.button-sm) {
+			height: 2rem;
+			gap: 0.375rem;
+			border-radius: 9999px;
+			padding-inline: 0.75rem;
+		}
+
+		:global(.button-sm:has(>svg)) {
+			padding-inline: 0.625rem;
+		}
+
+		:global(.button-lg) {
+			height: 2.5rem;
+			border-radius: 9999px;
+			padding-inline: 1.5rem;
+		}
+
+		:global(.button-lg:has(>svg)) {
+			padding-inline: 1rem;
+		}
+
+		:global(.button-icon) {
+			width: 2.25rem;
+			height: 2.25rem;
+		}
+
+		:global(.button-xs) {
+			height: 1.75rem;
+			gap: 0.25rem;
+			border-radius: 9999px;
+			padding-inline: 0.625rem;
+			font-size: 0.75rem;
+			line-height: 1.3333;
+		}
+
+		:global(.button-xs:has(>svg)) {
+			padding-inline: 0.5rem;
+		}
+	}
+</style>

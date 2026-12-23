@@ -12,6 +12,20 @@
 <AvatarPrimitive.Fallback
 	bind:ref
 	data-slot="avatar-fallback"
-	class={cn('bg-muted flex size-full items-center justify-center rounded-full', className)}
+	class={cn('avatar-fallback', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.avatar-fallback) {
+			display: flex;
+			width: 100%;
+			height: 100%;
+			align-items: center;
+			justify-content: center;
+			border-radius: 9999px;
+			background-color: var(--muted);
+		}
+	}
+</style>

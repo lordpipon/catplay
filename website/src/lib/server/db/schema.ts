@@ -39,7 +39,7 @@ export const notificationTypeEnum = pgEnum('notification_type', [
 	'DM'
 ]);
 export const shopItemTypeEnum = pgEnum('shop_item_type', ['namecolor']);
-export const promoRewardTypeEnum = pgEnum('promo_reward_type', ['BASE_CURRENCY', 'GEMS']);
+export const promoRewardTypeEnum = pgEnum('promo_reward_type', ['BASE_CURRENCY', 'GEMS', 'COIN']);
 export const seasonStatusEnum = pgEnum('season_status', ['UPCOMING', 'ACTIVE', 'ENDED']);
 export const seasonTrophyTierEnum = pgEnum('season_trophy_tier', [
 	'CHAMPION',
@@ -302,7 +302,8 @@ export const transaction = pgTable(
 		}),
 		senderUserId: integer('sender_user_id').references(() => user.id, { onDelete: 'set null' }),
 		note: varchar('note', { length: 500 }),
-		currencyType: varchar('currency_type', { length: 20 }).default('cash')
+		currencyType: varchar('currency_type', { length: 20 }).default('cash'),
+		viaPromo: boolean('via_promo').notNull().default(false) // a player's promo code was redeemed
 	},
 	(table) => {
 		return {
@@ -376,7 +377,10 @@ export const promoCode = pgTable('promo_code', {
 	isSecret: boolean('is_secret').notNull().default(false),
 	expiresAt: timestamp('expires_at', { withTimezone: true }),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-	createdBy: integer('created_by').references(() => user.id, { onDelete: 'set null' })
+	createdBy: integer('created_by').references(() => user.id, { onDelete: 'set null' }),
+	// Player-made codes pay out of the creator's own balance; admin codes mint the reward.
+	fundedByCreator: boolean('funded_by_creator').notNull().default(false),
+	coinId: integer('coin_id').references(() => coin.id, { onDelete: 'set null' })
 });
 
 export const promoCodeRedemption = pgTable(

@@ -13,8 +13,18 @@
 <p
 	bind:this={ref}
 	data-slot="card-description"
-	class={cn('text-muted-foreground text-sm', className)}
+	class={cn('card-description-note', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </p>
+
+<style>
+	@layer ui {
+		:global(.card-description-note) {
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			color: var(--muted-foreground);
+		}
+	}
+</style>

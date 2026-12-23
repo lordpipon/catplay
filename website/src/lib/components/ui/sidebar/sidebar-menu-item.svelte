@@ -14,8 +14,16 @@
 	bind:this={ref}
 	data-slot="sidebar-menu-item"
 	data-sidebar="menu-item"
-	class={cn('group/menu-item relative', className)}
+	class={cn('group/menu-item sidebar-menu-item-item', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </li>
+
+<style>
+	@layer ui {
+		:global(.sidebar-menu-item-item) {
+			position: relative;
+		}
+	}
+</style>

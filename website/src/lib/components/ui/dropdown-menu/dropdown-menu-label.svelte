@@ -17,8 +17,24 @@
 	bind:this={ref}
 	data-slot="dropdown-menu-label"
 	data-inset={inset}
-	class={cn('px-2 py-1.5 text-sm font-semibold data-[inset]:pl-8', className)}
+	class={cn('dropdown-menu-label-spaced', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.dropdown-menu-label-spaced) {
+			padding-inline: 0.5rem;
+			padding-block: 0.375rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			font-weight: 700;
+		}
+
+		:global(.dropdown-menu-label-spaced[data-inset]) {
+			padding-left: 2rem;
+		}
+	}
+</style>

@@ -1,11 +1,30 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { volumeSettings } from '$lib/stores/volume-settings';
 import { get } from 'svelte/store';
 
 export function cn(...inputs: ClassValue[]) {
-	return twMerge(clsx(inputs));
+	return clsx(inputs);
 }
+
+type VariantMap = Record<string, Record<string, string>>;
+type Choices<V extends VariantMap> = { [K in keyof V]?: keyof V[K] };
+
+/** Builds a class picker: a base class plus one class per variant group. */
+export function variants<V extends VariantMap>(config: {
+	base: string;
+	variants: V;
+	defaultVariants: Choices<V>;
+}) {
+	return (choices: Choices<V> = {}) =>
+		clsx(
+			config.base,
+			Object.entries(config.variants).map(
+				([group, options]) => options[(choices[group] ?? config.defaultVariants[group]) as string]
+			)
+		);
+}
+
+export type VariantProps<F extends (choices?: any) => string> = NonNullable<Parameters<F>[0]>;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type WithoutChild<T> = T extends { child?: any } ? Omit<T, 'child'> : T;
@@ -13,6 +32,11 @@ export type WithoutChild<T> = T extends { child?: any } ? Omit<T, 'child'> : T;
 export type WithoutChildren<T> = T extends { children?: any } ? Omit<T, 'children'> : T;
 export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };
+
+/** The interface language, set on <html> at startup. This file also runs on the server, where it is English. */
+function uiLanguage(): string {
+	return (typeof document !== 'undefined' && document.documentElement.lang) || 'en';
+}
 
 export function getTimeBasedGreeting(): string {
 	const hour = new Date().getHours();
@@ -121,7 +145,7 @@ export function formatQuantity(value: number): string {
 
 export function formatDate(timestamp: string): string {
 	const date = new Date(timestamp);
-	return date.toLocaleDateString('en-US', {
+	return date.toLocaleDateString(uiLanguage(), {
 		month: 'short',
 		day: 'numeric',
 		hour: '2-digit',
@@ -131,7 +155,7 @@ export function formatDate(timestamp: string): string {
 
 export function formatDateWithYear(timestamp: string): string {
 	const date = new Date(timestamp);
-	return date.toLocaleDateString('en-US', {
+	return date.toLocaleDateString(uiLanguage(), {
 		month: 'short',
 		day: 'numeric',
 		year: 'numeric'
@@ -183,19 +207,17 @@ export function formatRelativeTime(timestamp: string | Date): string {
 }
 
 export function formatTimeAgo(date: string) {
-    const now = new Date();
-    const commentDate = new Date(date);
-    const diffMs = now.getTime() - commentDate.getTime();
-    const diffMins = Math.floor(diffMs / (1000 * 60));
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+	const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+	const hours = Math.floor(minutes / 60);
+	const days = Math.floor(hours / 24);
+	const relative = new Intl.RelativeTimeFormat(uiLanguage(), { style: 'narrow', numeric: 'auto' });
 
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 30) return `${diffDays}d ago`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)}mo ago`;
-    return `${Math.floor(diffDays / 365)}y ago`;
+	if (minutes < 1) return relative.format(0, 'second');
+	if (minutes < 60) return relative.format(-minutes, 'minute');
+	if (hours < 24) return relative.format(-hours, 'hour');
+	if (days < 30) return relative.format(-days, 'day');
+	if (days < 365) return relative.format(-Math.floor(days / 30), 'month');
+	return relative.format(-Math.floor(days / 365), 'year');
 }
 
 export function formatTimeRemaining(timeMs: number): string {
@@ -218,7 +240,7 @@ export function formatTimeUntil(date: Date | string | number): string {
 	const hours = Math.floor(diff / 3600000);
 	const days = Math.floor(diff / 86400000);
 
-	if (diff < 60000) return 'less than 1m';
+	if (diff < 60000) return '<1m';
 	if (minutes < 60) return `${minutes}m`;
 	if (hours < 24) return `${hours}h`;
 	return `${days}d`;
@@ -407,21 +429,21 @@ export const PRESTIGE_NAMES = {
 } as const;
 
 export const PRESTIGE_COLORS = {
-	1: 'text-blue-500',
-	2: 'text-purple-500',
-	3: 'text-yellow-500',
-	4: 'text-orange-500',
-	5: 'text-red-500',
-	6: 'text-cyan-500',
-	7: 'text-emerald-500',
-	8: 'text-lime-500',
-	9: 'text-pink-500',
-	10: 'text-red-700',
-	11: 'text-sky-500',
-	12: 'text-fuchsia-500',
-	13: 'text-emerald-700',
-	14: 'text-rose-500',
-	15: 'text-purple-500'
+	1: 'utils-cell',
+	2: 'utils-cell-2',
+	3: 'utils-cell-3',
+	4: 'utils-cell-4',
+	5: 'utils-cell-5',
+	6: 'utils-cell-6',
+	7: 'utils-cell-7',
+	8: 'utils-cell-8',
+	9: 'utils-cell-9',
+	10: 'utils-cell-10',
+	11: 'utils-cell-11',
+	12: 'utils-cell-12',
+	13: 'utils-cell-13',
+	14: 'utils-cell-14',
+	15: 'utils-cell-2'
 } as const;
 
 export function getPrestigeName(level: number): string | null {
@@ -437,7 +459,7 @@ export function getPrestigeCost(level: number): number | null {
 }
 
 export function getPrestigeColor(level: number): string {
-	if (level <= 0) return 'text-gray-500';
+	if (level <= 0) return 'utils-cell-15';
 	const clampedLevel = Math.min(level, getMaxPrestigeLevel()) as keyof typeof PRESTIGE_COLORS;
 	return PRESTIGE_COLORS[clampedLevel];
 }

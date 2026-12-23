@@ -1,12 +1,11 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import PlayerListDialog from '$lib/components/self/PlayerListDialog.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import UserName from '$lib/components/self/UserName.svelte';
 	import CoinIcon from '$lib/components/self/CoinIcon.svelte';
 	import { formatRelativeTime, formatValue, getPublicUrl } from '$lib/utils';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { UserCheck01Icon } from '@hugeicons/core-free-icons';
 
 	type Player = {
 		id: number;
@@ -40,75 +39,72 @@
 </script>
 
 {#snippet avatar(person: { name: string; image: string | null }, size: string)}
-	<Avatar.Root class="{size} shrink-0">
+	<Avatar.Root class="{size} avatar">
 		<Avatar.Image src={getPublicUrl(person.image)} alt={person.name} />
-		<Avatar.Fallback class="text-[10px]">
+		<Avatar.Fallback class="following-card-avatar-fallback">
 			{person.name?.charAt(0)?.toUpperCase() ?? '?'}
 		</Avatar.Fallback>
 	</Avatar.Root>
 {/snippet}
 
-<section class="bg-card flex h-full flex-col rounded-xl border p-3">
-	<div class="mb-1.5 flex items-center justify-between">
-		<h2 class="flex items-center gap-1.5 text-sm font-semibold">
-			<HugeiconsIcon icon={UserCheck01Icon} class="text-primary h-4 w-4" />
-			Following
-		</h2>
+<section class="panel">
+	<div class="bar-7">
+		<h2 class="title">{m.following()}</h2>
 		<button
-			class="text-muted-foreground hover:text-foreground cursor-pointer text-xs transition-colors"
+			class="button-3"
 			onclick={() => (open = true)}
 		>
 			{players.length}
-			{players.length === 1 ? 'player' : 'players'}
+			{players.length === 1 ? m.player() : m.players()}
 		</button>
 	</div>
 
 	{#if loading}
 		{#each Array(3) as _}
-			<div class="flex items-center gap-2 py-1.5">
-				<Skeleton class="h-7 w-7 shrink-0 rounded-full" />
-				<div class="flex-1 space-y-1">
-					<Skeleton class="h-3.5 w-2/3" />
-					<Skeleton class="h-3 w-1/2" />
+			<div class="inline-box-9">
+				<Skeleton class="following-card-skeleton" />
+				<div class="following-card-stack">
+					<Skeleton class="following-card-skeleton-2" />
+					<Skeleton class="following-card-skeleton-3" />
 				</div>
 			</div>
 		{/each}
 	{:else if trades.length === 0}
-		<p class="text-muted-foreground py-4 text-center text-xs">
-			No big trades from players you follow this week.
+		<p class="fine-print-6">
+			{m.no_big_trades_from_players_you()}
 		</p>
 	{:else}
-		<div class="-mx-2">
+		<div class="part-9">
 			{#each trades as trade (trade.id)}
-				<div class="hover:bg-muted flex items-center gap-2 rounded-md px-2 py-1 transition-colors">
-					<a href={`/user/${trade.username}`} aria-label={`${trade.name}'s profile`}>
-						{@render avatar(trade, 'h-7 w-7')}
+				<div class="inline-box-10">
+					<a href={`/user/${trade.username}`} aria-label={m.name_s_profile({ name: trade.name })}>
+						{@render avatar(trade, 'following-card-cell')}
 					</a>
-					<a href={`/coin/${trade.coinSymbol}`} class="min-w-0 flex-1 leading-tight">
-						<span class="flex items-baseline justify-between gap-2">
-							<span class="min-w-0 truncate text-sm font-medium">
+					<a href={`/coin/${trade.coinSymbol}`} class="link-2">
+						<span class="bar-8">
+							<span class="ellipsis-5">
 								<UserName name={trade.name} nameColor={trade.nameColor} />
 							</span>
-							<span class="text-muted-foreground shrink-0 text-[11px]">
+							<span class="note-8">
 								{formatRelativeTime(new Date(trade.timestamp))}
 							</span>
 						</span>
-						<span class="flex items-center gap-1 text-xs">
+						<span class="inline-box-11">
 							<span
-								class="font-medium {trade.type === 'BUY' ? 'text-success' : 'text-destructive'}"
+								class="copy-2 {trade.type === 'BUY' ? 'following-card-tone-up' : 'following-card-tone-down'}"
 							>
-								{trade.type === 'BUY' ? 'Bought' : 'Sold'}
+								{trade.type === 'BUY' ? m.bought() : m.sold()}
 							</span>
-							<span class="font-mono font-medium tabular-nums">{formatValue(trade.totalValue)}</span>
-							<span class="text-muted-foreground">of</span>
+							<span class="copy-10">{formatValue(trade.totalValue)}</span>
+							<span class="tone-muted">{m.of()}</span>
 							<CoinIcon
 								icon={trade.coinIcon}
 								symbol={trade.coinSymbol}
 								name={trade.coinName}
 								size={4}
-								class="shrink-0 [&>span]:text-[7px]"
+								class="following-card-coin-icon"
 							/>
-							<span class="min-w-0 truncate font-medium">*{trade.coinSymbol}</span>
+							<span class="ellipsis-6">*{trade.coinSymbol}</span>
 						</span>
 					</a>
 				</div>
@@ -117,4 +113,161 @@
 	{/if}
 </section>
 
-<PlayerListDialog bind:open title={`Following (${players.length})`} {players} />
+<PlayerListDialog bind:open title={m.following_count({ count: players.length })} {players} />
+
+<style>
+	:global(.following-card-avatar-fallback) {
+		font-size: 10px;
+	}
+
+	.bar-7 {
+		margin-bottom: 0.375rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.button-3 {
+		cursor: pointer;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-block: 0.375rem;
+	}
+
+	:global(.following-card-skeleton) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	:global(.following-card-stack) {
+		flex: 1;
+	}
+
+	:global(:where(.following-card-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	:global(.following-card-skeleton-2) {
+		height: 0.875rem;
+		width: 66.6667%;
+	}
+
+	:global(.following-card-skeleton-3) {
+		height: 0.75rem;
+		width: 50%;
+	}
+
+	.fine-print-6 {
+		padding-block: 1rem;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.part-9 {
+		margin-inline: -0.5rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.inline-box-10:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	.link-2 {
+		min-width: 0;
+		flex: 1;
+		line-height: 1.25;
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.ellipsis-5 {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	.note-8 {
+		flex-shrink: 0;
+		font-size: 11px;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.following-card-coin-icon) {
+		flex-shrink: 0;
+	}
+
+	:global(.following-card-coin-icon>span) {
+		font-size: 7px;
+	}
+
+	.ellipsis-6 {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+
+	:global(.following-card-cell) {
+		height: 1.75rem;
+		width: 1.75rem;
+	}
+
+	:global(.following-card-tone-up) {
+		color: var(--success);
+	}
+
+	:global(.following-card-tone-down) {
+		color: var(--destructive);
+	}
+</style>

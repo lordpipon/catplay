@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m as i18n } from '$lib/paraglide/messages';
+	import { currentLocale, translateText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -35,7 +37,6 @@
 		UserAdd01Icon,
 		UserCheck01Icon,
 		Cancel01Icon,
-		CrownIcon,
 		CircleArrowDataTransferHorizontalIcon,
 		Upload01Icon
 	} from '@hugeicons/core-free-icons';
@@ -151,7 +152,7 @@
 			const res = await fetch('/api/friends');
 			if (res.ok) friendRows = await res.json();
 		} catch (e) {
-			toast.error('Failed to load friends');
+			toast.error(i18n.failed_to_load_friends());
 		} finally {
 			loadingFriends = false;
 		}
@@ -163,12 +164,12 @@
 		try {
 			const res = await fetch(`/api/user/lookup?username=${encodeURIComponent(addUsername.trim())}`);
 			if (!res.ok) {
-				toast.error('User not found');
+				toast.error(i18n.user_not_found());
 				return;
 			}
 			const target = await res.json();
 			if (Number(target.id) === myUserId) {
-				toast.error("You can't add yourself");
+				toast.error(i18n.you_cant_add_yourself());
 				return;
 			}
 			const r = await fetch('/api/friends', {
@@ -178,14 +179,14 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.error || 'Failed to send request');
+				toast.error(translateText(d.error || i18n.failed_to_send_request()));
 				return;
 			}
-			toast.success('Friend request sent!');
+			toast.success(i18n.friend_request_sent());
 			addUsername = '';
 			await loadFriends();
 		} catch {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			addingFriend = false;
 		}
@@ -199,16 +200,16 @@
 			body: JSON.stringify({ targetUserId: otherId, action })
 		});
 		if (r.ok) {
-			toast.success(action === 'accept' ? 'Friend added!' : 'Removed');
+			toast.success(translateText(action === 'accept' ? i18n.friend_added() : i18n.removed()));
 			await loadFriends();
 			if (action === 'accept' || action === 'remove') await fetchChannels();
 		} else {
-			toast.error('Failed');
+			toast.error(i18n.failed());
 		}
 	}
 
 	function unfriendFriend(f: FriendRow) {
-		if (!confirm('Remove this friend? Your old messages will stay in your chat list.')) return;
+		if (!confirm(i18n.remove_this_friend_your_old_messages())) return;
 		respondToFriend(f, 'remove');
 	}
 
@@ -254,7 +255,7 @@
 			const uid = parseInt(userQuery);
 			const friend = acceptedFriends.find((f) => Number(otherUser(f).id) === uid);
 			if (friend) await openFriendChat(friend);
-			else toast.error('Friend unavailable');
+			else toast.error(i18n.friend_unavailable());
 		} else if (channels.length > 0) {
 			selectChannel(channels[0].id!);
 		}
@@ -282,7 +283,7 @@
 				});
 			}
 		} catch (e) {
-			toast.error('Failed to load conversations');
+			toast.error(i18n.failed_to_load_conversations());
 		} finally {
 			loadingChannels = false;
 		}
@@ -305,7 +306,7 @@
 				setChatMessages(id, d.messages || []);
 			}
 		} catch (e) {
-			toast.error('Failed to load messages');
+			toast.error(i18n.failed_to_load_messages());
 		}
 	}
 
@@ -319,7 +320,7 @@
 				});
 				if (!res.ok) {
 					const d = await res.json();
-					toast.error(d.message || d.error || 'Cannot start chat');
+					toast.error(translateText(d.message || d.error || i18n.cannot_start_chat()));
 					return;
 				}
 				const d = await res.json();
@@ -331,7 +332,7 @@
 					selectChannel(d.channel.id);
 				}
 			} catch {
-				toast.error('Network error');
+				toast.error(i18n.network_error());
 			}
 			return;
 		}
@@ -353,11 +354,11 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || 'Failed to send message');
+				toast.error(translateText(d.message || i18n.failed_to_send_message()));
 				messageInput = content;
 			}
 		} catch {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 			messageInput = content;
 		} finally {
 			sending = false;
@@ -395,7 +396,7 @@
 		if (diff < 60000) return 'now';
 		if (diff < 3600000) return `${Math.floor(diff / 60000)}m`;
 		if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
-		return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+		return d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' });
 	}
 
 	function truncate(s: string | null, len: number): string {
@@ -451,7 +452,7 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to create group');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_create_group()));
 				return;
 			}
 			const d = await res.json();
@@ -462,7 +463,7 @@
 			if (fresh) selectChannel(fresh.id!);
 			else selectChannel(d.channel.id);
 		} catch {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			creatingGroup = false;
 		}
@@ -470,7 +471,7 @@
 
 	async function kickMember(memberId: number) {
 		if (!activeChannelId || removingMemberId !== null) return;
-		if (!confirm('Remove this member from the group?')) return;
+		if (!confirm(i18n.remove_this_member_from_the_group())) return;
 		removingMemberId = memberId;
 		try {
 			const res = await fetch(`/api/chat/channels/${activeChannelId}/members/${memberId}`, {
@@ -478,13 +479,13 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to remove member');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_remove_member()));
 				return;
 			}
-			toast.success('Member removed');
+			toast.success(i18n.member_removed());
 			await fetchChannels();
 		} catch (e) {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			removingMemberId = null;
 		}
@@ -492,23 +493,23 @@
 
 	async function deleteGroup() {
 		if (!activeChannelId || !activeChannel || deletingGroup) return;
-		if (!confirm(`Permanently delete "${activeChannel.name}" for everyone? This cannot be undone.`))
+		if (!confirm(i18n.permanently_delete_name_for_everyone_this({ name: activeChannel.name })))
 			return;
 		deletingGroup = true;
 		try {
 			const res = await fetch(`/api/chat/channels/${activeChannelId}`, { method: 'DELETE' });
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to delete group');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_delete_group()));
 				return;
 			}
 			showManageGroup = false;
-			toast.success('Group deleted');
+			toast.success(i18n.group_deleted());
 			ACTIVE_CHANNEL_ID.set(null);
 			activeChannelId = null;
 			await fetchChannels();
 		} catch (e) {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			deletingGroup = false;
 		}
@@ -516,7 +517,7 @@
 
 	async function leaveGroup() {
 		if (!activeChannelId || groupActionPending) return;
-		if (!confirm('Leave this group? The group will stay for the other members.')) return;
+		if (!confirm(i18n.leave_this_group_the_group_will())) return;
 		groupActionPending = true;
 		try {
 			const res = await fetch(`/api/chat/channels/${activeChannelId}`, {
@@ -526,15 +527,15 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to leave group');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_leave_group()));
 				return;
 			}
 			showManageGroup = false;
-			toast.success('You left the group');
+			toast.success(i18n.you_left_the_group());
 			handleChatChannelRemoved(activeChannelId!);
 			await fetchChannels();
 		} catch (e) {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			groupActionPending = false;
 		}
@@ -544,7 +545,7 @@
 		if (!activeChannelId || !activeChannel || deletingConversation) return;
 		if (
 			!confirm(
-				'Remove this conversation from your chat list? The other person can still see the old messages.'
+				i18n.remove_this_conversation_from_your_chat()
 			)
 		)
 			return;
@@ -557,16 +558,16 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to delete conversation');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_delete_conversation()));
 				return;
 			}
-			toast.success('Conversation removed from your chat list');
+			toast.success(i18n.conversation_removed_from_your_chat_list());
 			handleChatChannelRemoved(activeChannelId!);
 			ACTIVE_CHANNEL_ID.set(null);
 			activeChannelId = null;
 			await fetchChannels();
 		} catch (e) {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			deletingConversation = false;
 		}
@@ -576,7 +577,7 @@
 		if (!activeChannelId || savingGroupSettings) return;
 		const name = groupNameInput.trim();
 		if (!name && !groupImageInput) {
-			toast.error('Enter a group name or pick a new image.');
+			toast.error(i18n.enter_a_group_name_or_pick());
 			return;
 		}
 		savingGroupSettings = true;
@@ -590,15 +591,15 @@
 			});
 			const d = await res.json();
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to update group');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_update_group()));
 				return;
 			}
-			toast.success('Group updated');
+			toast.success(i18n.group_updated());
 			groupImageInput = undefined;
 			groupImagePreview = null;
 			await fetchChannels();
 		} catch {
-			toast.error('Server error');
+			toast.error(i18n.server_error());
 		} finally {
 			savingGroupSettings = false;
 		}
@@ -609,12 +610,12 @@
 		const file = input.files?.[0];
 		if (!file) return;
 		if (!file.type.startsWith('image/')) {
-			toast.error('Pick an image file');
+			toast.error(i18n.pick_an_image_file());
 			input.value = '';
 			return;
 		}
 		if (file.size > 5 * 1024 * 1024) {
-			toast.error('Image must be under 5 MB');
+			toast.error(i18n.image_must_be_under_5_mb());
 			input.value = '';
 			return;
 		}
@@ -624,7 +625,7 @@
 
 	async function transferLeadership(memberId: number) {
 		if (!activeChannelId || transferringLeaderId !== null) return;
-		if (!confirm('Transfer group leadership to this member? You will no longer be the leader.')) return;
+		if (!confirm(i18n.transfer_group_leadership_to_this_member())) return;
 		transferringLeaderId = memberId;
 		try {
 			const res = await fetch(`/api/chat/channels/${activeChannelId}`, {
@@ -634,13 +635,13 @@
 			});
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.message || d.error || 'Failed to transfer leadership');
+				toast.error(translateText(d.message || d.error || i18n.failed_to_transfer_leadership()));
 				return;
 			}
-			toast.success('Leadership transferred');
+			toast.success(i18n.leadership_transferred());
 			await fetchChannels();
 		} catch {
-			toast.error('Network error');
+			toast.error(i18n.network_error());
 		} finally {
 			transferringLeaderId = null;
 		}
@@ -655,170 +656,169 @@
 </script>
 
 <SEO
-	title="Messages - Catplay"
+	title={i18n.messages_catplay()}
 	description="Chat with your friends and fellow traders on Catplay."
 />
 
-<div class="container mx-auto flex h-[calc(100vh-80px)] max-w-6xl flex-col p-3 sm:p-6">
-	<div class="mb-3 flex items-center justify-between sm:mb-4">
-		<h1 class="text-2xl font-bold sm:text-3xl">Messages</h1>
+<div class="column-3">
+	<div class="bar-7">
+		<h1>{i18n.messages()}</h1>
 	</div>
 
-	<div class="flex min-h-0 flex-1 gap-2 sm:gap-4">
-		<!-- Sidebar -->
+	<div class="inline-box-9">
 		<Card.Root
-			class="flex flex-col overflow-hidden {activeChannelId
-				? 'hidden md:flex md:w-[340px]'
-				: 'w-full md:w-[340px]'} py-0"
+			class="chat-card {activeChannelId
+				? 'chat-card-2'
+				: 'chat-card-3'} chat-card-4"
 		>
-			<div class="border-b p-3">
-					<div class="mb-2 flex items-center gap-1 rounded-full bg-muted/60 p-1">
+			<div class="box">
+					<div class="inline-box-10">
 						<button
-							class="flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium transition-colors {activeTab ===
+							class="button-3 {activeTab ===
 							'chats'
-								? 'bg-primary text-primary-foreground shadow-sm'
-								: 'text-muted-foreground hover:bg-muted'}"
+								? 'highlighted'
+								: 'state'}"
 							onclick={() => (activeTab = 'chats')}
 						>
-							<HugeiconsIcon icon={Message01Icon} class="h-3.5 w-3.5" />
-							Chats
+							<HugeiconsIcon icon={Message01Icon} class="chat-icon-14" />
+							{i18n.chats()}
 						</button>
 						<button
-							class="flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium transition-colors {activeTab ===
+							class="button-3 {activeTab ===
 							'friends'
-								? 'bg-primary text-primary-foreground shadow-sm'
-								: 'text-muted-foreground hover:bg-muted'}"
+								? 'highlighted'
+								: 'state'}"
 							onclick={() => (activeTab = 'friends')}
 						>
-							<HugeiconsIcon icon={UserGroupIcon} class="h-3.5 w-3.5" />
-							Friends ({acceptedFriends.length + incomingRequests.length})
+							<HugeiconsIcon icon={UserGroupIcon} class="chat-icon-14" />
+							{i18n.friends_count({ count: acceptedFriends.length + incomingRequests.length })}
 						</button>
 					</div>
 					{#if activeTab === 'chats'}
-						<div class="flex items-center gap-2">
-							<div class="relative flex-1">
+						<div class="inline-box">
+							<div class="part-6">
 								<HugeiconsIcon
 									icon={Search01Icon}
-									class="text-muted-foreground pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+									class="chat-icon"
 								/>
 								<Input
 									bind:value={searchQuery}
-									placeholder="Search chats and friends..."
-									class="bg-muted/50 rounded-full pl-9"
+									placeholder={i18n.search_chats_and_friends()}
+									class="chat-input"
 								/>
 							</div>
 							<Button
 								size="icon"
 								variant="outline"
-								class="h-8 w-8 shrink-0 rounded-full"
-								title="New group chat"
-								aria-label="New group chat"
+								class="chat-button"
+								title={i18n.new_group_chat()}
+								aria-label={i18n.new_group_chat()}
 								onclick={() => (showCreateGroup = true)}
 							>
-								<HugeiconsIcon icon={PlusSignIcon} class="h-4 w-4" />
+								<HugeiconsIcon icon={PlusSignIcon} class="" />
 							</Button>
 						</div>
 					{:else}
 						<form
-							class="flex items-center gap-2"
+							class="inline-box"
 							onsubmit={(e) => {
 								e.preventDefault();
 								sendFriendRequest();
 							}}
 						>
-							<div class="relative flex-1">
+							<div class="part-6">
 								<HugeiconsIcon
 									icon={UserAdd01Icon}
-									class="text-muted-foreground pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+									class="chat-icon"
 								/>
 								<Input
 									bind:value={addUsername}
-									placeholder="Add friend by username..."
-									class="bg-muted/50 rounded-full pl-9"
+									placeholder={i18n.add_friend_by_username()}
+									class="chat-input"
 									autocomplete="off"
 								/>
 							</div>
 							<Button
 								size="icon"
 								variant="outline"
-								class="h-8 w-8 shrink-0 rounded-full"
-								title="Send friend request"
-								aria-label="Send friend request"
+								class="chat-button"
+								title={i18n.send_friend_request()}
+								aria-label={i18n.send_friend_request()}
 								disabled={addingFriend || !addUsername.trim()}
 								onclick={sendFriendRequest}
 							>
-								<HugeiconsIcon icon={UserAdd01Icon} class="h-4 w-4" />
+								<HugeiconsIcon icon={UserAdd01Icon} class="" />
 							</Button>
 						</form>
 					{/if}
 				</div>
 
-			<div class="flex-1 overflow-y-auto">
+			<div class="part-9">
 				{#if activeTab === 'chats'}
 					{#if loadingChannels}
-					<div class="space-y-3 p-4">
+					<div class="chat-stack">
 						{#each Array(6) as _}
-							<div class="flex items-center gap-3">
-								<div class="bg-muted h-11 w-11 animate-pulse rounded-full"></div>
-								<div class="flex-1 space-y-2">
-									<div class="bg-muted h-4 w-2/3 animate-pulse rounded"></div>
-									<div class="bg-muted h-3 w-1/3 animate-pulse rounded"></div>
+							<div class="inline-box-2">
+								<div class="placeholder-2"></div>
+								<div class="stack-5">
+									<div class="placeholder-3"></div>
+									<div class="placeholder-4"></div>
 								</div>
 							</div>
 						{/each}
 					</div>
 				{:else if !hasResults}
-					<div class="text-muted-foreground flex flex-col items-center gap-3 p-8 text-center text-sm">
-						<HugeiconsIcon icon={UserGroupIcon} class="h-10 w-10 opacity-30" />
+					<div class="column-4">
+						<HugeiconsIcon icon={UserGroupIcon} class="chat-icon-40" />
 						{isGlobalSearch
-							? 'No chats or friends match your search.'
-							: 'No conversations yet. Add some friends to start chatting!'}
+							? i18n.no_chats_or_friends_match_your()
+							: i18n.no_conversations_yet_add_some_friends()}
 					</div>
 				{:else}
-					<div class="flex flex-col gap-1 p-2">
+					<div class="column-5">
 						{#each filteredChannels as channel (channel.id ?? `friend-${channel.partnerId}`)}
 							{@const unread = $CHAT_UNREAD[channel.id as number] || 0}
 							{@const active = activeChannelId === channel.id}
 							<button
-								class="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors {active
-									? 'bg-primary/10'
-									: 'hover:bg-muted'}"
+								class="chat-button-2 {active
+									? 'chat-highlighted'
+									: 'chat-state'}"
 								onclick={() => openChat(channel)}
 							>
-								<div class="relative shrink-0">
-									<Avatar.Root class="h-11 w-11 border">
+								<div class="part-10">
+									<Avatar.Root class="chat-avatar">
 										{#if channel.image}
 											<Avatar.Image src={getPublicUrl(channel.image)} />
 										{/if}
-										<Avatar.Fallback class="text-sm">{substringFor(channel)}</Avatar.Fallback>
+										<Avatar.Fallback class="title">{substringFor(channel)}</Avatar.Fallback>
 									</Avatar.Root>
 									{#if isGlobal(channel)}
-										<span class="bg-primary absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background">
-											<HugeiconsIcon icon={Message01Icon} class="h-2.5 w-2.5 text-primary-foreground" />
+										<span class="overlay">
+											<HugeiconsIcon icon={Message01Icon} class="chat-icon-10" />
 										</span>
 									{:else if isGroup(channel)}
-										<span class="bg-primary absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background">
-											<HugeiconsIcon icon={UserGroupIcon} class="h-2.5 w-2.5 text-primary-foreground" />
+										<span class="overlay">
+											<HugeiconsIcon icon={UserGroupIcon} class="chat-icon-10" />
 										</span>
 									{/if}
 								</div>
-								<div class="min-w-0 flex-1">
-									<div class="flex items-center justify-between gap-2">
-										<span class="truncate text-sm font-semibold">{channel.name}</span>
+								<div class="sized">
+									<div class="chat-bar">
+										<span class="ellipsis-4">{channel.name}</span>
 										{#if channel.lastMessageAt}
-											<span class="text-muted-foreground shrink-0 text-[11px]">
+											<span class="note-8">
 												{relativeTime(channel.lastMessageAt)}
 											</span>
 										{/if}
 									</div>
-									<div class="mt-0.5 flex items-center justify-between gap-2">
-										<span class="text-muted-foreground truncate text-xs">
+									<div class="bar-8">
+										<span class="fine-print-2">
 											{channel.kind === 'friend' && !channel.lastMessage
-												? 'Say hi to start chatting'
+												? i18n.say_hi_to_start_chatting()
 												: truncate(channel.lastMessage, 40)}
 										</span>
 										{#if unread > 0}
-											<span class="bg-primary text-primary-foreground flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-bold">
+											<span class="center-3">
 												{unread > 99 ? '99+' : unread}
 											</span>
 										{/if}
@@ -830,53 +830,53 @@
 				{/if}
 				{:else}
 					{#if loadingFriends}
-						<div class="space-y-3 p-4">
+						<div class="chat-stack">
 							{#each Array(6) as _}
-								<div class="flex items-center gap-3">
-									<div class="bg-muted h-11 w-11 animate-pulse rounded-full"></div>
-									<div class="flex-1 space-y-2">
-										<div class="bg-muted h-4 w-2/3 animate-pulse rounded"></div>
-										<div class="bg-muted h-3 w-1/3 animate-pulse rounded"></div>
+								<div class="inline-box-2">
+									<div class="placeholder-2"></div>
+									<div class="stack-5">
+										<div class="placeholder-3"></div>
+										<div class="placeholder-4"></div>
 									</div>
 								</div>
 							{/each}
 						</div>
 					{:else}
-						<div class="flex flex-col gap-3 p-3">
+						<div class="column-6">
 							{#if incomingRequests.length > 0}
-								<p class="text-muted-foreground flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wide uppercase">
-									<HugeiconsIcon icon={UserAdd01Icon} class="h-3 w-3" />
-									Incoming ({incomingRequests.length})
+								<p class="inline-box-11">
+									<HugeiconsIcon icon={UserAdd01Icon} class="icon-12" />
+									{i18n.incoming_count({ count: incomingRequests.length })}
 								</p>
-								<div class="flex flex-col gap-1">
+								<div class="column-7">
 									{#each incomingRequests as f}
 										{@const other = otherUser(f)}
-										<div class="hover:bg-muted flex items-center gap-2.5 rounded-xl p-2">
-											<Avatar.Root class="h-9 w-9 shrink-0 border">
+										<div class="inline-box-12">
+											<Avatar.Root class="chat-avatar-2">
 												{#if other.image}
 													<Avatar.Image src={getPublicUrl(other.image)} />
 												{/if}
-												<Avatar.Fallback class="text-xs">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
+												<Avatar.Fallback class="copy-3">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
 											</Avatar.Root>
-											<div class="min-w-0 flex-1">
-												<p class="truncate text-sm font-medium">{other.name}</p>
-												<p class="text-muted-foreground truncate text-xs">@{other.username}</p>
+											<div class="sized">
+												<p class="ellipsis">{other.name}</p>
+												<p class="fine-print-2">@{other.username}</p>
 											</div>
 											<Button
 												size="xs"
-												class="bg-green-600 shrink-0 hover:bg-green-500"
+												class="chat-button-3"
 												onclick={() => respondToFriend(f, 'accept')}
 											>
-												<HugeiconsIcon icon={UserCheck01Icon} class="mr-1 h-3.5 w-3.5" />Accept
+												<HugeiconsIcon icon={UserCheck01Icon} class="icon-2" />{i18n.accept()}
 											</Button>
 											<Button
 												size="icon"
 												variant="ghost"
-												class="text-red-400 hover:text-red-300"
-												title="Decline"
+												class="chat-button-4"
+												title={i18n.decline()}
 												onclick={() => respondToFriend(f, 'decline')}
 											>
-												<HugeiconsIcon icon={Cancel01Icon} class="h-3.5 w-3.5" />
+												<HugeiconsIcon icon={Cancel01Icon} class="" />
 											</Button>
 										</div>
 									{/each}
@@ -884,31 +884,31 @@
 							{/if}
 
 							{#if outgoingRequests.length > 0}
-								<p class="text-muted-foreground flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wide uppercase">
-									<HugeiconsIcon icon={UserAdd01Icon} class="h-3 w-3" />
-									Sent ({outgoingRequests.length})
+								<p class="inline-box-11">
+									<HugeiconsIcon icon={UserAdd01Icon} class="icon-12" />
+									{i18n.sent_count({ count: outgoingRequests.length })}
 								</p>
-								<div class="flex flex-col gap-1">
+								<div class="column-7">
 									{#each outgoingRequests as f}
 										{@const other = otherUser(f)}
-										<div class="flex items-center gap-2.5 rounded-xl p-2">
-											<Avatar.Root class="h-9 w-9 shrink-0 border">
+										<div class="inline-box-13">
+											<Avatar.Root class="chat-avatar-2">
 												{#if other.image}
 													<Avatar.Image src={getPublicUrl(other.image)} />
 												{/if}
-												<Avatar.Fallback class="text-xs">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
+												<Avatar.Fallback class="copy-3">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
 											</Avatar.Root>
-											<div class="min-w-0 flex-1">
-												<p class="truncate text-sm font-medium">{other.name}</p>
-												<p class="text-muted-foreground truncate text-xs">@{other.username} · waiting</p>
+											<div class="sized">
+												<p class="ellipsis">{other.name}</p>
+												<p class="fine-print-2">{i18n.username_waiting({ username: other.username })}</p>
 											</div>
 											<Button
 												size="xs"
 												variant="ghost"
-												class="text-red-400 shrink-0 hover:text-red-300"
+												class="chat-button-5"
 												onclick={() => respondToFriend(f, 'remove')}
 											>
-												Cancel
+												{i18n.cancel()}
 											</Button>
 										</div>
 									{/each}
@@ -916,41 +916,41 @@
 							{/if}
 
 							{#if acceptedFriends.length > 0}
-								<p class="text-muted-foreground flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wide uppercase">
-									<HugeiconsIcon icon={UserGroupIcon} class="h-3 w-3" />
-									Friends ({acceptedFriends.length})
+								<p class="inline-box-11">
+									<HugeiconsIcon icon={UserGroupIcon} class="icon-12" />
+									{i18n.friends_count({ count: acceptedFriends.length })}
 								</p>
-								<div class="flex flex-col gap-1">
+								<div class="column-7">
 									{#each acceptedFriends as f}
 										{@const other = otherUser(f)}
-										<div class="hover:bg-muted flex items-center gap-2.5 rounded-xl p-2">
-											<Avatar.Root class="h-9 w-9 shrink-0 border">
+										<div class="inline-box-12">
+											<Avatar.Root class="chat-avatar-2">
 												{#if other.image}
 													<Avatar.Image src={getPublicUrl(other.image)} />
 												{/if}
-												<Avatar.Fallback class="text-xs">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
+												<Avatar.Fallback class="copy-3">{other.name?.charAt(0) || '?'}</Avatar.Fallback>
 											</Avatar.Root>
-											<div class="min-w-0 flex-1">
-												<p class="truncate text-sm font-medium">{other.name}</p>
-												<p class="text-muted-foreground truncate text-xs">@{other.username}</p>
+											<div class="sized">
+												<p class="ellipsis">{other.name}</p>
+												<p class="fine-print-2">@{other.username}</p>
 											</div>
 											<Button
 												size="icon"
 												variant="outline"
-												class="h-7 w-7 shrink-0"
-												title={`Chat with ${other.name}`}
+												class="chat-button-6"
+												title={i18n.chat_with_name({ name: other.name })}
 												onclick={() => openFriendChat(f)}
 											>
-												<HugeiconsIcon icon={Message01Icon} class="h-3.5 w-3.5" />
+												<HugeiconsIcon icon={Message01Icon} class="" />
 											</Button>
 											<Button
 												size="icon"
 												variant="ghost"
-												class="text-red-400 h-7 w-7 shrink-0 hover:text-red-300"
-												title="Remove friend"
+												class="chat-button-7"
+												title={i18n.remove_friend()}
 												onclick={() => unfriendFriend(f)}
 											>
-												<HugeiconsIcon icon={UserRemove01Icon} class="h-3.5 w-3.5" />
+												<HugeiconsIcon icon={UserRemove01Icon} class="" />
 											</Button>
 										</div>
 									{/each}
@@ -958,9 +958,9 @@
 							{/if}
 
 							{#if acceptedFriends.length === 0 && incomingRequests.length === 0 && outgoingRequests.length === 0}
-								<div class="text-muted-foreground flex flex-col items-center gap-2 p-6 text-center text-sm">
-									<HugeiconsIcon icon={UserAdd01Icon} class="h-10 w-10 opacity-30" />
-									No friends yet.
+								<div class="column-8">
+									<HugeiconsIcon icon={UserAdd01Icon} class="chat-icon-40" />
+									{i18n.no_friends_yet()}
 								</div>
 							{/if}
 						</div>
@@ -969,115 +969,114 @@
 			</div>
 		</Card.Root>
 
-		<!-- Main Chat Area -->
 		<Card.Root
-			class="flex flex-1 flex-col overflow-hidden py-0 {activeChannelId ? 'flex' : 'hidden md:flex'}"
+			class="chat-card-5 {activeChannelId ? 'chat-card-6' : 'chat-card-7'}"
 		>
 			{#if activeChannel}
-				<div class="flex shrink-0 items-center gap-2 border-b p-3 sm:gap-3 sm:p-4">
-					<button class="hover:bg-muted -ml-1 rounded-full p-1" onclick={goBackToList} aria-label="Back to chats">
-						<HugeiconsIcon icon={ArrowLeft01Icon} class="h-5 w-5" />
+				<div class="inline-box-14">
+					<button class="button-4" onclick={goBackToList} aria-label={i18n.back_to_chats()}>
+						<HugeiconsIcon icon={ArrowLeft01Icon} class="icon-20" />
 					</button>
-					<Avatar.Root class="h-10 w-10 shrink-0 border">
+					<Avatar.Root class="chat-avatar-3">
 						{#if activeChannel.image}
 							<Avatar.Image src={getPublicUrl(activeChannel.image)} />
 						{/if}
-						<Avatar.Fallback class="text-sm">{substringFor(activeChannel)}</Avatar.Fallback>
+						<Avatar.Fallback class="title">{substringFor(activeChannel)}</Avatar.Fallback>
 					</Avatar.Root>
-					<div class="min-w-0 flex-1">
-						<div class="truncate text-base font-semibold">{activeChannel.name}</div>
-						<div class="text-muted-foreground text-xs">
+					<div class="sized">
+						<div class="part-11">{activeChannel.name}</div>
+						<div class="fine-print">
 							{isGlobal(activeChannel)
-								? 'Everyone across Catplay'
+								? i18n.everyone_across_catplay()
 								: activeChannel.type === 'DIRECT'
-									? 'Direct Message'
+									? i18n.direct_message()
 									: activeChannel.type === 'GROUP'
-										? `${activeChannel.members?.length ?? 0} members`
+										? i18n.count_members({ count: activeChannel.members?.length ?? 0 })
 										: activeChannel.type?.replace('_', ' ')}
 						</div>
 					</div>
-					<div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+					<div class="inline-box-15">
 						{#if isGroup(activeChannel) && activeChannel.members?.some((m) => m.id === myUserId)}
 							<Button
 								size="xs"
 								variant="outline"
-								class="gap-1"
+								class="card-4"
 								onclick={() => (showManageGroup = true)}
 							>
-								<HugeiconsIcon icon={Settings01Icon} class="h-3.5 w-3.5" />
-								<span class="hidden sm:inline">Manage</span>
+								<HugeiconsIcon icon={Settings01Icon} class="" />
+								<span class="copy-11">{i18n.manage()}</span>
 							</Button>
 							<Button
 								size="xs"
 								variant="ghost"
-								class="text-destructive hover:text-destructive gap-1"
+								class="chat-button-8"
 								disabled={groupActionPending}
 								onclick={leaveGroup}
 							>
-								<HugeiconsIcon icon={UserRemove01Icon} class="h-3.5 w-3.5" />
-								<span class="hidden sm:inline">Leave</span>
+								<HugeiconsIcon icon={UserRemove01Icon} class="" />
+								<span class="copy-11">{i18n.leave()}</span>
 							</Button>
 						{:else if !isGlobal(activeChannel) && activeChannel.type === 'DIRECT' && activeChannel.id !== null}
 							<Button
 								size="xs"
 								variant="ghost"
-								class="text-destructive hover:text-destructive"
+								class="chat-button-4"
 								disabled={deletingConversation}
 								onclick={deleteConversation}
-								title="Delete chat"
-								aria-label="Delete chat"
+								title={i18n.delete_chat()}
+								aria-label={i18n.delete_chat()}
 							>
-								<HugeiconsIcon icon={Delete01Icon} class="h-3.5 w-3.5" />
+								<HugeiconsIcon icon={Delete01Icon} class="" />
 							</Button>
 						{/if}
 					</div>
 				</div>
 
-				<div class="flex flex-1 flex-col gap-3 overflow-y-auto p-4" bind:this={scrollViewport}>
+				<div class="column-9" bind:this={scrollViewport}>
 					{#if messages.length === 0}
-						<div class="text-muted-foreground m-auto flex flex-col items-center gap-2 text-sm">
-							<HugeiconsIcon icon={Message01Icon} class="h-8 w-8 opacity-30" />
-							<p>No messages yet. Say hi!</p>
+						<div class="column-10">
+							<HugeiconsIcon icon={Message01Icon} class="chat-icon-32" />
+							<p>{i18n.no_messages_yet_say_hi()}</p>
 						</div>
 					{:else}
 						{#each messages as msg (msg.id)}
 							{@const isMe = msg.senderId === Number($USER_DATA?.id)}
-							<div class="flex max-w-[80%] gap-2.5 {isMe ? 'flex-row-reverse self-end' : 'self-start'}">
+							<div class="chat-inline {isMe ? 'chat-state-2' : 'chat-state-3'}">
 								{#if msg.senderId && msg.senderUsername && msg.senderUsername !== 'Unknown'}
 									<a
 										href={`/user/${msg.senderId}`}
-										class="mt-1 shrink-0"
-										aria-label={`View @${msg.senderUsername}'s profile`}
+										class="link-2"
+										aria-label={i18n.view_senderusername_s_profile({ senderUsername: msg.senderUsername })}
 									>
-										<Avatar.Root class="h-8 w-8 shrink-0">
+										<Avatar.Root class="chat-avatar-4">
 											{#if msg.senderImage}
 												<Avatar.Image src={getPublicUrl(msg.senderImage)} />
 											{/if}
-											<Avatar.Fallback class="text-xs">{msg.senderUsername.charAt(0).toUpperCase()}</Avatar.Fallback>
+											<Avatar.Fallback class="copy-3">{msg.senderUsername.charAt(0).toUpperCase()}</Avatar.Fallback>
 										</Avatar.Root>
 									</a>
 								{:else}
-									<Avatar.Root class="mt-1 h-8 w-8 shrink-0">
+									<Avatar.Root class="chat-avatar-5">
 										{#if msg.senderImage}
 											<Avatar.Image src={getPublicUrl(msg.senderImage)} />
 										{/if}
-										<Avatar.Fallback class="text-xs">?</Avatar.Fallback>
+										<Avatar.Fallback class="copy-3">?</Avatar.Fallback>
 									</Avatar.Root>
 								{/if}
-								<div class="flex min-w-0 flex-col gap-1 {isMe ? 'items-end' : 'items-start'}">
-									<div class="text-muted-foreground flex items-center gap-2 px-1 text-[11px]">
+								<div class="chat-column {isMe ? 'chat-state-4' : 'chat-state-5'}">
+									<div class="inline-box-16">
 										{#if msg.senderId && msg.senderUsername && msg.senderUsername !== 'Unknown'}
-											<a href={`/user/${msg.senderId}`} class="hover:underline">{msg.senderUsername}</a>
+											<a href={`/user/${msg.senderId}`} class="link-3">{msg.senderUsername}</a>
 										{:else}
-											<span>{msg.senderUsername || 'Unknown'}</span>
+											<span>{msg.senderUsername || i18n.unknown()}</span>
 										{/if}
 										<span>·</span>
 										<span>{formatDate(msg.createdAt)}</span>
 									</div>
 									<div
-										class="max-w-full break-words whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed shadow-sm {isMe
-											? 'bg-primary text-primary-foreground rounded-tr-sm'
-											: 'bg-muted rounded-tl-sm'}"
+										class="chat-spaced {isMe
+											? 'chat-highlighted-2'
+											: 'chat-highlighted-3'}"
 									>
 										{msg.content}
 									</div>
@@ -1087,37 +1086,37 @@
 					{/if}
 				</div>
 
-				<div class="shrink-0 border-t p-3">
+				<div class="box-2">
 					<form
-						class="flex items-center gap-2"
+						class="inline-box"
 						onsubmit={(e) => {
 							e.preventDefault();
 							sendMessage();
 						}}
 					>
 						<Input
-							placeholder="Type a message..."
+							placeholder={i18n.type_a_message()}
 							bind:value={messageInput}
 							disabled={sending}
 							autocomplete="off"
-							class="flex-1 rounded-full"
+							class="chat-input-2"
 						/>
 						<button
 							type="submit"
-							aria-label="Send message"
+							aria-label={i18n.send_message()}
 							disabled={!messageInput.trim() || sending}
-							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+							class="button-5"
 						>
-							<HugeiconsIcon icon={SentIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={SentIcon} class="icon-16" />
 						</button>
 					</form>
 				</div>
 			{:else}
-				<div class="text-muted-foreground m-auto flex flex-col items-center gap-3">
-					<HugeiconsIcon icon={Message01Icon} class="h-12 w-12 opacity-20" />
-					<p class="text-sm">Select a conversation to start chatting</p>
-					<p class="max-w-xs text-center text-xs opacity-70">
-						Your friends automatically show up on the left — just tap one to start messaging.
+				<div class="column-11">
+					<HugeiconsIcon icon={Message01Icon} class="chat-icon-48" />
+					<p class="title">{i18n.select_a_conversation_to_start_chatting()}</p>
+					<p class="copy-12">
+						{i18n.your_friends_automatically_show_up_on()}
 					</p>
 				</div>
 			{/if}
@@ -1126,45 +1125,45 @@
 </div>
 
 <Dialog.Root bind:open={showCreateGroup}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={UserGroupIcon} class="h-5 w-5" />
-				New group chat
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={UserGroupIcon} class="icon-20" />
+				{i18n.new_group_chat()}
 			</Dialog.Title>
 			<Dialog.Description>
-				Pick 2–9 friends to start a group chat (max 10 members).
+				{i18n.pick_29_friends_to_start_a()}
 			</Dialog.Description>
 		</Dialog.Header>
-		<div class="max-h-[45vh] overflow-y-auto px-6">
+		<div class="spaced-5">
 			{#if groupFriendOptions.length === 0}
-				<p class="text-muted-foreground py-6 text-center text-sm">
-					You need at least 2 friends to create a group. Add some friends first!
+				<p class="note-9">
+					{i18n.you_need_at_least_2_friends()}
 				</p>
 			{:else}
-				<div class="flex flex-col gap-1">
+				<div class="column-7">
 					{#each groupFriendOptions as friend (friend.id)}
 						<button
-							class="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors {selectedGroupFriends.includes(
+							class="chat-button-9 {selectedGroupFriends.includes(
 								friend.id
 							)
-								? 'bg-primary/10'
-								: 'hover:bg-muted'}"
+								? 'chat-highlighted'
+								: 'chat-state'}"
 							onclick={() => toggleGroupFriend(friend.id)}
 						>
-							<Avatar.Root class="h-9 w-9 border">
-								<Avatar.Fallback class="text-sm">{friend.username?.charAt(0)?.toUpperCase()}</Avatar.Fallback>
+							<Avatar.Root class="chat-avatar-6">
+								<Avatar.Fallback class="title">{friend.username?.charAt(0)?.toUpperCase()}</Avatar.Fallback>
 							</Avatar.Root>
-							<span class="min-w-0 flex-1 truncate text-sm">@{friend.username}</span>
+							<span class="ellipsis-5">@{friend.username}</span>
 							<span
-								class="flex h-5 w-5 items-center justify-center rounded-md border {selectedGroupFriends.includes(
+								class="chat-center {selectedGroupFriends.includes(
 									friend.id
 								)
-									? 'bg-primary border-primary text-primary-foreground'
-									: 'border-input text-primary-foreground'}"
+									? 'chat-highlighted-4'
+									: 'chat-highlighted-5'}"
 							>
 								{#if selectedGroupFriends.includes(friend.id)}
-									<svg viewBox="0 0 12 12" class="h-3 w-3" fill="none">
+									<svg viewBox="0 0 12 12" class="icon-12" fill="none">
 										<path
 											d="M2.5 6l2.5 2.5 4.5-5"
 											stroke="currentColor"
@@ -1186,148 +1185,1039 @@
 				disabled={creatingGroup}
 				onclick={() => (showCreateGroup = false)}
 			>
-				Cancel
+				{i18n.cancel()}
 			</Button>
 <Button
 			onclick={createGroup}
 			disabled={selectedGroupFriends.length < 2 || selectedGroupFriends.length > 9 || creatingGroup}
-			class="gap-1.5"
+			class="chat-button-10"
 		>
-			<HugeiconsIcon icon={UserGroupIcon} class="h-4 w-4" />
-			{creatingGroup ? 'Creating...' : `Create group (${selectedGroupFriends.length})`}
+			<HugeiconsIcon icon={UserGroupIcon} class="" />
+			{creatingGroup ? i18n.creating() : i18n.create_group_count({ count: selectedGroupFriends.length })}
 		</Button>
 	</Dialog.Footer>
 </Dialog.Content>
 </Dialog.Root>
 
 <Dialog.Root bind:open={showManageGroup}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={Settings01Icon} class="h-5 w-5" />
-				Manage group
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={Settings01Icon} class="icon-20" />
+				{i18n.manage_group()}
 			</Dialog.Title>
 			{#if activeChannel?.ownerId === myUserId}
 				<Dialog.Description>
-					You're the leader of this group. You can rename it, change its picture, add a new
-					leader, or remove members.
+					{i18n.youre_the_leader_of_this_group()}
 				</Dialog.Description>
 			{:else}
 				<Dialog.Description>
-					Change the group name or picture, or leave the group.
+					{i18n.change_the_group_name_or_picture()}
 				</Dialog.Description>
 			{/if}
 		</Dialog.Header>
 
-		<!-- Group name + picture -->
-		<div class="space-y-3 px-6 pb-3">
-			<div class="flex items-center gap-3">
-				<Avatar.Root class="h-12 w-12 shrink-0 border">
+		<div class="chat-stack-2">
+			<div class="inline-box-2">
+				<Avatar.Root class="chat-avatar-7">
 					{#if groupImagePreview}
 						<Avatar.Image src={groupImagePreview} />
 					{:else if activeChannel?.image}
 						<Avatar.Image src={getPublicUrl(activeChannel.image)} />
 					{/if}
-					<Avatar.Fallback class="text-sm">{activeChannel ? substringFor(activeChannel) : '?'}</Avatar.Fallback>
+					<Avatar.Fallback class="title">{activeChannel ? substringFor(activeChannel) : '?'}</Avatar.Fallback>
 				</Avatar.Root>
-				<label class="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-dashed p-2 text-sm text-muted-foreground hover:bg-muted">
-					<HugeiconsIcon icon={Upload01Icon} class="h-4 w-4" />
-					{groupImageInput ? 'New image picked' : 'Change group picture'}
-					<input type="file" accept="image/*" class="hidden" onchange={onGroupImagePicked} />
+				<label class="label-2">
+					<HugeiconsIcon icon={Upload01Icon} class="icon-16" />
+					{groupImageInput ? i18n.new_image_picked() : i18n.change_group_picture()}
+					<input type="file" accept="image/*" class="field" onchange={onGroupImagePicked} />
 				</label>
 			</div>
-			<div class="flex items-center gap-2">
-				<Input bind:value={groupNameInput} placeholder="Group name" maxlength={60} class="flex-1" />
+			<div class="inline-box">
+				<Input bind:value={groupNameInput} placeholder={i18n.group_name()} maxlength={60} class="part" />
 				<Button
 					onclick={saveGroupSettings}
 					disabled={savingGroupSettings || (!groupNameInput.trim() && !groupImageInput)}
-					class="gap-1"
+					class="card-4"
 				>
-					{savingGroupSettings ? 'Saving...' : 'Save'}
+					{savingGroupSettings ? i18n.saving() : i18n.save()}
 				</Button>
 			</div>
 		</div>
 
-		<div class="flex max-h-[45vh] flex-col gap-1 overflow-y-auto px-6">
+		<div class="column-12">
 			{#each activeChannel?.members ?? [] as member (member.id)}
-				<div class="hover:bg-muted flex items-center gap-3 rounded-xl p-2">
-					<Avatar.Root class="h-8 w-8 shrink-0 border">
+				<div class="inline-box-17">
+					<Avatar.Root class="chat-avatar-8">
 						{#if member.image}
 							<Avatar.Image src={getPublicUrl(member.image)} />
 						{/if}
-						<Avatar.Fallback class="text-xs"
+						<Avatar.Fallback class="copy-3"
 							>{member.username?.charAt(0)?.toUpperCase() || '?'}</Avatar.Fallback
 						>
 					</Avatar.Root>
-					<div class="min-w-0 flex-1 truncate text-sm font-medium">
+					<div class="ellipsis-3">
 						@{member.username}
 						{#if member.id === myUserId}
-							<span class="text-muted-foreground text-xs">(you)</span>
+							<span class="fine-print">{i18n.you_2()}</span>
 						{:else if member.id === activeChannel?.ownerId}
-							<span class="text-muted-foreground text-xs">(leader)</span>
+							<span class="fine-print">{i18n.leader()}</span>
 						{/if}
 					</div>
 					{#if activeChannel?.ownerId === myUserId && member.id !== activeChannel.ownerId}
 						<Button
 							size="xs"
 							variant="ghost"
-							class="shrink-0 gap-1 text-yellow-500 hover:text-yellow-400"
+							class="chat-button-11"
 							disabled={transferringLeaderId !== null}
 							onclick={() => transferLeadership(member.id)}
-							title="Make this member the group leader"
+							title={i18n.make_this_member_the_group_leader()}
 						>
-							<HugeiconsIcon icon={CircleArrowDataTransferHorizontalIcon} class="h-3.5 w-3.5" />
-							{transferringLeaderId === member.id ? 'Transferring...' : 'Make leader'}
+							<HugeiconsIcon icon={CircleArrowDataTransferHorizontalIcon} class="" />
+							{transferringLeaderId === member.id ? i18n.transferring() : i18n.make_leader()}
 						</Button>
 						<Button
 							size="xs"
 							variant="ghost"
-							class="text-destructive shrink-0 gap-1"
+							class="chat-button-12"
 							disabled={removingMemberId !== null}
 							onclick={() => kickMember(member.id)}
 						>
-							<HugeiconsIcon icon={UserRemove01Icon} class="h-3.5 w-3.5" />
-							{removingMemberId === member.id ? 'Removing...' : 'Remove'}
+							<HugeiconsIcon icon={UserRemove01Icon} class="" />
+							{removingMemberId === member.id ? i18n.removing() : i18n.remove()}
 						</Button>
 					{/if}
 				</div>
 			{/each}
 		</div>
-		<Dialog.Footer class="flex items-center justify-between gap-2">
+		<Dialog.Footer class="chat-bar">
 			{#if activeChannel?.ownerId === myUserId}
-				<div class="flex flex-wrap gap-2">
+				<div class="inline-box-7">
 					<Button
 						variant="destructive"
-						class="shrink-0 gap-1.5"
+						class="chat-button-13"
 						disabled={deletingGroup || !activeChannel}
 						onclick={deleteGroup}
 					>
-						<HugeiconsIcon icon={Delete01Icon} class="h-4 w-4" />
-						{deletingGroup ? 'Deleting...' : 'Delete group'}
+						<HugeiconsIcon icon={Delete01Icon} class="" />
+						{deletingGroup ? i18n.deleting() : i18n.delete_group()}
 					</Button>
 					{#if (activeChannel.members?.length ?? 0) > 1}
 						<Button
 							variant="outline"
-							class="gap-1.5"
+							class="chat-button-10"
 							disabled={groupActionPending}
 							onclick={leaveGroup}
 						>
-							<HugeiconsIcon icon={UserRemove01Icon} class="h-4 w-4" />
-							{groupActionPending ? 'Leaving...' : 'Leave group'}
+							<HugeiconsIcon icon={UserRemove01Icon} class="" />
+							{groupActionPending ? i18n.leaving() : i18n.leave_group()}
 						</Button>
 					{/if}
 				</div>
 			{:else}
 				<Button
 					variant="destructive"
-					class="gap-1.5"
+					class="chat-button-10"
 					disabled={groupActionPending}
 					onclick={leaveGroup}
 				>
-					<HugeiconsIcon icon={UserRemove01Icon} class="h-4 w-4" />
-					{groupActionPending ? 'Leaving...' : 'Leave group'}
+					<HugeiconsIcon icon={UserRemove01Icon} class="" />
+					{groupActionPending ? i18n.leaving() : i18n.leave_group()}
 				</Button>
 			{/if}
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	.column-3 {
+		width: 100%;
+		margin-inline: auto;
+		display: flex;
+		height: calc(100vh - 80px);
+		max-width: 72rem;
+		flex-direction: column;
+		padding: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			max-width: 40rem;
+			padding: 1.5rem;
+		}
+	}
+
+	@media (width >= 48rem) {
+		.column-3 {
+			max-width: 48rem;
+		}
+	}
+
+	@media (width >= 64rem) {
+		.column-3 {
+			max-width: 64rem;
+		}
+	}
+
+	@media (width >= 80rem) {
+		.column-3 {
+			max-width: 80rem;
+		}
+	}
+
+	@media (width >= 96rem) {
+		.column-3 {
+			max-width: 96rem;
+		}
+	}
+
+	.bar-7 {
+		margin-bottom: 0.75rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	@media (width >= 40rem) {
+		.bar-7 {
+			margin-bottom: 1rem;
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-9 {
+			gap: 1rem;
+		}
+	}
+
+	:global(.chat-card) {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	:global(.chat-card-4) {
+		padding-block: 0;
+	}
+
+	.box {
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding: 0.75rem;
+	}
+
+	.inline-box-10 {
+		margin-bottom: 0.5rem;
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		padding: 0.25rem;
+	}
+
+	.button-3 {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		border-radius: 9999px;
+		padding-block: 0.375rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.chat-icon-14) {
+		height: 0.875rem;
+		width: 0.875rem;
+	}
+
+	:global(.chat-icon) {
+		pointer-events: none;
+		position: absolute;
+		top: 50%;
+		left: 0.75rem;
+		height: 1rem;
+		width: 1rem;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-input) {
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding-left: 2.25rem;
+	}
+
+	:global(.chat-button) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	.part-9 {
+		flex: 1;
+		overflow-y: auto;
+	}
+
+	:global(.chat-stack) {
+		padding: 1rem;
+	}
+
+	:global(:where(.chat-stack > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	.placeholder-2 {
+		height: 2.75rem;
+		width: 2.75rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	.placeholder-3 {
+		height: 1rem;
+		width: 66.6667%;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: 0.25rem;
+		background-color: var(--muted);
+	}
+
+	.placeholder-4 {
+		height: 0.75rem;
+		width: 33.3333%;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: 0.25rem;
+		background-color: var(--muted);
+	}
+
+	.column-4 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 2rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-icon-40) {
+		height: 2.5rem;
+		width: 2.5rem;
+		opacity: 30%;
+	}
+
+	.column-5 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.5rem;
+	}
+
+	:global(.chat-button-2) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius-xl);
+		padding: 0.75rem;
+		text-align: left;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.part-10 {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	:global(.chat-avatar) {
+		height: 2.75rem;
+		width: 2.75rem;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.overlay {
+		position: absolute;
+		right: -0.125rem;
+		bottom: -0.125rem;
+		display: flex;
+		height: 1.25rem;
+		width: 1.25rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		border-style: solid;
+		border-width: 2px;
+		border-color: var(--background);
+		background-color: var(--primary);
+	}
+
+	:global(.chat-icon-10) {
+		height: 0.625rem;
+		width: 0.625rem;
+		color: var(--primary-foreground);
+	}
+
+	:global(.chat-bar) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.note-8 {
+		flex-shrink: 0;
+		font-size: 11px;
+		color: var(--muted-foreground);
+	}
+
+	.bar-8 {
+		margin-top: 0.125rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.center-3 {
+		display: flex;
+		height: 1.25rem;
+		min-width: 1.25rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--primary);
+		padding-inline: 0.375rem;
+		font-size: 10px;
+		font-weight: 700;
+		color: var(--primary-foreground);
+	}
+
+	.column-6 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 0.75rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding-inline: 0.25rem;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.025em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.column-7 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.inline-box-12 {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		border-radius: var(--radius-xl);
+		padding: 0.5rem;
+	}
+
+	@media (hover: hover) {
+		.inline-box-12:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.chat-avatar-2) {
+		height: 2.25rem;
+		width: 2.25rem;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	:global(.chat-button-3) {
+		flex-shrink: 0;
+		background-color: var(--success);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-3:hover) {
+			background-color: var(--success);
+		}
+	}
+
+	:global(.chat-button-4) {
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-4:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	.inline-box-13 {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		border-radius: var(--radius-xl);
+		padding: 0.5rem;
+	}
+
+	:global(.chat-button-5) {
+		flex-shrink: 0;
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-5:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	:global(.chat-button-6) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+	}
+
+	:global(.chat-button-7) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-7:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	.column-8 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 1.5rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-card-5) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		overflow: hidden;
+		padding-block: 0;
+	}
+
+	.inline-box-14 {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.5rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-14 {
+			gap: 0.75rem;
+			padding: 1rem;
+		}
+	}
+
+	.button-4 {
+		margin-left: -0.25rem;
+		border-radius: 9999px;
+		padding: 0.25rem;
+	}
+
+	@media (hover: hover) {
+		.button-4:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.chat-avatar-3) {
+		height: 2.5rem;
+		width: 2.5rem;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.part-11 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1rem;
+		line-height: 1.5;
+		font-weight: 700;
+	}
+
+	.inline-box-15 {
+		margin-left: auto;
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-15 {
+			gap: 0.5rem;
+		}
+	}
+
+	.copy-11 {
+		display: none;
+	}
+
+	@media (width >= 40rem) {
+		.copy-11 {
+			display: inline;
+		}
+	}
+
+	:global(.chat-button-8) {
+		gap: 0.25rem;
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-8:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	.column-9 {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.75rem;
+		overflow-y: auto;
+		padding: 1rem;
+	}
+
+	.column-10 {
+		margin: auto;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-icon-32) {
+		height: 2rem;
+		width: 2rem;
+		opacity: 30%;
+	}
+
+	:global(.chat-inline) {
+		display: flex;
+		max-width: 80%;
+		gap: 0.625rem;
+	}
+
+	.link-2 {
+		margin-top: 0.25rem;
+		flex-shrink: 0;
+	}
+
+	:global(.chat-avatar-4) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+	}
+
+	:global(.chat-avatar-5) {
+		margin-top: 0.25rem;
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+	}
+
+	:global(.chat-column) {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.inline-box-16 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 0.25rem;
+		font-size: 11px;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.link-3:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	:global(.chat-spaced) {
+		max-width: 100%;
+		border-radius: var(--radius-2xl);
+		padding-inline: 0.875rem;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.625;
+		overflow-wrap: break-word;
+		white-space: pre-wrap;
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	}
+
+	.box-2 {
+		flex-shrink: 0;
+		border-top-style: solid;
+		border-top-width: 1px;
+		padding: 0.75rem;
+	}
+
+	:global(.chat-input-2) {
+		flex: 1;
+		border-radius: 9999px;
+	}
+
+	.button-5 {
+		display: flex;
+		height: 2.25rem;
+		width: 2.25rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-5:hover {
+			opacity: 90%;
+		}
+	}
+
+	.button-5:disabled {
+		pointer-events: none;
+		opacity: 40%;
+	}
+
+	.column-11 {
+		margin: auto;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-icon-48) {
+		height: 3rem;
+		width: 3rem;
+		opacity: 20%;
+	}
+
+	.copy-12 {
+		max-width: 20rem;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		opacity: 70%;
+	}
+
+	.spaced-5 {
+		max-height: 45vh;
+		overflow-y: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.note-9 {
+		padding-block: 1.5rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chat-button-9) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius-xl);
+		padding: 0.625rem;
+		text-align: left;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.chat-avatar-6) {
+		height: 2.25rem;
+		width: 2.25rem;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.ellipsis-5 {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.chat-center) {
+		display: flex;
+		height: 1.25rem;
+		width: 1.25rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	:global(.chat-button-10) {
+		gap: 0.375rem;
+	}
+
+	:global(.chat-stack-2) {
+		padding-inline: 1.5rem;
+		padding-bottom: 0.75rem;
+	}
+
+	:global(:where(.chat-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	:global(.chat-avatar-7) {
+		height: 3rem;
+		width: 3rem;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.label-2 {
+		display: flex;
+		flex: 1;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius);
+		border-width: 1px;
+		border-style: dashed;
+		padding: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.label-2:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	.field {
+		display: none;
+	}
+
+	.column-12 {
+		display: flex;
+		max-height: 45vh;
+		flex-direction: column;
+		gap: 0.25rem;
+		overflow-y: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.inline-box-17 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius-xl);
+		padding: 0.5rem;
+	}
+
+	@media (hover: hover) {
+		.inline-box-17:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.chat-avatar-8) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	:global(.chat-button-11) {
+		flex-shrink: 0;
+		gap: 0.25rem;
+		color: var(--warning);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-button-11:hover) {
+			color: var(--warning);
+		}
+	}
+
+	:global(.chat-button-12) {
+		flex-shrink: 0;
+		gap: 0.25rem;
+		color: var(--destructive);
+	}
+
+	:global(.chat-button-13) {
+		flex-shrink: 0;
+		gap: 0.375rem;
+	}
+
+	:global(.chat-card-2) {
+		display: none;
+	}
+
+	@media (width >= 48rem) {
+		:global(.chat-card-2) {
+			display: flex;
+			width: 340px;
+		}
+	}
+
+	:global(.chat-card-3) {
+		width: 100%;
+	}
+
+	@media (width >= 48rem) {
+		:global(.chat-card-3) {
+			width: 340px;
+		}
+	}
+
+	.highlighted {
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	}
+
+	.state {
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.state:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.chat-highlighted) {
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	@media (hover: hover) {
+		:global(.chat-state:hover) {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.chat-card-6) {
+		display: flex;
+	}
+
+	:global(.chat-card-7) {
+		display: none;
+	}
+
+	@media (width >= 48rem) {
+		:global(.chat-card-7) {
+			display: flex;
+		}
+	}
+
+	:global(.chat-state-2) {
+		flex-direction: row-reverse;
+		align-self: flex-end;
+	}
+
+	:global(.chat-state-3) {
+		align-self: flex-start;
+	}
+
+	:global(.chat-state-4) {
+		align-items: flex-end;
+	}
+
+	:global(.chat-state-5) {
+		align-items: flex-start;
+	}
+
+	:global(.chat-highlighted-2) {
+		border-top-right-radius: var(--radius-sm);
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	:global(.chat-highlighted-3) {
+		border-top-left-radius: var(--radius-sm);
+		background-color: var(--muted);
+	}
+
+	:global(.chat-highlighted-4) {
+		border-color: var(--primary);
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	:global(.chat-highlighted-5) {
+		border-color: var(--input);
+		color: var(--primary-foreground);
+	}
+</style>

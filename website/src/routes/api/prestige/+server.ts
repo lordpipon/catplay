@@ -248,7 +248,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			link: `/user/${userId}`
 		});
 
-		checkAndAwardAchievements(userId, ['prestige'], { newPrestigeLevel: nextPrestige });
+		checkAndAwardAchievements(userId, ['prestige']);
 
 		return json({
 			success: true,

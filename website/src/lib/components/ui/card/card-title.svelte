@@ -13,8 +13,18 @@
 <div
 	bind:this={ref}
 	data-slot="card-title"
-	class={cn('leading-none font-semibold', className)}
+	class={cn('card-title-part', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.card-title-part) {
+			font-size: 1rem;
+			line-height: 1.25;
+			font-weight: 700;
+		}
+	}
+</style>

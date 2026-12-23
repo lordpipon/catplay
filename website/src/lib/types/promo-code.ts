@@ -13,6 +13,20 @@ export interface PromoCode {
 	usedCount?: number;
 }
 
+export interface PlayerPromoCode {
+	id: number;
+	code: string;
+	rewardAmount: number;
+	rewardType: 'BASE_CURRENCY' | 'COIN';
+	coinSymbol: string | null;
+	maxUses: number | null;
+	isActive: boolean;
+	createdAt: string;
+	expiresAt: string | null;
+	creator: string | null;
+	usedCount: number;
+}
+
 export interface PromoCodeUse {
 	id: number;
 	flags: string;

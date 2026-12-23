@@ -7,55 +7,51 @@
 	let perPage = $derived(isDesktop.current ? 12 : 9);
 </script>
 
-<!-- Pagination Info Skeleton -->
-<div class="mb-4 flex items-center justify-between">
-	<Skeleton class="h-5 w-48" />
-	<Skeleton class="h-5 w-24" />
+<div class="bar-5">
+	<Skeleton class="market-skeleton-skeleton" />
+	<Skeleton class="market-skeleton-skeleton-2" />
 </div>
 
-<!-- Market Grid Skeleton -->
-<div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+<div class="grid-box-5">
 	{#each Array(perPage) as _}
-		<Card.Root class="gap-1">
+		<Card.Root class="card-4">
 			<Card.Header>
-				<div class="flex items-start justify-between">
-					<div class="flex items-center gap-3">
-						<Skeleton class="h-8 w-8 rounded-full" />
+				<div class="bar-7">
+					<div class="inline-box-2">
+						<Skeleton class="market-skeleton-skeleton-3" />
 						<div>
-							<Skeleton class="mb-1 h-5 w-24" />
-							<Skeleton class="h-4 w-16" />
+							<Skeleton class="market-skeleton-skeleton-4" />
+							<Skeleton class="skeleton" />
 						</div>
 					</div>
-					<div class="text-right">
-						<Skeleton class="h-3 w-8" />
+					<div class="part-4">
+						<Skeleton class="market-skeleton-skeleton-5" />
 					</div>
 				</div>
 			</Card.Header>
 
 			<Card.Content>
-				<div class="space-y-3">
-					<!-- Price -->
+				<div class="stack-3">
 					<div>
-						<Skeleton class="mb-2 h-8 w-24" />
-						<div class="mt-1 flex items-center gap-2">
-							<Skeleton class="h-5 w-12" />
-							<Skeleton class="h-5 w-16" />
+						<Skeleton class="market-skeleton-skeleton-6" />
+						<div class="inline-box-9">
+							<Skeleton class="market-skeleton-skeleton-7" />
+							<Skeleton class="market-skeleton-skeleton-8" />
 						</div>
 					</div>
 
-					<!-- Stats -->
-					<div class="space-y-4 text-sm">
-						<div class="flex justify-between">
-							<Skeleton class="h-4 w-16" />
-							<Skeleton class="h-4 w-12" />
+					<div class="market-skeleton-stack">
+						<div class="bar-2">
+							<Skeleton class="skeleton" />
+							<Skeleton class="skeleton-3" />
 						</div>
-						<div class="flex justify-between">
-							<Skeleton class="h-4 w-20" />
-							<Skeleton class="h-4 w-12" />
+						<div class="bar-2">
+							<Skeleton class="skeleton-2" />
+							<Skeleton class="skeleton-3" />
 						</div>
-						<div class="flex justify-between">
-							<Skeleton class="h-4 w-12" />
-							<Skeleton class="h-4 w-16" />
+						<div class="bar-2">
+							<Skeleton class="skeleton-3" />
+							<Skeleton class="skeleton" />
 						</div>
 					</div>
 				</div>
@@ -63,3 +59,94 @@
 		</Card.Root>
 	{/each}
 </div>
+
+<style>
+	:global(.market-skeleton-skeleton) {
+		height: 1.25rem;
+		width: 12rem;
+	}
+
+	:global(.market-skeleton-skeleton-2) {
+		height: 1.25rem;
+		width: 6rem;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1.5rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 80rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+
+	:global(.market-skeleton-skeleton-3) {
+		height: 2rem;
+		width: 2rem;
+		border-radius: 9999px;
+	}
+
+	:global(.market-skeleton-skeleton-4) {
+		margin-bottom: 0.25rem;
+		height: 1.25rem;
+		width: 6rem;
+	}
+
+	:global(.market-skeleton-skeleton-5) {
+		height: 0.75rem;
+		width: 2rem;
+	}
+
+	:global(.market-skeleton-skeleton-6) {
+		margin-bottom: 0.5rem;
+		height: 2rem;
+		width: 6rem;
+	}
+
+	.inline-box-9 {
+		margin-top: 0.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.market-skeleton-skeleton-7) {
+		height: 1.25rem;
+		width: 3rem;
+	}
+
+	:global(.market-skeleton-skeleton-8) {
+		height: 1.25rem;
+		width: 4rem;
+	}
+
+	:global(.market-skeleton-stack) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.market-skeleton-stack > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+</style>

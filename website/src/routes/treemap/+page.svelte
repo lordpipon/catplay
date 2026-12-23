@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { currentLocale, translateText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	// @ts-ignore
 	import { chart } from 'svelte-apexcharts?client';
@@ -7,12 +9,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Activity01Icon,
-		Analytics01Icon,
-		ChartColumnIcon,
-		FullScreenIcon
-	} from '@hugeicons/core-free-icons';
+	import { Activity01Icon, ChartColumnIcon, FullScreenIcon } from '@hugeicons/core-free-icons';
 	import { formatValue } from '$lib/utils';
 	import { allTradesStore } from '$lib/stores/websocket';
 	import { Button } from '$lib/components/ui/button';
@@ -80,7 +77,7 @@
 			style: {
 				fontSize: '12px',
 				fontWeight: 'bold',
-				colors: ['#ffffff']
+				colors: ['#16181a']
 			},
 			formatter: function (text: string, op: any) {
 				const coin = coins.find((c) => c.symbol === text);
@@ -109,14 +106,14 @@
 				const changeSign = coin.priceChange24h >= 0 ? '+' : '';
 
 				return `
-					<div class="p-3 bg-card border rounded-md shadow-lg">
-						<div class="font-semibold text-lg mb-2">*${coin.symbol}</div>
-						<div class="text-sm text-muted-foreground mb-1">${coin.name}</div>
-						<div class="space-y-1 text-xs">
-							<div>Price: <span class="font-mono">${formatValue(coin.currentPrice)}</span></div>
-							<div>Market Cap: <span class="font-mono">${formatValue(coin.marketCap)}</span></div>
-							<div>24h Volume: <span class="font-mono">${formatValue(coin.volume24h)}</span></div>
-							<div>24h Change: <span class="font-mono" style="color: ${changeColor}">${changeSign}${coin.priceChange24h.toFixed(2)}%</span></div>
+					<div class="coin-tip">
+						<div class="coin-tip-symbol">*${coin.symbol}</div>
+						<div class="coin-tip-name">${coin.name}</div>
+						<div class="coin-tip-stats">
+							<div>${m.price()}: <span>${formatValue(coin.currentPrice)}</span></div>
+							<div>${m.market_cap()}: <span>${formatValue(coin.marketCap)}</span></div>
+							<div>${m.volume_24h()}: <span>${formatValue(coin.volume24h)}</span></div>
+							<div>${m.n_24h_change()}: <span style="color: ${changeColor}">${changeSign}${coin.priceChange24h.toFixed(2)}%</span></div>
 						</div>
 					</div>
 				`;
@@ -180,7 +177,7 @@
 
 			const response = await fetch('/api/market?limit=100');
 			if (!response.ok) {
-				throw new Error('Failed to fetch coins data');
+				throw new Error(m.failed_to_fetch_coins_data());
 			}
 
 			const data = await response.json();
@@ -196,7 +193,7 @@
 
 			lastUpdated = new Date();
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'An error occurred';
+			error = err instanceof Error ? err.message : m.an_error_occurred();
 			console.error('Error fetching coins:', err);
 		} finally {
 			isLoading = false;
@@ -209,7 +206,7 @@
 </script>
 
 <SEO
-	title="Treemap - Catplay"
+	title={m.treemap_catplay()}
 	description="Interactive virtual cryptocurrency market treemap visualization. View simulated market cap and 24h price changes for all coins in our trading game's visual treemap format."
 	keywords="virtual cryptocurrency treemap, market visualization game, crypto market cap simulation, price changes game, market analysis simulator"
 />
@@ -218,48 +215,46 @@
 	bind:this={fullscreenContainer}
 	class="treemap-container {isFullscreen ? 'fullscreen-mode' : ''}"
 >
-	<div class="container mx-auto py-8 sm:px-4 {isFullscreen ? 'fullscreen-content' : ''}">
-		<div class="mb-6">
-			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-				<div class="flex min-w-0 items-center gap-3">
-					<HugeiconsIcon icon={Analytics01Icon} class="h-6 w-6" />
-					<h1 class="text-2xl font-bold">Market Treemap</h1>
+	<div class="page {isFullscreen ? 'fullscreen-content' : ''}">
+		<div class="treemap-intro card-2">
+			<div class="bar-7">
+				<div class="inline-box-9">
+					<h1>{m.market_treemap()}</h1>
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="inline-box">
 					<Button
 						variant="outline"
 						size="sm"
 						onclick={() => (isLiveUpdatesEnabled = !isLiveUpdatesEnabled)}
 						class={isLiveUpdatesEnabled
-							? 'border-green-500 text-green-500'
-							: 'border-red-500 text-red-500'}
+							? 'treemap-button'
+							: 'treemap-button-2'}
 					>
 						{#if isLiveUpdatesEnabled}
-							<HugeiconsIcon icon={Activity01Icon} class="h-4 w-4" />
-							Live
+							<HugeiconsIcon icon={Activity01Icon} class="" />
+							{m.live()}
 						{:else}
-							<HugeiconsIcon icon={Activity01Icon} class="h-4 w-4" />
-							Paused
+							<HugeiconsIcon icon={Activity01Icon} class="" />
+							{m.paused()}
 						{/if}
 					</Button>
 					<Button
 						variant="outline"
 						size="sm"
 						onclick={toggleFullscreen}
-						aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+						aria-label={isFullscreen ? m.exit_fullscreen() : m.fullscreen()}
 					>
-						<HugeiconsIcon icon={FullScreenIcon} class="h-4 w-4" />
-						<span class="hidden sm:inline">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+						<HugeiconsIcon icon={FullScreenIcon} class="" />
+						<span class="copy-11">{isFullscreen ? m.exit_fullscreen_2() : m.fullscreen()}</span>
 					</Button>
 				</div>
 			</div>
-			<p class="text-muted-foreground">
-				Visual representation of the cryptocurrency market. Size indicates market cap, color shows
-				24h price change.
+			<p class="tone-muted">
+				{m.visual_representation_of_the_cryptocurrency_mark()}
 			</p>
 			{#if coins.length > 0}
-				<p class="text-muted-foreground mt-1 text-sm">
-					Last updated: {lastUpdated.toLocaleTimeString()}
+				<p class="note-6">
+					{m.last_updated_lastupdated({ lastUpdated: lastUpdated.toLocaleTimeString(currentLocale()) })}
 				</p>
 			{/if}
 		</div>
@@ -267,56 +262,66 @@
 		{#if isLoading && coins.length === 0}
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<Skeleton class="h-5 w-5" />
-						<Skeleton class="h-6 w-48" />
+					<Card.Title>
+						<Skeleton class="icon-20" />
+						<Skeleton class="treemap-skeleton" />
 					</Card.Title>
 					<Card.Description>
-						<Skeleton class="h-4 w-64" />
+						<Skeleton class="treemap-skeleton-2" />
 					</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<Skeleton class="h-[600px] w-full" />
+					<Skeleton class="treemap-skeleton-3" />
 				</Card.Content>
 			</Card.Root>
 		{:else if error}
 			<Card.Root>
-				<Card.Content class="p-8 text-center">
-					<div class="text-muted-foreground mb-4">
-						<HugeiconsIcon icon={ChartColumnIcon} class="mx-auto mb-2 h-12 w-12 opacity-50" />
-						<p class="text-lg font-medium">Failed to load treemap</p>
-						<p class="text-sm">{error}</p>
+				<Card.Content class="treemap-card-content">
+					<div class="note-8">
+						<HugeiconsIcon icon={ChartColumnIcon} class="treemap-icon-48" />
+						<p class="copy-12">{m.failed_to_load_treemap()}</p>
+						<p class="title">{translateText(error)}</p>
 					</div>
-					<Button onclick={fetchCoins}>Try Again</Button>
+					<Button onclick={fetchCoins}>{m.try_again()}</Button>
 				</Card.Content>
 			</Card.Root>
 		{:else if coins.length === 0}
 			<Card.Root>
-				<Card.Content class="p-8 text-center">
-					<div class="text-muted-foreground">
-						<HugeiconsIcon icon={ChartColumnIcon} class="mx-auto mb-2 h-12 w-12 opacity-50" />
-						<p class="text-lg font-medium">No coins available</p>
-						<p class="text-sm">Create some coins to see the treemap visualization.</p>
+				<Card.Content class="treemap-card-content">
+					<div class="tone-muted">
+						<HugeiconsIcon icon={ChartColumnIcon} class="treemap-icon-48" />
+						<p class="copy-12">{m.no_coins_available()}</p>
+						<p class="title">{m.create_some_coins_to_see_the()}</p>
 					</div>
 				</Card.Content>
 			</Card.Root>
 		{:else}
 			<Card.Root>
-				<Card.Content class="p-6">
-					<div class="text-muted-foreground mb-4 flex flex-wrap gap-4 text-sm">
-						<div class="flex items-center gap-2">
-							<div class="h-3 w-3 rounded bg-green-500"></div>
-							<span>Positive 24h change</span>
+				<Card.Content>
+					<div class="inline-box-10">
+						<div class="inline-box">
+							<div class="sized-3"></div>
+							<span>{m.positive_24h_change()}</span>
 						</div>
-						<div class="flex items-center gap-2">
-							<div class="h-3 w-3 rounded bg-red-500"></div>
-							<span>Negative 24h change</span>
+						<div class="inline-box">
+							<div class="sized-4"></div>
+							<span>{m.negative_24h_change()}</span>
 						</div>
-						<Badge variant="outline" class="ml-auto">
-							{coins.length} coins
+						<Badge variant="outline" class="treemap-badge">
+							{m.count_coins({ count: coins.length })}
 						</Badge>
 					</div>
-					<div use:chart={treemapOptions}></div>
+					<div use:chart={treemapOptions} aria-hidden="true"></div>
+					<!-- The blocks above only take a pointer; these reach the same pages by keyboard. -->
+					<ul class="coin-links">
+						{#each coins as coin (coin.symbol)}
+							<li>
+								<a href="/coin/{coin.symbol}"
+									>*{coin.symbol} {coin.priceChange24h >= 0 ? '+' : ''}{coin.priceChange24h.toFixed(2)}%</a
+								>
+							</li>
+						{/each}
+					</ul>
 				</Card.Content>
 			</Card.Root>
 		{/if}
@@ -324,19 +329,128 @@
 </div>
 
 <style>
+	.coin-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin-top: 1rem;
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+	}
+
+	.coin-links a:hover {
+		color: var(--foreground);
+		text-decoration: underline;
+	}
+
+	.bar-7 {
+		margin-bottom: 0.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.copy-11 {
+		display: none;
+	}
+
+	@media (width >= 40rem) {
+		.copy-11 {
+			display: inline;
+		}
+	}
+
+	:global(.treemap-skeleton) {
+		height: 1.5rem;
+		width: 12rem;
+	}
+
+	:global(.treemap-skeleton-2) {
+		height: 1rem;
+		width: 16rem;
+	}
+
+	:global(.treemap-skeleton-3) {
+		height: 600px;
+		width: 100%;
+	}
+
+	:global(.treemap-card-content) {
+		padding: 2rem;
+		text-align: center;
+	}
+
+	.note-8 {
+		margin-bottom: 1rem;
+		color: var(--muted-foreground);
+	}
+
+	:global(.treemap-icon-48) {
+		margin-inline: auto;
+		margin-bottom: 0.5rem;
+		height: 3rem;
+		width: 3rem;
+		opacity: 50%;
+	}
+
+	.copy-12 {
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		font-weight: 500;
+	}
+
+	.inline-box-10 {
+		margin-bottom: 1rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.sized-3 {
+		height: 0.75rem;
+		width: 0.75rem;
+		border-radius: 0.25rem;
+		background-color: var(--success);
+	}
+
+	.sized-4 {
+		height: 0.75rem;
+		width: 0.75rem;
+		border-radius: 0.25rem;
+		background-color: var(--destructive);
+	}
+
+	:global(.treemap-badge) {
+		margin-left: auto;
+	}
+
+	:global(.treemap-button) {
+		border-color: var(--success);
+		color: var(--success);
+	}
+
+	:global(.treemap-button-2) {
+		border-color: var(--destructive);
+		color: var(--destructive);
+	}
+
 	.treemap-container.fullscreen-mode {
 		background: hsl(var(--background));
 		padding: 1rem;
 		height: 100vh;
 		overflow: hidden;
-	}
-
-	.treemap-container.fullscreen-mode .container {
-		max-width: none;
-		padding: 0;
-		height: 100%;
-		display: flex;
-		flex-direction: column;
 	}
 
 	.treemap-container.fullscreen-mode .fullscreen-content {
@@ -346,7 +460,7 @@
 		padding: 1rem 0;
 	}
 
-	.treemap-container.fullscreen-mode .mb-6 {
+	.treemap-container.fullscreen-mode .treemap-intro {
 		margin-bottom: 1rem;
 		flex-shrink: 0;
 	}
@@ -369,5 +483,31 @@
 
 	:global(.apexcharts-treemap-rect) {
 		cursor: pointer;
+	}
+
+	:global(.coin-tip) {
+		padding: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--card);
+	}
+
+	:global(.coin-tip-symbol) {
+		margin-bottom: 0.25rem;
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+
+	:global(.coin-tip-name) {
+		margin-bottom: 0.25rem;
+		color: var(--muted-foreground);
+		font-size: 0.875rem;
+	}
+
+	:global(.coin-tip-stats) {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

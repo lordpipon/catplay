@@ -1,18 +1,8 @@
 <script lang="ts">
 	import { USER_DATA } from '$lib/stores/user-data';
 	import * as Card from '$lib/components/ui/card';
-	import { Button } from '$lib/components/ui/button';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Shield01Icon,
-		LegalHammerIcon,
-		Ticket01Icon,
-		ArrowRight01Icon,
-		UserGroupIcon,
-		Analytics01Icon,
-		PodiumIcon
-	} from '@hugeicons/core-free-icons';
-	import { goto } from '$app/navigation';
+	import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 	import { hasFlag } from '$lib/data/flags';
 	import { formatPrice } from '$lib/utils';
 	import { onMount } from 'svelte';
@@ -56,16 +46,16 @@
 	function statTiles(): StatTile[] {
 		if (!stats) return [];
 		return [
-			{ label: 'Total Users', value: stats.totalUsers.toLocaleString(), color: 'text-blue-500' },
-			{ label: 'New Users (24h)', value: '+' + stats.newUsers24h.toLocaleString(), color: 'text-green-500' },
-			{ label: 'Coins (Listed)', value: `${stats.listedCoins.toLocaleString()} / ${stats.totalCoins.toLocaleString()}`, color: 'text-yellow-500' },
-			{ label: 'Active VIPs', value: stats.activeVipCount.toLocaleString(), color: 'text-purple-500' },
-			{ label: 'Transactions', value: stats.totalTransactions.toLocaleString(), color: 'text-red-500' },
-			{ label: 'Comments', value: stats.totalComments.toLocaleString(), color: 'text-pink-500' },
-			{ label: 'Total Gems', value: stats.totalGems.toLocaleString(), color: 'text-emerald-500' },
-			{ label: 'Market Cap', value: formatPrice(stats.totalMarketCap), color: 'text-cyan-500' },
-			{ label: 'Volume (24h)', value: formatPrice(stats.totalVolume24h), color: 'text-orange-500' },
-			{ label: 'Trading Volume', value: formatPrice(stats.totalTradingVolume), color: 'text-indigo-500' }
+			{ label: 'Total Users', value: stats.totalUsers.toLocaleString(), color: 'admin-tone-info' },
+			{ label: 'New Users (24h)', value: '+' + stats.newUsers24h.toLocaleString(), color: 'tone-up' },
+			{ label: 'Coins (Listed)', value: `${stats.listedCoins.toLocaleString()} / ${stats.totalCoins.toLocaleString()}`, color: 'tone-warning' },
+			{ label: 'Active VIPs', value: stats.activeVipCount.toLocaleString(), color: 'admin-tone-info' },
+			{ label: 'Transactions', value: stats.totalTransactions.toLocaleString(), color: 'tone-down' },
+			{ label: 'Comments', value: stats.totalComments.toLocaleString(), color: 'admin-tone-info' },
+			{ label: 'Total Gems', value: stats.totalGems.toLocaleString(), color: 'tone-up' },
+			{ label: 'Market Cap', value: formatPrice(stats.totalMarketCap), color: 'admin-tone-info' },
+			{ label: 'Volume (24h)', value: formatPrice(stats.totalVolume24h), color: 'tone-warning' },
+			{ label: 'Trading Volume', value: formatPrice(stats.totalTradingVolume), color: 'admin-tone-info' }
 		];
 	}
 
@@ -73,37 +63,27 @@
 		{
 			title: 'User Management',
 			description: 'Manage Users.',
-			icon: LegalHammerIcon,
-			url: '/admin/users',
-			color: 'text-blue-500'
+			url: '/admin/users'
 		},
 		{
 			title: 'Promo Codes',
 			description: 'Manage Promo Codes.',
-			icon: Ticket01Icon,
-			url: '/admin/promo',
-			color: 'text-green-500'
+			url: '/admin/promo'
 		},
 		{
 			title: 'Seasons',
 			description: 'Schedule seasons and choose their cover images.',
-			icon: PodiumIcon,
-			url: '/admin/seasons',
-			color: 'text-yellow-500'
+			url: '/admin/seasons'
 		},
 		{
 			title: 'Admin Logs',
 			description: 'Live feed of all moderator and admin actions.',
-			icon: Shield01Icon,
-			url: '/admin/logs',
-			color: 'text-orange-500'
+			url: '/admin/logs'
 		},
 		{
 			title: 'Transactions Logs',
 			description: 'Complete record of trading activity and transactions of the entire platform.',
-			icon: Analytics01Icon,
-			url: '/admin/transactions',
-			color: 'text-red-500'
+			url: '/admin/transactions'
 		}
 	];
 </script>
@@ -114,81 +94,144 @@
 </svelte:head>
 
 {#if !$USER_DATA || !hasFlag($USER_DATA?.flags, 'IS_ADMIN', 'IS_HEAD_ADMIN')}
-	<div class="flex h-[80vh] items-center justify-center">
-		<div class="text-center">
-			<h1 class="text-2xl font-bold">Access Denied</h1>
-			<p class="text-muted-foreground">
+	<div class="center-3">
+		<div class="part-2">
+			<h1>Access Denied</h1>
+			<p class="tone-muted">
 				You don't have permission to access this page. If you are set as an admin, I have no idea
 				why you are here.
 			</p>
 		</div>
 	</div>
 {:else}
-	<div class="container mx-auto space-y-6 p-6">
-		<div class="flex items-center gap-3">
-			<div class="bg-primary/10 rounded-lg p-2">
-				<HugeiconsIcon icon={Shield01Icon} class="text-primary h-6 w-6" />
-			</div>
-			<div>
-				<h1 class="text-3xl font-bold tracking-tight">Admin Panel</h1>
-				<p class="text-muted-foreground text-sm">
-					It has links to the other admin stuff, and not much more!.
-				</p>
-			</div>
-		</div>
+	<div class="page card-content-3">
+		<h1>Admin</h1>
 
-		<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-			{#each adminSections as section}
-				<Card.Root class="hover:border-primary/50 transition-colors">
-					<Card.Header>
-						<div class="flex items-center justify-between">
-							<div class={`bg-muted rounded-md p-2 ${section.color}`}>
-								<HugeiconsIcon icon={section.icon} class="h-5 w-5" />
-							</div>
-						</div>
-						<Card.Title class="mt-4">{section.title}</Card.Title>
-						<Card.Description>{section.description}</Card.Description>
-					</Card.Header>
-					<Card.Content>
-						<Button
-							variant="outline"
-							class="w-full justify-between"
-							onclick={() => goto(section.url)}
-						>
-							Open {section.title}
-							<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
-						</Button>
-					</Card.Content>
-				</Card.Root>
-			{/each}
+		<div class="grid-box-5">
+			<nav class="panel nav" aria-label="Admin sections">
+				{#each adminSections as section (section.url)}
+					<a href={section.url} class="link-2">
+						<span class="sized">
+							<span class="copy-11">{section.title}</span>
+							<span class="note-8">{section.description}</span>
+						</span>
+						<HugeiconsIcon icon={ArrowRight01Icon} class="admin-icon-16" />
+					</a>
+				{/each}
+			</nav>
 
 			<Card.Root>
 				<Card.Header>
-					<div class="flex items-center justify-between">
-						<div class="bg-muted rounded-md p-2">
-							<HugeiconsIcon icon={Analytics01Icon} class="h-5 w-5" />
-						</div>
-					</div>
-					<Card.Title class="mt-4">System Stats</Card.Title>
+					<Card.Title>System Stats</Card.Title>
 					<Card.Description>Live platform metrics</Card.Description>
 				</Card.Header>
 				<Card.Content>
 					{#if statsError}
-						<p class="text-destructive text-sm">Failed to load stats.</p>
+						<p class="copy-12">Failed to load stats.</p>
 					{:else if !stats}
-						<p class="text-muted-foreground text-sm">Loading...</p>
+						<p class="note">Loading...</p>
 					{:else}
-						<div class="grid grid-cols-2 gap-2">
-							{#each statTiles() as item}
-								<div class="rounded-md border bg-muted/40 p-2">
-									<p class="text-muted-foreground text-xs">{item.label}</p>
-									<p class={`text-sm font-semibold ${item.color}`}>{item.value}</p>
+						<dl class="facts">
+							{#each statTiles() as item (item.label)}
+								<div class="bar-7">
+									<dt class="tone-muted">{item.label}</dt>
+									<dd class="copy-7">{item.value}</dd>
 								</div>
 							{/each}
-						</div>
+						</dl>
 					{/if}
 				</Card.Content>
 			</Card.Root>
 		</div>
 	</div>
 {/if}
+
+<style>
+	.center-3 {
+		display: flex;
+		height: 80vh;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.nav {
+		padding-block: 0.25rem !important;
+	}
+
+	.link-2 {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-block: 0.75rem;
+	}
+
+	.link-2:last-child {
+		border-style: solid;
+		border-width: 0px;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	.copy-11 {
+		display: block;
+		font-weight: 700;
+	}
+
+	.note-8 {
+		display: block;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.admin-icon-16) {
+		width: 1rem;
+		height: 1rem;
+		flex-shrink: 0;
+	}
+
+	.copy-12 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--destructive);
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 2rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.admin-tone-info) {
+		color: var(--info);
+	}
+</style>

@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
+	import { m } from '$lib/paraglide/messages';
 	import Coinflip from '$lib/components/self/games/Coinflip.svelte';
 	import Slots from '$lib/components/self/games/Slots.svelte';
 	import Mines from '$lib/components/self/games/Mines.svelte';
 	import { USER_DATA } from '$lib/stores/user-data';
-	import { PORTFOLIO_SUMMARY, fetchPortfolioSummary } from '$lib/stores/portfolio-data';
+	import { PORTFOLIO_SUMMARY } from '$lib/stores/portfolio-data';
 	import SignInConfirmDialog from '$lib/components/self/SignInConfirmDialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import SEO from '$lib/components/self/SEO.svelte';
@@ -43,16 +45,16 @@
 	let eventData = $state<EventData | null>(null);
 
 	const games = [
-		{ id: 'coinflip', label: 'Coinflip', icon: CoinsDollarIcon },
-		{ id: 'slots', label: 'Slots', icon: StarsIcon },
-		{ id: 'mines', label: 'Mines', icon: BombIcon },
-		{ id: 'dice', label: 'Dice', icon: DiceIcon },
-		{ id: 'tower', label: 'Tower', icon: ElectricTower01Icon },
-		{ id: 'blackjack', label: 'Blackjack', icon: SpadesIcon },
-		{ id: 'higherlower', label: 'Higher/Lower', icon: CurvyUpDownDirectionIcon },
-		{ id: 'roulette', label: 'Roulette', icon: CircleIcon },
-		{ id: 'chicken', label: 'Chicken', icon: Target01Icon },
-		{ id: 'duckrace', label: 'Duck Race', icon: RubberDuckIcon }
+		{ id: 'coinflip', label: m.coinflip(), icon: CoinsDollarIcon },
+		{ id: 'slots', label: m.slots(), icon: StarsIcon },
+		{ id: 'mines', label: m.mines(), icon: BombIcon },
+		{ id: 'dice', label: m.dice(), icon: DiceIcon },
+		{ id: 'tower', label: m.tower(), icon: ElectricTower01Icon },
+		{ id: 'blackjack', label: m.blackjack(), icon: SpadesIcon },
+		{ id: 'higherlower', label: m.higher_lower(), icon: CurvyUpDownDirectionIcon },
+		{ id: 'roulette', label: m.roulette(), icon: CircleIcon },
+		{ id: 'chicken', label: m.chicken(), icon: Target01Icon },
+		{ id: 'duckrace', label: m.duck_race(), icon: RubberDuckIcon }
 	];
 
 	let shouldSignIn = $state(false);
@@ -69,7 +71,7 @@
 		higherlower: 'Higher/Lower',
 		roulette: 'Roulette',
 		chicken: 'Chicken',
-		duckrace: 'Duck Race'
+		duckrace: m.duck_race()
 	};
 	const requestedGame = page.url.searchParams.get('game');
 	let activeGame = $state(
@@ -129,49 +131,47 @@
 </script>
 
 <SEO
-	title="Arcade - Catplay"
+	title={m.arcade_catplay()}
 	description="Play virtual arcade games with simulated currency in Catplay. Try coinflip, slots, and mines games using virtual money with no real-world value - purely for entertainment."
 	keywords="virtual arcade simulation, coinflip game, slots game, mines game, virtual arcade, simulated games, entertainment games"
 />
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto py-6 sm:px-6">
-	<h1 class="mb-6 text-center text-3xl font-bold">Arcade</h1>
+<div class="page">
+	<h1 class="card-2">{m.arcade()}</h1>
 
 	{#if eventData?.active && eventData.multiplier > 1}
-		<div class="mb-4 rounded-lg border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-center">
-			<p class="text-orange-400 font-semibold">{eventData.label || eventData.multiplier + 'x Event'} — All winnings multiplied by <span class="text-orange-300 font-bold">{eventData.multiplier}x</span>!{eventData.endsAt ? ` Ends ${new Date(eventData.endsAt).toLocaleString()}` : ''}</p>
+		<div class="spaced-5">
+			<p class="copy-5">{m.label_all_winnings_multiplied_by({ label: eventData.label || eventData.multiplier + 'x Event' })} <span class="copy-4">{eventData.multiplier}x</span>!{eventData.endsAt ? ` ${m.ends_endsat({ endsAt: new Date(eventData.endsAt).toLocaleString() })}` : ''}</p>
 		</div>
 	{/if}
 
 	{#if !$USER_DATA}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">Sign in to play</div>
-				<p class="text-muted-foreground mb-4 text-sm">You need an account to play arcade games</p>
-				<Button onclick={() => (shouldSignIn = true)}>Sign In</Button>
+		<div class="center">
+			<div class="part-2">
+				<div class="note-4">{m.sign_in_to_play()}</div>
+				<p class="note-7">{m.you_need_an_account_to_play()}</p>
+				<Button onclick={() => (shouldSignIn = true)}>{m.sign_in()}</Button>
 			</div>
 		</div>
 	{:else}
-		<div class="mx-auto max-w-4xl space-y-6">
-			<!-- Game Selection -->
-			<div class="flex flex-wrap justify-center gap-1.5 py-1 sm:gap-2">
+		<div class="arcade-stack">
+			<div class="inline-box-9">
 				{#each games as game (game.id)}
 					<Button
 						variant={activeGame === game.id ? 'default' : 'outline'}
 						data-game={game.id}
 						aria-pressed={activeGame === game.id}
-						class="flex h-auto min-h-9 flex-col gap-0.5 px-2.5 py-2 sm:flex-row sm:items-center sm:gap-1.5 sm:px-3 sm:py-1.5"
+						class="arcade-button"
 						onclick={() => selectGame(game.id)}
 					>
-						<HugeiconsIcon icon={game.icon} class="h-4 w-4" />
-						<span class="text-[11px] leading-tight sm:text-xs">{game.label}</span>
+						<HugeiconsIcon icon={game.icon} class="" />
+						<span class="copy-11">{game.label}</span>
 					</Button>
 				{/each}
 			</div>
 
-			<!-- Game Content -->
 			{#if activeGame === 'coinflip'}
 				<Coinflip bind:balance onBalanceUpdate={handleBalanceUpdate} />
 			{:else if activeGame === 'slots'}
@@ -194,72 +194,71 @@
 				<DuckRace bind:balance onBalanceUpdate={handleBalanceUpdate} />
 			{/if}
 
-			<!-- Live Arcade Activity Feed -->
 			<Card>
 				<CardHeader>
-					<CardTitle>Live</CardTitle>
+					<CardTitle>{m.live()}</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<div class="space-y-3">
+					<div class="stack-3">
 						{#if filteredActivities.length === 0}
-							<div class="flex flex-col items-center justify-center py-8 text-center">
+							<div class="column-3">
 								<HugeiconsIcon
 									icon={PiggyBankIcon}
-									class="text-muted-foreground/50 mb-4 h-12 w-12"
+									class="arcade-icon"
 								/>
-								<h3 class="mb-2 text-base font-semibold">Waiting for activity...</h3>
-								<p class="text-muted-foreground text-sm">
-									High stakes arcade activity will appear here in real-time.
+								<h3 class="title-3">{m.waiting_for_activity()}</h3>
+								<p class="note">
+									{m.high_stakes_arcade_activity_will_appear()}
 								</p>
 							</div>
 						{:else}
 							{#each filteredActivities as activity (`${activity.userId}-${activity.game}-${activity.timestamp}`)}
 								<div
-									class="hover:bg-muted/50 flex items-center justify-between rounded-lg border p-3 transition-colors"
+									class="bar-7"
 								>
-									<div class="flex items-center gap-3">
+									<div class="inline-box-2">
 										<HoverCard.Root>
 											<HoverCard.Trigger
-												class="cursor-pointer font-medium underline-offset-4 hover:underline"
+												class="arcade-hover-card-trigger"
 											>
 												<button
-													class="flex cursor-pointer items-center gap-2"
+													class="button-3"
 													type="button"
 													onclick={() => goto(`/user/${activity.username}`)}
 												>
-													<Avatar.Root class="h-6 w-6">
+													<Avatar.Root class="avatar-2">
 														<Avatar.Image
 															src={getPublicUrl(activity.userImage ?? null)}
 															alt={activity.username}
 														/>
-														<Avatar.Fallback class="text-xs"
+														<Avatar.Fallback class="copy-3"
 															>{activity.username.charAt(0).toUpperCase()}</Avatar.Fallback
 														>
 													</Avatar.Root>
-													<span class="text-sm">@{activity.username}</span>
+													<span class="title">@{activity.username}</span>
 												</button>
 											</HoverCard.Trigger>
-											<HoverCard.Content class="w-80" side="top" sideOffset={3}>
+											<HoverCard.Content class="hover-card-content" side="top" sideOffset={3}>
 												<UserProfilePreview userId={parseInt(activity.userId)} />
 											</HoverCard.Content>
 										</HoverCard.Root>
 
-										<span class="text-muted-foreground text-sm"
-											>{activity.won ? 'won' : 'lost'}</span
+										<span class="note"
+											>{activity.won ? m.won_2() : m.lost()}</span
 										>
 										<span
-											class="font-mono text-sm font-medium {activity.won
-												? 'text-green-500'
-												: 'text-red-500'}"
+											class="arcade-copy {activity.won
+												? 'arcade-tone-up'
+												: 'arcade-tone-down'}"
 										>
 											{formatValue(activity.amount)}
 										</span>
-										<span class="text-muted-foreground text-sm">on {activity.game}</span>
+										<span class="note">{m.on_game({ game: translateText(activity.game) })}</span>
 									</div>
 
-									<div class="text-muted-foreground flex items-center gap-1 text-xs">
-										<HugeiconsIcon icon={Clock01Icon} class="h-3 w-3" />
-										<span class="font-mono">{formatRelativeTime(new Date(activity.timestamp))}</span
+									<div class="inline-box-10">
+										<HugeiconsIcon icon={Clock01Icon} class="icon-12" />
+										<span class="badge">{formatRelativeTime(new Date(activity.timestamp))}</span
 										>
 									</div>
 								</div>
@@ -268,9 +267,137 @@
 					</div>
 				</CardContent>
 				<CardFooter>
-					<p class="text-muted-foreground text-xs">Showing bets of $1,000 or more only</p>
+					<p class="fine-print">{m.showing_bets_of_1_000_or()}</p>
 				</CardFooter>
 			</Card>
 		</div>
 	{/if}
 </div>
+
+<style>
+	.spaced-5 {
+		margin-bottom: 1.5rem;
+		border-radius: var(--radius-2xl);
+		background-color: var(--highlight);
+		padding-inline: 1rem;
+		padding-block: 0.75rem;
+		color: var(--highlight-foreground);
+	}
+
+	:global(:where(.arcade-stack > :not(:last-child))) {
+		margin-bottom: 2rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+
+	:global(.arcade-button) {
+		display: flex;
+		height: auto;
+		min-height: 2.25rem;
+		flex-direction: column;
+		gap: 0.125rem;
+		padding-inline: 0.625rem;
+		padding-block: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.arcade-button) {
+			flex-direction: row;
+			align-items: center;
+			gap: 0.375rem;
+			padding-inline: 0.75rem;
+			padding-block: 0.375rem;
+		}
+	}
+
+	.copy-11 {
+		font-size: 11px;
+		line-height: 1.25;
+	}
+
+	@media (width >= 40rem) {
+		.copy-11 {
+			font-size: 0.75rem;
+			line-height: 1.25;
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-block: 2rem;
+		text-align: center;
+	}
+
+	:global(.arcade-icon) {
+		margin-bottom: 1rem;
+		height: 3rem;
+		width: 3rem;
+		color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
+	}
+
+	.title-3 {
+		margin-bottom: 0.5rem;
+		font-size: 1rem;
+		line-height: 1.5;
+		font-weight: 700;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-block: 0.625rem;
+	}
+
+	:global(.arcade-hover-card-trigger) {
+		cursor: pointer;
+		font-weight: 500;
+		text-underline-offset: 4px;
+	}
+
+	@media (hover: hover) {
+		:global(.arcade-hover-card-trigger:hover) {
+			text-decoration-line: underline;
+		}
+	}
+
+	.button-3 {
+		display: flex;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.arcade-copy) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.arcade-tone-up) {
+		color: var(--success);
+	}
+
+	:global(.arcade-tone-down) {
+		color: var(--destructive);
+	}
+</style>

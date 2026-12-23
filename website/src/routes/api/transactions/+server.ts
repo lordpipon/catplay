@@ -88,6 +88,7 @@ export async function GET({ request, url }) {
 			senderUserId: transaction.senderUserId,
 			note: transaction.note,
 			currencyType: transaction.currencyType,
+			viaPromo: transaction.viaPromo,
 			coin: {
 				id: coin.id,
 				name: coin.name,

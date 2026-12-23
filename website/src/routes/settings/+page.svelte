@@ -1,4 +1,17 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import {
+		LANGUAGE_NAMES,
+		countryName,
+		currentLocale,
+		languageSetting,
+		saveLanguage,
+		translateText
+	} from '$lib/i18n';
+	import { keyboardMode, setKeyboardMode } from '$lib/stores/keyboard-mode';
+	import { onRowKey } from '$lib/utils/keyboard';
+	import Kbd from '$lib/components/self/Kbd.svelte';
+	import { consentDialogOpen } from '$lib/stores/consent';
 	import { invalidateAll } from '$app/navigation';
 	import { browser } from '$app/environment';
 	import { getPublicUrl, debounce } from '$lib/utils';
@@ -40,12 +53,22 @@
 	import { COUNTRIES, getCountry } from '$lib/data/countries';
 	import qrcode from '$lib/qrcode-generator';
 
+	const countries = COUNTRIES.map((c) => ({ ...c, name: countryName(c.code, c.name) })).sort((a, b) =>
+		a.name.localeCompare(b.name, currentLocale())
+	);
+
+	const LANGUAGES = [
+		{ value: 'auto', label: m.automatic_browser_language(), lang: undefined },
+		...Object.entries(LANGUAGE_NAMES).map(([value, label]) => ({ value, label, lang: value }))
+	];
+	const savedLanguage = languageSetting();
+
 	const GENDER_OPTIONS = [
-		{ value: '', label: 'Not set', icon: '—' },
-		{ value: 'female', label: 'Female', icon: '♀' },
-		{ value: 'male', label: 'Male', icon: '♂' },
-		{ value: 'custom', label: 'Custom', icon: '✦' },
-		{ value: 'prefer_not_to_say', label: 'Prefer not to say', icon: '—' }
+		{ value: '', label: m.not_set(), icon: '—' },
+		{ value: 'female', label: m.female(), icon: '♀' },
+		{ value: 'male', label: m.male(), icon: '♂' },
+		{ value: 'custom', label: m.custom(), icon: '✦' },
+		{ value: 'prefer_not_to_say', label: m.prefer_not_to_say(), icon: '—' }
 	] as const;
 
 	function initialGenderState(saved: string | null | undefined) {
@@ -65,7 +88,6 @@
 	const _initialGender = initialGenderState($USER_DATA?.gender);
 	let genderChoice = $state(_initialGender.choice);
 	let customGender = $state(_initialGender.custom);
-	console.log($USER_DATA);
 	const initialUsername = $USER_DATA?.username || '';
 	let avatarFile: FileList | undefined = $state(undefined);
 
@@ -131,10 +153,10 @@
 				const data = await res.json();
 				blockedUsers = data.blocks ?? [];
 			} else {
-				toast.error('Failed to load blocked users');
+				toast.error(m.failed_to_load_blocked_users());
 			}
 		} catch {
-			toast.error('Failed to load blocked users');
+			toast.error(m.failed_to_load_blocked_users());
 		}
 		blockedLoading = false;
 	}
@@ -145,12 +167,12 @@
 			const res = await fetch(`/api/user/${username}/block`, { method: 'DELETE' });
 			if (res.ok) {
 				blockedUsers = blockedUsers.filter((b) => b.username !== username);
-				toast.success(`Unblocked @${username}`);
+				toast.success(m.unblocked_username({ username }));
 			} else {
-				toast.error('Failed to unblock user');
+				toast.error(m.failed_to_unblock_user());
 			}
 		} catch {
-			toast.error('Failed to unblock user');
+			toast.error(m.failed_to_unblock_user());
 		}
 		unblockingUser = null;
 	}
@@ -180,14 +202,14 @@
 		if (f) {
 			// Check file size
 			if (f.size > MAX_FILE_SIZE) {
-				toast.error('Profile picture must be smaller than 1MB');
+				toast.error(m.profile_picture_must_be_smaller_than());
 				(e.target as HTMLInputElement).value = '';
 				return;
 			}
 
 			// Check file type
 			if (!f.type.startsWith('image/')) {
-				toast.error('Please select a valid image file');
+				toast.error(m.please_select_a_valid_image_file());
 				(e.target as HTMLInputElement).value = '';
 				return;
 			}
@@ -216,11 +238,11 @@
 
 	function validateName() {
 		if (!name.trim()) {
-			nameError = 'Display name is required.';
+			nameError = m.display_name_is_required();
 		} else if (name.trim().length < 2) {
-			nameError = 'Display name must be at least 2 characters.';
+			nameError = m.display_name_must_be_at_least();
 		} else if (name.trim().length > 50) {
-			nameError = 'Display name must be 50 characters or less.';
+			nameError = m.display_name_must_be_50_characters();
 		} else {
 			nameError = '';
 		}
@@ -264,16 +286,16 @@
 				previewUrl = null;
 				avatarFile = undefined;
 				haptic.trigger('success');
-				toast.success('Settings updated successfully!');
+				toast.success(m.settings_updated_successfully());
 			} else {
 				const result = await res.json();
-				toast.error('Failed to update settings', {
-					description: result.message || 'An error occurred while updating your settings'
+				toast.error(m.failed_to_update_settings(), {
+					description: translateText(result.message || m.an_error_occurred_while_updating_your())
 				});
 			}
 		} catch (error) {
-			toast.error('Failed to update settings', {
-				description: 'An unexpected error occurred'
+			toast.error(m.failed_to_update_settings(), {
+				description: m.an_unexpected_error_occurred()
 			});
 		} finally {
 			loading = false;
@@ -289,11 +311,11 @@
 			});
 
 			if (!response.ok) {
-				throw new Error('Failed to save volume settings');
+				throw new Error(m.failed_to_save_volume_settings());
 			}
 		} catch (error) {
 			console.error('Failed to save volume settings:', error);
-			toast.error('Failed to save volume settings');
+			toast.error(m.failed_to_save_volume_settings());
 		}
 	}, 500);
 
@@ -312,11 +334,11 @@
 			});
 			if (!response.ok) {
 				disableMentions = !disableMentions;
-				toast.error('Failed to update mention settings');
+				toast.error(m.failed_to_update_mention_settings());
 			}
 		} catch {
 			disableMentions = !disableMentions;
-			toast.error('Failed to update mention settings');
+			toast.error(m.failed_to_update_mention_settings());
 		}
 	}
 
@@ -328,7 +350,7 @@
 			if (next) {
 				const ok = await ensurePushSubscription();
 				if (!ok) {
-					toast.error('Could not enable push notifications. Please allow notification permission.');
+					toast.error(m.could_not_enable_push_notifications_please());
 					return;
 				}
 				// Confirm the server actually recorded the subscription before
@@ -338,17 +360,17 @@
 					.then((data) => !!(data && data.registered))
 					.catch(() => false);
 				if (!confirmed) {
-					toast.error('Push permission granted but the server could not save the subscription. Try again.');
+					toast.error(m.push_permission_granted_but_the_server());
 					return;
 				}
 			} else {
 				await disablePushNotifications();
 			}
 			pushEnabled = next;
-			toast.success(next ? 'Push notifications enabled' : 'Push notifications disabled');
+			toast.success(translateText(next ? m.push_notifications_enabled() : m.push_notifications_disabled()));
 		} catch (err) {
 			console.error(err);
-			toast.error('Failed to update push notification settings');
+			toast.error(m.failed_to_update_push_notification_settings());
 		} finally {
 			pushLoading = false;
 		}
@@ -457,36 +479,36 @@
 
 	const codePromptTitle = $derived(
 		codePromptPurpose === 'password'
-			? 'Confirm password change'
+			? m.confirm_password_change()
 			: codePromptPurpose === 'email'
-				? 'Confirm email change'
+				? m.confirm_email_change()
 				: codePromptPurpose === 'disable2fa'
-					? 'Disable two-factor authentication'
-					: 'Confirm authenticator code'
+					? m.disable_two_factor_authentication()
+					: m.confirm_authenticator_code()
 	);
 	const codePromptDescription = $derived(
 		codePromptPurpose === 'enable2fa'
-			? 'Enter the 6-digit code from your authenticator app to finish setup.'
+			? m.enter_the_6_digit_code_from()
 			: codePromptPurpose === 'disable2fa' || secStatus?.twoFactorEnabled
-				? 'Enter a code from your authenticator app, or request an emailed code.'
-				: 'Enter the 6-digit code sent to your email address.'
+				? m.enter_a_code_from_your_authenticator()
+				: m.enter_the_6_digit_code_sent()
 	);
 	const codePromptConfirmLabel = $derived(
 		codePromptPurpose === 'password'
-			? 'Update Password'
+			? m.update_password()
 			: codePromptPurpose === 'email'
-				? 'Update Email'
+				? m.update_email()
 				: codePromptPurpose === 'disable2fa'
-					? 'Disable 2FA'
-					: 'Confirm & Enable'
+					? m.disable_2fa()
+					: m.confirm_enable()
 	);
 	const codePromptAllowsEmail = $derived(codePromptPurpose !== 'enable2fa');
 	const codePromptHint = $derived(
 		codePromptPurpose === 'enable2fa'
-			? 'Codes come from Google Authenticator, Authy, or another TOTP app.'
+			? m.codes_come_from_google_authenticator_authy()
 			: codePromptPurpose === 'disable2fa' || secStatus?.twoFactorEnabled
-				? "Use your authenticator app, or request an email code if you can't access it."
-				: `A code is sent to ${$USER_DATA?.email ?? 'your email address'}.`
+				? m.use_your_authenticator_app_or_request()
+				: m.a_code_is_sent_to_email({ email: $USER_DATA?.email ?? m.your_email_address() })
 	);
 
 	async function loadSecurity() {
@@ -519,17 +541,17 @@
 				body: JSON.stringify({ [field]: value })
 			});
 			const data = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(data.error || 'Could not save setting');
+			if (!res.ok) throw new Error(data.error || m.could_not_save_setting());
 		} catch (err) {
 			secStatus = previous;
-			toast.error(err instanceof Error ? err.message : 'Could not save setting');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_save_setting()));
 		}
 	}
 
 	async function sendDangerCode(purpose: DangerPurpose): Promise<boolean> {
 		const target = secStatus?.email || $USER_DATA?.email;
 		if (!target) {
-			toast.error('No email address on this account');
+			toast.error(m.no_email_address_on_this_account());
 			return false;
 		}
 		sendingDangerCode = purpose;
@@ -538,11 +560,11 @@
 				email: target,
 				type: 'email-verification'
 			});
-			if (res.error) throw new Error(res.error.message || 'Could not send code');
-			toast.success(`Code sent to ${target}`);
+			if (res.error) throw new Error(res.error.message || m.could_not_send_code());
+			toast.success(m.code_sent_to_target({ target }));
 			return true;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_code()));
 			return false;
 		} finally {
 			sendingDangerCode = null;
@@ -573,16 +595,16 @@
 		try {
 			if (codePromptPurpose === 'disable2fa') {
 				const res = await client.twoFactor.sendOtp();
-				if (res.error) throw new Error(res.error.message || 'Could not send code');
+				if (res.error) throw new Error(res.error.message || m.could_not_send_code());
 				twoFactorEmailRequested = true;
-				toast.success('Two-factor code sent to your email.');
+				toast.success(m.two_factor_code_sent_to_your());
 				return;
 			}
 
 			const purpose: DangerPurpose = codePromptPurpose === 'password' ? 'password' : 'email';
 			await sendDangerCode(purpose);
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_code()));
 		} finally {
 			codePromptBusy = false;
 		}
@@ -593,7 +615,7 @@
 		const code = codePromptValue.trim();
 		if (!/^\d{6}$/.test(code)) {
 			codePromptError = true;
-			toast.error('Enter the 6-digit code');
+			toast.error(m.enter_the_6_digit_code());
 			return;
 		}
 
@@ -610,7 +632,7 @@
 			else codePromptError = true;
 		} catch (err) {
 			codePromptError = true;
-			toast.error(err instanceof Error ? err.message : 'Could not verify code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_verify_code()));
 		} finally {
 			codePromptBusy = false;
 		}
@@ -625,10 +647,10 @@
 				authenticatorAttachment: 'platform'
 			});
 			if (res.error) {
-				toast.error(res.error.message || 'Could not add passkey');
+				toast.error(translateText(res.error.message || m.could_not_add_passkey()));
 				return;
 			}
-			toast.success('Passkey added');
+			toast.success(m.passkey_added());
 			passkeyName = '';
 			await loadPasskeys();
 		} finally {
@@ -637,15 +659,15 @@
 	}
 
 	async function removePasskey(id: string) {
-		if (!confirm('Remove this passkey? You will lose access if it is your only sign-in method.')) return;
+		if (!confirm(m.remove_this_passkey_you_will_lose())) return;
 		twoFactorBusy = true;
 		try {
 			const res = await client.passkey.deletePasskey({ id });
 			if (res.error) {
-				toast.error(res.error.message || 'Could not remove passkey');
+				toast.error(translateText(res.error.message || m.could_not_remove_passkey()));
 				return;
 			}
-			toast.success('Passkey removed');
+			toast.success(m.passkey_removed());
 			await loadPasskeys();
 		} finally {
 			twoFactorBusy = false;
@@ -691,7 +713,7 @@
 		totpQrDataUrl = '';
 		backupCodes = [];
 		twoFactorPassword = '';
-		toast.success('2FA setup cancelled');
+		toast.success(m.n_2fa_setup_cancelled());
 	}
 
 	async function copyTotpSecret() {
@@ -699,28 +721,28 @@
 		if (!secret) return;
 		try {
 			await navigator.clipboard.writeText(secret);
-			toast.success('Manual key copied');
+			toast.success(m.manual_key_copied());
 		} catch {
-			toast.error('Could not copy key');
+			toast.error(m.could_not_copy_key());
 		}
 	}
 
 	async function beginTwoFactor() {
 		if (!twoFactorPassword) {
-			toast.error('Enter your password to enable 2FA');
+			toast.error(m.enter_your_password_to_enable_2fa());
 			return;
 		}
 		twoFactorBusy = true;
 		try {
 			const res = await client.twoFactor.enable({ password: twoFactorPassword });
 			if (res.error) {
-				toast.error(res.error.message || 'Could not start 2FA setup');
+				toast.error(translateText(res.error.message || m.could_not_start_2fa_setup()));
 				return;
 			}
 			totpUri = String((res.data as any)?.totpURI ?? '');
 			totpQrDataUrl = buildTotpQr(totpUri);
 			backupCodes = Array.isArray((res.data as any)?.backupCodes) ? (res.data as any).backupCodes : [];
-			toast.success('Scan the QR code or enter the manual key below, then confirm with a code.');
+			toast.success(m.scan_the_qr_code_or_enter());
 		} finally {
 			twoFactorBusy = false;
 		}
@@ -731,18 +753,18 @@
 		try {
 			const res = await client.twoFactor.verifyTotp({ code });
 			if (res.error) {
-				toast.error(res.error.message || 'Invalid authenticator code');
+				toast.error(translateText(res.error.message || m.invalid_authenticator_code()));
 				return false;
 			}
 			totpUri = '';
 			totpQrDataUrl = '';
 			backupCodes = [];
 			twoFactorPassword = '';
-			toast.success('Two-factor authentication enabled');
+			toast.success(m.two_factor_authentication_enabled());
 			await loadSecurity();
 			return true;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not enable 2FA');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_enable_2fa()));
 			return false;
 		} finally {
 			twoFactorBusy = false;
@@ -751,7 +773,7 @@
 
 	async function disableTwoFactor(code: string): Promise<boolean> {
 		if (!twoFactorDisablePassword) {
-			toast.error('Enter your current password to disable 2FA');
+			toast.error(m.enter_your_current_password_to_disable());
 			return false;
 		}
 		twoFactorBusy = true;
@@ -759,27 +781,27 @@
 			const authenticator = await client.twoFactor.verifyTotp({ code });
 			if (authenticator.error) {
 				if (!twoFactorEmailRequested) {
-					toast.error(authenticator.error.message || 'Invalid authenticator code');
+					toast.error(translateText(authenticator.error.message || m.invalid_authenticator_code()));
 					return false;
 				}
 				const emailed = await client.twoFactor.verifyOtp({ code });
 				if (emailed.error) {
-					toast.error(emailed.error.message || 'Invalid emailed code');
+					toast.error(translateText(emailed.error.message || m.invalid_emailed_code()));
 					return false;
 				}
 			}
 
 			const res = await client.twoFactor.disable({ password: twoFactorDisablePassword });
 			if (res.error) {
-				toast.error(res.error.message || 'Could not disable 2FA');
+				toast.error(translateText(res.error.message || m.could_not_disable_2fa()));
 				return false;
 			}
 			twoFactorDisablePassword = '';
-			toast.success('Two-factor authentication disabled');
+			toast.success(m.two_factor_authentication_disabled());
 			await loadSecurity();
 			return true;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not disable 2FA');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_disable_2fa()));
 			return false;
 		} finally {
 			twoFactorBusy = false;
@@ -789,11 +811,11 @@
 	async function setPasswordInline() {
 		if (secBusy) return;
 		if (setPass1.length < 8) {
-			toast.error('Password must be at least 8 characters');
+			toast.error(m.password_must_be_at_least_8());
 			return;
 		}
 		if (setPass1 !== setPass2) {
-			toast.error("Passwords don't match");
+			toast.error(m.passwords_dont_match());
 			return;
 		}
 		secBusy = true;
@@ -805,10 +827,10 @@
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to set password');
+				toast.error(translateText(d.message || d.error || m.failed_to_set_password()));
 				return;
 			}
-			toast.success('Password set! You can now sign in with email too.');
+			toast.success(m.password_set_you_can_now_sign());
 			setPass1 = '';
 			setPass2 = '';
 			await loadSecurity();
@@ -820,11 +842,11 @@
 	async function changePassword(code: string): Promise<boolean> {
 		if (secBusy) return false;
 		if (newPassword.length < 8) {
-			toast.error('Password must be at least 8 characters');
+			toast.error(m.password_must_be_at_least_8());
 			return false;
 		}
 		if (newPassword !== confirmNewPassword) {
-			toast.error("Passwords don't match");
+			toast.error(m.passwords_dont_match());
 			return false;
 		}
 		secBusy = true;
@@ -840,16 +862,16 @@
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to change password');
+				toast.error(translateText(d.message || d.error || m.failed_to_change_password()));
 				return false;
 			}
-			toast.success('Password changed!');
+			toast.success(m.password_changed());
 			currentPassword = '';
 			newPassword = '';
 			confirmNewPassword = '';
 			return true;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Failed to change password');
+			toast.error(translateText(err instanceof Error ? err.message : m.failed_to_change_password()));
 			return false;
 		} finally {
 			secBusy = false;
@@ -859,16 +881,16 @@
 	async function changeEmail(code: string): Promise<boolean> {
 		if (secBusy) return false;
 		if (!emailCurrentPassword) {
-			toast.error('Enter your current password');
+			toast.error(m.enter_your_current_password());
 			return false;
 		}
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-			toast.error('Enter a valid email address');
+			toast.error(m.enter_a_valid_email_address());
 			return false;
 		}
 		const domain = newEmail.split('@')[1]?.toLowerCase();
 		if (domain && DISPOSABLE_DOMAINS.has(domain)) {
-			toast.error('Please use a real email address');
+			toast.error(m.please_use_a_real_email_address());
 			return false;
 		}
 		secBusy = true;
@@ -884,17 +906,17 @@
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to change email');
+				toast.error(translateText(d.message || d.error || m.failed_to_change_email()));
 				return false;
 			}
-			toast.success(`Check ${newEmail} to confirm your new email address.`);
+			toast.success(m.check_newemail_to_confirm_your_new({ newEmail }));
 			newEmail = '';
 			emailCurrentPassword = '';
 			await loadSecurity();
 			await invalidateAll();
 			return true;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Failed to change email');
+			toast.error(translateText(err instanceof Error ? err.message : m.failed_to_change_email()));
 			return false;
 		} finally {
 			secBusy = false;
@@ -905,13 +927,13 @@
 		try {
 			await client.linkSocial({ provider: 'google', callbackURL: '/settings' });
 		} catch {
-			toast.error('Failed to start Google linking');
+			toast.error(m.failed_to_start_google_linking());
 		}
 	}
 
 	async function unlinkGoogle() {
 		if (!secStatus?.canUnlinkGoogle) return;
-		if (!confirm('Unlink your Google account?')) return;
+		if (!confirm(m.unlink_your_google_account())) return;
 		secBusy = true;
 		try {
 			const res = await fetch('/api/auth/unlink-account', {
@@ -921,10 +943,10 @@
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to unlink Google');
+				toast.error(translateText(d.message || d.error || m.failed_to_unlink_google()));
 				return;
 			}
-			toast.success('Google account unlinked');
+			toast.success(m.google_account_unlinked());
 			await loadSecurity();
 		} finally {
 			secBusy = false;
@@ -958,7 +980,7 @@
 			});
 
 			if (!headResponse.ok) {
-				throw new Error('Download service unavailable');
+				throw new Error(m.download_service_unavailable());
 			}
 
 			const contentLength = headResponse.headers.get('Content-Length');
@@ -966,7 +988,7 @@
 				const sizeInMB = parseInt(contentLength) / (1024 * 1024);
 				if (sizeInMB > 50) {
 					const proceed = confirm(
-						`Your data export is ${sizeInMB.toFixed(1)}MB. This may take a while to download. Continue?`
+						m.your_data_export_is_sizeinmb_mb({ sizeInMB: sizeInMB.toFixed(1) })
 					);
 					if (!proceed) {
 						isDownloading = false;
@@ -995,10 +1017,10 @@
 				}, 1000);
 			}
 
-			toast.success('Your data download has started');
+			toast.success(m.your_data_download_has_started());
 		} catch (error) {
 			console.error('Download error:', error);
-			toast.error('Failed to start data download: ' + (error as Error).message);
+			toast.error(translateText('Failed to start data download: ' + (error as Error).message));
 		} finally {
 			isDownloading = false;
 		}
@@ -1007,12 +1029,12 @@
 	async function deleteAccount() {
 		if (deleteConfirmationText !== 'DELETE MY ACCOUNT') {
 			haptic.trigger('error');
-			toast.error('Please type "DELETE MY ACCOUNT" to confirm');
+			toast.error(m.please_type_delete_my_account_to());
 			return;
 		}
 		if (!/^\d{6}$/.test(dangerCodes.delete.trim())) {
 			haptic.trigger('error');
-			toast.error('Enter the 6-digit code sent to your email');
+			toast.error(m.enter_the_6_digit_code_sent_2());
 			return;
 		}
 
@@ -1033,20 +1055,20 @@
 
 			if (!response.ok) {
 				if (response.status === 409) {
-					toast.error('Account deletion already scheduled', {
-						description: 'You have already requested account deletion. Contact support to cancel.'
+					toast.error(m.account_deletion_already_scheduled(), {
+						description: m.you_have_already_requested_account_deletion()
 					});
 				} else {
-					throw new Error(result.message || 'Failed to delete account');
+					throw new Error(result.message || m.failed_to_delete_account());
 				}
 			} else {
-				toast.success('Account deletion scheduled successfully', {
-					description: result.message
+				toast.success(m.account_deletion_scheduled_successfully(), {
+					description: translateText(result.message)
 				});
 			}
 		} catch (error: any) {
 			console.error('Delete account error:', error);
-			toast.error('Failed to delete account: ' + error.message);
+			toast.error(translateText('Failed to delete account: ' + error.message));
 		} finally {
 			isDeleting = false;
 			deleteDialogOpen = false;
@@ -1057,81 +1079,141 @@
 </script>
 
 <SEO
-	title="Settings - Catplay"
+	title={m.settings_catplay()}
 	description="Manage your Catplay account settings, profile information, audio preferences, and privacy options."
 	keywords="game account settings, profile settings game, privacy settings, audio settings game"
 />
 
-<div class="container mx-auto max-w-2xl p-6">
-	<h1 class="mb-6 text-2xl font-bold">Settings</h1>
+<div class="page page-narrow">
+	<h1 class="card-2">{m.settings()}</h1>
+
+	<div class="card-content-3 interface-settings">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{m.language()}</Card.Title>
+				<Card.Description>{m.choose_the_language_used_across_catplay()}</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<Select.Root
+					type="single"
+					value={savedLanguage}
+					onValueChange={(choice) => choice !== savedLanguage && saveLanguage(choice)}
+				>
+					<Select.Trigger class="settings-select-trigger" aria-label={m.language()}>
+						<span class="ellipsis-2"
+							>{LANGUAGES.find((language) => language.value === savedLanguage)?.label}</span
+						>
+						<HugeiconsIcon icon={Down} class="settings-icon-16" />
+					</Select.Trigger>
+					<Select.Content class="settings-select-content">
+						<Select.Group>
+							{#each LANGUAGES as language (language.value)}
+								<Select.Item value={language.value} label={language.label} class="settings-select-item">
+									<span lang={language.lang}>{language.label}</span>
+								</Select.Item>
+							{/each}
+						</Select.Group>
+					</Select.Content>
+				</Select.Root>
+				<p class="fine-print">{m.changing_the_language_reloads_the_page()}</p>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{m.keyboard()}</Card.Title>
+				<Card.Description>{m.use_catplay_without_a_mouse()}</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<div class="bar-3">
+					<div>
+						<Label for="keyboard-mode">{m.keyboard_mode()}</Label>
+						<p class="note">{m.every_button_link_and_field_shows()}</p>
+					</div>
+					<Switch
+						id="keyboard-mode"
+						checked={$keyboardMode}
+						onCheckedChange={(on) => setKeyboardMode(on)}
+					/>
+				</div>
+				<ul class="shortcuts">
+					<li><span><Kbd>Ctrl</Kbd> <Kbd>/</Kbd></span> {m.turn_keyboard_mode_on_or_off()}</li>
+					<li><span><Kbd>Page Up</Kbd> <Kbd>Page Down</Kbd></span> {m.scroll_the_page()}</li>
+					<li><span><Kbd>Esc</Kbd></span> {m.leave_a_field_or_clear_the()}</li>
+					<li><span><Kbd>Ctrl</Kbd> <Kbd>K</Kbd></span> {m.quick_jump()}</li>
+				</ul>
+			</Card.Content>
+		</Card.Root>
+	</div>
 
 	{#if !$USER_DATA}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">
-					You need to be logged in to view your settings
+		<div class="center">
+			<div class="part-2">
+				<div class="note-4">
+					{m.you_need_to_be_logged_in_2()}
 				</div>
-				<Button onclick={() => (shouldSignIn = true)}>Sign In</Button>
+				<Button onclick={() => (shouldSignIn = true)}>{m.sign_in()}</Button>
 			</div>
 		</div>
 	{:else}
-		<div class="space-y-6">
+		<div class="card-content-3">
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Profile Settings</Card.Title>
-					<Card.Description>Update your profile information</Card.Description>
+					<Card.Title>{m.profile_settings()}</Card.Title>
+					<Card.Description>{m.update_your_profile_information()}</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="mb-6 flex items-center gap-4">
+					<div class="inline-box-9">
 						<div
-							class="group relative cursor-pointer"
+							class="group part-9"
 							role="button"
 							tabindex="0"
 							onclick={handleAvatarClick}
-							onkeydown={(e) => e.key === 'Enter' && handleAvatarClick()}
+							aria-label={m.change()}
+							onkeydown={onRowKey(handleAvatarClick)}
 						>
-							<Avatar.Root class="size-20">
+							<Avatar.Root class="settings-avatar">
 								<Avatar.Image src={currentAvatarUrl} alt={name} />
 								<Avatar.Fallback>?</Avatar.Fallback>
 							</Avatar.Root>
 							<div
-								class="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
+								class="settings-overlay"
 							>
-								<span class="text-xs text-white">Change</span>
+								<span class="copy-11">{m.change()}</span>
 							</div>
 						</div>
 						<div>
-							<h3 class="text-lg font-semibold">{name}</h3>
-							<p class="text-muted-foreground text-sm">@{username}</p>
+							<h3 class="figure">{name}</h3>
+							<p class="note">@{username}</p>
 						</div>
 					</div>
 
 					<input
 						type="file"
 						accept="image/*"
-						class="hidden"
+						class="field"
 						bind:this={fileInput}
 						onchange={handleAvatarChange}
 					/>
 
-					<form onsubmit={handleSubmit} class="space-y-4">
-						<div class="space-y-2">
-							<Label for="name">Display Name</Label>
+					<form onsubmit={handleSubmit} class="card-content-2">
+						<div class="stack">
+							<Label for="name">{m.display_name()}</Label>
 							<Input
 								id="name"
 								bind:value={name}
 								required
-								class={nameError ? 'border-destructive' : ''}
+								class={nameError ? 'settings-input' : ''}
 							/>
 							{#if nameError}
-								<p class="text-destructive text-sm">{nameError}</p>
+								<p class="copy-12">{translateText(nameError)}</p>
 							{/if}
 						</div>
 
-						<div class="space-y-2">
-							<Label for="username">Username</Label>
-							<div class="relative">
-								<span class="text-muted-foreground absolute top-4 left-3 -translate-y-1/2 transform"
+						<div class="stack">
+							<Label for="username">{m.username()}</Label>
+							<div class="part-3">
+								<span class="overlay"
 									>@</span
 								>
 								<Input
@@ -1139,59 +1221,59 @@
 									bind:value={username}
 									required
 									pattern={'^[a-zA-Z0-9_]{3,30}$'}
-									class="pl-8"
+									class="settings-input-2"
 								/>
-								<div class="absolute top-1.5 right-3">
+								<div class="overlay-2">
 									{#if checkingUsername}
-										<span class="text-muted-foreground text-sm">Checking…</span>
+										<span class="note">{m.checking()}</span>
 									{:else if username !== initialUsername}
 										{#if usernameAvailable}
-											<HugeiconsIcon icon={Tick01Icon} class="text-success" />
+											<HugeiconsIcon icon={Tick01Icon} class="tone-up" />
 										{:else}
-											<span class="text-destructive text-sm">Taken</span>
+											<span class="copy-12">{m.taken()}</span>
 										{/if}
 									{/if}
 								</div>
 							</div>
-							<p class="text-muted-foreground text-xs">
-								Only letters, numbers, underscores. 3–30 characters.
+							<p class="fine-print">
+								{m.only_letters_numbers_underscores_330_characters()}
 							</p>
 						</div>
 
-						<div class="space-y-2">
-							<Label for="bio">Bio</Label>
-							<Textarea id="bio" bind:value={bio} rows={4} placeholder="Tell us about yourself" />
+						<div class="stack">
+							<Label for="bio">{m.bio()}</Label>
+							<Textarea id="bio" bind:value={bio} rows={4} placeholder={m.tell_us_about_yourself()} />
 						</div>
 
-						<div class="grid gap-4 sm:grid-cols-2">
-							<div class="space-y-2">
-								<Label>Country</Label>
+						<div class="grid-box-5">
+							<div class="stack">
+								<Label>{m.country()}</Label>
 								<Select.Root type="single" value={country} onValueChange={(v) => (country = v)}>
 									<Select.Trigger
-										class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+										class="settings-select-trigger"
 									>
-										<span class="truncate">
+										<span class="ellipsis-2">
 											{#if country}
 												{@const c = getCountry(country)}
-												{c ? `${c.flag} ${c.name}` : 'Select country'}
+												{c ? `${c.flag} ${countryName(c.code, c.name)}` : m.select_country()}
 											{:else}
-												Not set
+												{m.not_set()}
 											{/if}
 										</span>
-										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
+										<HugeiconsIcon icon={Down} class="settings-icon-16" />
 									</Select.Trigger>
 									<Select.Content
-										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-72 min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+										class="settings-select-content"
 									>
 										<Select.Group>
-											<Select.Item value="" label="Not set" class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
-												<span class="text-muted-foreground inline-flex w-5 justify-center text-xs">—</span>
-												<span>Not set</span>
+											<Select.Item value="" label={m.not_set()} class="settings-select-item">
+												<span class="inline-box-10">—</span>
+												<span>{m.not_set()}</span>
 											</Select.Item>
-											{#each COUNTRIES as c (c.code)}
-												<Select.Item value={c.code} label={`${c.flag} ${c.name}`} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
-													<span class="inline-flex w-5 justify-center text-base leading-none">{c.flag}</span>
-													<span class="truncate">{c.name}</span>
+											{#each countries as c (c.code)}
+												<Select.Item value={c.code} label={`${c.flag} ${c.name}`} class="settings-select-item">
+													<span class="inline-box-11">{c.flag}</span>
+													<span class="ellipsis-2">{c.name}</span>
 												</Select.Item>
 											{/each}
 										</Select.Group>
@@ -1199,26 +1281,26 @@
 								</Select.Root>
 							</div>
 
-							<div class="space-y-2">
-								<Label>Gender</Label>
+							<div class="stack">
+								<Label>{m.gender()}</Label>
 								<Select.Root type="single" value={genderChoice} onValueChange={(v) => (genderChoice = v)}>
 									<Select.Trigger
-										class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+										class="settings-select-trigger"
 									>
 										{@const selectedGender = GENDER_OPTIONS.find((o) => o.value === genderChoice)}
-										<span class="inline-flex items-center gap-2 truncate">
-											<span class="text-muted-foreground inline-flex w-4 justify-center text-xs">{selectedGender?.icon ?? '—'}</span>
-											<span class="truncate">{selectedGender?.label ?? 'Not set'}</span>
+										<span class="inline-box-12">
+											<span class="inline-box-13">{selectedGender?.icon ?? '—'}</span>
+											<span class="ellipsis-2">{selectedGender?.label ?? m.not_set()}</span>
 										</span>
-										<HugeiconsIcon icon={Down} class="h-4 w-4 shrink-0" />
+										<HugeiconsIcon icon={Down} class="settings-icon-16" />
 									</Select.Trigger>
 									<Select.Content
-										class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+										class="settings-select-content-2"
 									>
 										<Select.Group>
 											{#each GENDER_OPTIONS as opt (opt.value)}
-												<Select.Item value={opt.value} label={opt.label} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
-													<span class="text-muted-foreground inline-flex w-4 justify-center text-xs">{opt.icon}</span>
+												<Select.Item value={opt.value} label={opt.label} class="settings-select-item">
+													<span class="inline-box-13">{opt.icon}</span>
 													<span>{opt.label}</span>
 												</Select.Item>
 											{/each}
@@ -1227,7 +1309,7 @@
 								</Select.Root>
 								{#if genderChoice === 'custom'}
 									<Input
-										placeholder="Enter your gender"
+										placeholder={m.enter_your_gender()}
 										bind:value={customGender}
 										maxlength={30}
 									/>
@@ -1235,30 +1317,30 @@
 							</div>
 						</div>
 
-						<div class="space-y-2">
-							<Label for="bio">Timezone</Label>
+						<div class="stack">
+							<Label for="bio">{m.timezone()}</Label>
 							<Select.Root
 								type="single"
 								bind:value={timezone}
 								onValueChange={(v) => (timezone = v)}
 							>
 								<Select.Trigger
-									class="border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+									class="settings-select-trigger"
 								>
-									{timezone === '' ? 'None' : formatTimezone(+timezone)}
-									<HugeiconsIcon icon={Down} class="h-4 w-4" />
+									{timezone === '' ? m.none() : formatTimezone(+timezone)}
+									<HugeiconsIcon icon={Down} class="icon-16" />
 								</Select.Trigger>
 								<Select.Content
-									class="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-72 min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+									class="settings-select-content"
 								>
 									<Select.Group>
-										<Select.Item value="" label="None" class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
-											<HugeiconsIcon icon={Clock} class="text-muted-foreground h-4 w-4" />
-											<span>None</span>
+										<Select.Item value="" label={m.none()} class="settings-select-item">
+											<HugeiconsIcon icon={Clock} class="icon-16-2" />
+											<span>{m.none()}</span>
 										</Select.Item>
 										{#each timezoneList as timezone}
-											<Select.Item value={timezone.toString()} label={formatTimezone(timezone)} class="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">
-												<HugeiconsIcon icon={Clock} class="text-muted-foreground h-4 w-4" />
+											<Select.Item value={timezone.toString()} label={formatTimezone(timezone)} class="settings-select-item">
+												<HugeiconsIcon icon={Clock} class="icon-16-2" />
 												<span>{formatTimezone(timezone)}</span>
 											</Select.Item>
 										{/each}
@@ -1268,7 +1350,7 @@
 						</div>
 
 						<Button type="submit" disabled={loading || !isDirty || !!nameError}>
-							{loading ? 'Saving…' : 'Save Changes'}
+							{loading ? m.saving_2() : m.save_changes()}
 						</Button>
 					</form>
 				</Card.Content>
@@ -1276,28 +1358,28 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Audio Settings</Card.Title>
-					<Card.Description>Adjust volume for game sounds</Card.Description>
+					<Card.Title>{m.audio_settings()}</Card.Title>
+					<Card.Description>{m.adjust_volume_for_game_sounds()}</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="space-y-3">
-						<div class="flex items-center justify-between">
-							<Label class="text-base font-medium">Volume</Label>
-							<div class="flex items-center gap-2">
-								<Button variant="ghost" size="sm" onclick={toggleMute} class="h-8 w-8 p-0">
+				<Card.Content class="card-content-2">
+					<div class="stack-3">
+						<div class="bar">
+							<Label class="settings-label">{m.volume()}</Label>
+							<div class="inline-box">
+								<Button aria-label={isMuted ? m.unmute() : m.mute()} variant="ghost" size="sm" onclick={toggleMute} class="settings-button">
 									{#if isMuted}
-										<HugeiconsIcon icon={VolumeMute01Icon} class="h-4 w-4" />
+										<HugeiconsIcon icon={VolumeMute01Icon} class="" />
 									{:else}
-										<HugeiconsIcon icon={VolumeHighIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={VolumeHighIcon} class="" />
 									{/if}
 								</Button>
-								<span class="text-muted-foreground w-10 text-right text-sm"
+								<span class="note-8"
 									>{Math.round(masterVolume)}%</span
 								>
 							</div>
 						</div>
 						{#if browser}
-							<Slider
+							<Slider aria-label={m.volume()}
 								type="single"
 								value={masterVolume}
 								onValueChange={handleMasterVolumeChange}
@@ -1306,18 +1388,17 @@
 								disabled={isMuted}
 							/>
 						{:else}
-							<!-- Fallback slider for SSR -->
-							<div class="relative flex w-full touch-none items-center select-none">
-								<div class="bg-secondary relative h-2 w-full grow overflow-hidden rounded-full">
+							<div class="inline-box-14">
+								<div class="dot-2">
 									<div
-										class="bg-primary absolute h-full transition-all"
+										class="overlay-3"
 										style="width: {masterVolume}%"
 									></div>
 								</div>
 							</div>
 						{/if}
-						<p class="text-muted-foreground text-xs">
-							Controls all game sounds including effects and background audio
+						<p class="fine-print">
+							{m.controls_all_game_sounds_including_effects()}
 						</p>
 					</div>
 				</Card.Content>
@@ -1325,28 +1406,28 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Notification Settings</Card.Title>
-					<Card.Description>Control how you receive notifications</Card.Description>
+					<Card.Title>{m.notification_settings()}</Card.Title>
+					<Card.Description>{m.control_how_you_receive_notifications()}</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="flex items-center justify-between rounded-lg border p-4">
-						<div class="space-y-1">
-							<h4 class="text-sm font-medium">Mentions</h4>
-							<p class="text-muted-foreground text-xs">
-								Receive notifications when someone @mentions you in comments
+				<Card.Content class="card-content-2">
+					<div class="bar-7">
+						<div class="stack-2">
+							<h4 class="user-name">{m.mentions()}</h4>
+							<p class="fine-print">
+								{m.receive_notifications_when_someone_mentions_you()}
 							</p>
 						</div>
-						<Switch checked={!disableMentions} onCheckedChange={toggleDisableMentions} />
+						<Switch aria-label={m.mentions()} checked={!disableMentions} onCheckedChange={toggleDisableMentions} />
 					</div>
 					{#if pushSupported}
-						<div class="flex items-center justify-between rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Push Notifications</h4>
-								<p class="text-muted-foreground text-xs">
-									Get notified about rug pulls, friend requests, battlepass rewards and updates
+						<div class="bar-7">
+							<div class="stack-2">
+								<h4 class="user-name">{m.push_notifications()}</h4>
+								<p class="fine-print">
+									{m.get_notified_about_rug_pulls_friend()}
 								</p>
 							</div>
-							<Switch checked={pushEnabled} onCheckedChange={togglePush} />
+							<Switch aria-label={m.push_notifications()} checked={pushEnabled} onCheckedChange={togglePush} />
 						</div>
 					{/if}
 				</Card.Content>
@@ -1354,70 +1435,69 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Emails</Card.Title>
+					<Card.Title>{m.emails()}</Card.Title>
 					<Card.Description>
-						Choose which account activity sends you an email, and add a code step after sign-in.
+						{m.choose_which_account_activity_sends_you()}
 					</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-3">
+				<Card.Content class="stack-3">
 					{#if secStatus}
-						<div class="flex items-center justify-between gap-4 rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Password changes</h4>
-								<p class="text-muted-foreground text-xs">Email me when this password is changed.</p>
+						<div class="bar-8">
+							<div class="stack-2">
+								<h4 class="user-name">{m.password_changes()}</h4>
+								<p class="fine-print">{m.email_me_when_this_password_is()}</p>
 							</div>
-							<Switch
+							<Switch aria-label={m.password_changes()}
 								checked={secStatus.notifyPasswordChanges}
 								onCheckedChange={(value) => updateSecuritySetting('notifyPasswordChanges', value)}
 							/>
 						</div>
-						<div class="flex items-center justify-between gap-4 rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Email changes</h4>
-								<p class="text-muted-foreground text-xs">Email me when my account email is changed.</p>
+						<div class="bar-8">
+							<div class="stack-2">
+								<h4 class="user-name">{m.email_changes()}</h4>
+								<p class="fine-print">{m.email_me_when_my_account_email()}</p>
 							</div>
-							<Switch
+							<Switch aria-label={m.email_changes()}
 								checked={secStatus.notifyEmailChanges}
 								onCheckedChange={(value) => updateSecuritySetting('notifyEmailChanges', value)}
 							/>
 						</div>
-						<div class="flex items-center justify-between gap-4 rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Added/Removed passkeys</h4>
-								<p class="text-muted-foreground text-xs">Email me when a passkey is added or removed.</p>
+						<div class="bar-8">
+							<div class="stack-2">
+								<h4 class="user-name">{m.added_removed_passkeys()}</h4>
+								<p class="fine-print">{m.email_me_when_a_passkey_is()}</p>
 							</div>
-							<Switch
+							<Switch aria-label={m.added_removed_passkeys()}
 								checked={secStatus.notifyPasskeys}
 								onCheckedChange={(value) => updateSecuritySetting('notifyPasskeys', value)}
 							/>
 						</div>
-						<div class="flex items-center justify-between gap-4 rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Sign ins</h4>
-								<p class="text-muted-foreground text-xs">Email me when this account signs in.</p>
+						<div class="bar-8">
+							<div class="stack-2">
+								<h4 class="user-name">{m.sign_ins()}</h4>
+								<p class="fine-print">{m.email_me_when_this_account_signs()}</p>
 							</div>
-							<Switch
+							<Switch aria-label={m.sign_ins()}
 								checked={secStatus.notifySignIns}
 								onCheckedChange={(value) => updateSecuritySetting('notifySignIns', value)}
 							/>
 						</div>
-						<div class="flex items-center justify-between gap-4 rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Require email code after login</h4>
-								<p class="text-muted-foreground text-xs">
-									Add an emailed 6-digit code after sign-in. Applies to password and Google sign-ins
-									when an authenticator app is not enabled.
+						<div class="bar-8">
+							<div class="stack-2">
+								<h4 class="user-name">{m.require_email_code_after_login()}</h4>
+								<p class="fine-print">
+									{m.add_an_emailed_6_digit_code()}
 								</p>
 							</div>
-							<Switch
+							<Switch aria-label={m.require_email_code_after_login()}
 								checked={secStatus.emailCodeRequired}
 								disabled={secStatus.twoFactorEnabled}
 								onCheckedChange={(value) => updateSecuritySetting('emailCodeRequired', value)}
 							/>
 						</div>
 						{#if secStatus.twoFactorEnabled}
-							<p class="text-muted-foreground text-xs">
-								An authenticator app is enabled, so sign-ins already require a code.
+							<p class="fine-print">
+								{m.an_authenticator_app_is_enabled_so()}
 							</p>
 						{/if}
 					{/if}
@@ -1426,21 +1506,21 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Blocked Users</Card.Title>
+					<Card.Title>{m.blocked_users()}</Card.Title>
 					<Card.Description
-						>Users you've blocked won't appear in comments and can't send you notifications</Card.Description
+						>{m.users_youve_blocked_wont_appear_in()}</Card.Description
 					>
 				</Card.Header>
-				<Card.Content class="space-y-2">
+				<Card.Content class="stack">
 					{#if blockedLoading}
-						<p class="text-muted-foreground text-sm">Loading...</p>
+						<p class="note">{m.loading()}</p>
 					{:else if blockedUsers.length === 0}
-						<p class="text-muted-foreground text-sm">You haven't blocked anyone.</p>
+						<p class="note">{m.you_havent_blocked_anyone()}</p>
 					{:else}
 						{#each paginatedBlocked as blocked}
-							<div class="flex items-center justify-between rounded-lg border p-3">
-								<div class="flex items-center gap-3">
-									<a href="/user/{blocked.username}" class="font-medium hover:underline"
+							<div class="bar-6">
+								<div class="inline-box-2">
+									<a href="/user/{blocked.username}" class="link-2"
 										>@{blocked.username}</a
 									>
 								</div>
@@ -1450,12 +1530,12 @@
 									onclick={() => unblockUser(blocked.username)}
 									disabled={unblockingUser === blocked.username}
 								>
-									{unblockingUser === blocked.username ? 'Unblocking...' : 'Unblock'}
+									{unblockingUser === blocked.username ? m.unblocking() : m.unblock()}
 								</Button>
 							</div>
 						{/each}
 						{#if blockedTotalPages > 1}
-							<div class="mt-4 flex justify-center">
+							<div class="inline-box-15">
 								<Pagination.Root
 									count={blockedUsers.length}
 									perPage={blockedPerPage}
@@ -1469,7 +1549,7 @@
 										<Pagination.Content>
 											<Pagination.Item>
 												<Pagination.PrevButton>
-													<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
+													<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
 												</Pagination.PrevButton>
 											</Pagination.Item>
 											{#each pages as page (page.key)}
@@ -1487,7 +1567,7 @@
 											{/each}
 											<Pagination.Item>
 												<Pagination.NextButton>
-													<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+													<HugeiconsIcon icon={ArrowRight01Icon} class="" />
 												</Pagination.NextButton>
 											</Pagination.Item>
 										</Pagination.Content>
@@ -1501,140 +1581,132 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Account &amp; Security</Card.Title>
-					<Card.Description>Manage your password, email, and sign-in methods</Card.Description>
+					<Card.Title>{m.account_security()}</Card.Title>
+					<Card.Description>{m.manage_your_password_email_and_sign()}</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<!-- Sign-in methods -->
-					<div class="flex items-center justify-between rounded-lg border p-4">
-						<div class="space-y-1">
-							<h4 class="text-sm font-medium">Sign-in Methods</h4>
-							<p class="text-muted-foreground text-xs flex items-center gap-2 flex-wrap">
+				<Card.Content class="card-content-2">
+					<div class="bar-7">
+						<div class="stack-2">
+							<h4 class="user-name">{m.sign_in_methods()}</h4>
+							<p class="inline-box-16">
 								{#if secStatus?.hasPassword}
-									<span class="inline-flex items-center gap-1"><HugeiconsIcon icon={Tick01Icon} class="h-3.5 w-3.5 text-green-500" />Email &amp; Password</span>
+									<span class="inline-box-17"><HugeiconsIcon icon={Tick01Icon} class="settings-icon-14" />{m.email_password()}</span>
 								{:else}
-									<span class="text-muted-foreground">No password set</span>
+									<span class="tone-muted">{m.no_password_set()}</span>
 								{/if}
-								<span class="opacity-40">·</span>
+								<span class="copy-13">·</span>
 								{#if secStatus?.googleLinked}
-									<span class="inline-flex items-center gap-1"><HugeiconsIcon icon={Tick01Icon} class="h-3.5 w-3.5 text-green-500" />Google</span>
+									<span class="inline-box-17"><HugeiconsIcon icon={Tick01Icon} class="settings-icon-14" />Google</span>
 								{:else}
-									<span class="text-muted-foreground">Google not linked</span>
+									<span class="tone-muted">{m.google_not_linked()}</span>
 								{/if}
 							</p>
 						</div>
 						{#if secStatus && !secStatus.googleLinked}
-							<Button variant="outline" size="sm" onclick={linkGoogle} disabled={secBusy} class="ml-4">
-								Link Google
+							<Button variant="outline" size="sm" onclick={linkGoogle} disabled={secBusy} class="settings-button-2">
+								{m.link_google()}
 							</Button>
 						{:else if secStatus?.googleLinked && secStatus.canUnlinkGoogle}
-							<Button variant="outline" size="sm" onclick={unlinkGoogle} disabled={secBusy} class="ml-4">
-								Unlink Google
+							<Button variant="outline" size="sm" onclick={unlinkGoogle} disabled={secBusy} class="settings-button-2">
+								{m.unlink_google()}
 							</Button>
 						{/if}
 					</div>
 
-					<!-- Set password (no password yet) -->
 					{#if secStatus && !secStatus.hasPassword}
-						<div class="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 space-y-3">
-							<h4 class="text-sm font-medium text-amber-500">Set a Password</h4>
-							<p class="text-muted-foreground text-xs">
-								Set a password so you can also sign in with your email address.
+						<div class="settings-stack">
+							<h4 class="title-3">{m.set_a_password()}</h4>
+							<p class="fine-print">
+								{m.set_a_password_so_you_can()}
 							</p>
-							<div class="grid gap-2 sm:grid-cols-2">
-								<div class="relative">
+							<div class="grid-box-6">
+								<div class="part-3">
 									<Input
 										type={showPasswords ? 'text' : 'password'}
-										placeholder="New password (min 8 chars)"
+										placeholder={m.new_password_min_8_chars()}
 										bind:value={setPass1}
-										class="pr-10"
+										class="settings-input-3"
 									/>
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+										class="button-3"
 										onclick={() => (showPasswords = !showPasswords)}
-										aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-										tabindex={-1}
+										aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 									>
-										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 									</button>
 								</div>
-								<div class="relative">
+								<div class="part-3">
 									<Input
 										type={showPasswords ? 'text' : 'password'}
-										placeholder="Confirm password"
+										placeholder={m.confirm_password_2()}
 										bind:value={setPass2}
 										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setPasswordInline()}
-										class="pr-10"
+										class="settings-input-3"
 									/>
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+										class="button-3"
 										onclick={() => (showPasswords = !showPasswords)}
-										aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-										tabindex={-1}
+										aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 									>
-										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 									</button>
 								</div>
 							</div>
-							<Button size="sm" onclick={setPasswordInline} disabled={secBusy}>Set Password</Button>
+							<Button size="sm" onclick={setPasswordInline} disabled={secBusy}>{m.set_password()}</Button>
 						</div>
 					{:else if secStatus?.hasPassword}
-						<!-- Change password -->
-						<div class="rounded-lg border p-4 space-y-3">
-							<h4 class="text-sm font-medium">Change Password</h4>
-							<div class="grid gap-2 sm:grid-cols-3">
-								<div class="relative">
+						<div class="settings-stack-2">
+							<h4 class="user-name">{m.change_password()}</h4>
+							<div class="grid-box-7">
+								<div class="part-3">
 									<Input
 										type={showPasswords ? 'text' : 'password'}
-										placeholder="Current password"
+										placeholder={m.current_password()}
 										bind:value={currentPassword}
-										class="pr-10"
+										class="settings-input-3"
 									/>
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+										class="button-3"
 										onclick={() => (showPasswords = !showPasswords)}
-										aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-										tabindex={-1}
+										aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 									>
-										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 									</button>
 								</div>
-								<div class="relative">
+								<div class="part-3">
 									<Input
 										type={showPasswords ? 'text' : 'password'}
-										placeholder="New password"
+										placeholder={m.new_password_2()}
 										bind:value={newPassword}
-										class="pr-10"
+										class="settings-input-3"
 									/>
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+										class="button-3"
 										onclick={() => (showPasswords = !showPasswords)}
-										aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-										tabindex={-1}
+										aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 									>
-										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 									</button>
 								</div>
-								<div class="relative">
+								<div class="part-3">
 									<Input
 										type={showPasswords ? 'text' : 'password'}
-										placeholder="Confirm new password"
+										placeholder={m.confirm_new_password()}
 										bind:value={confirmNewPassword}
 										onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && openCodePrompt('password')}
-										class="pr-10"
+										class="settings-input-3"
 									/>
 									<button
 										type="button"
-										class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+										class="button-3"
 										onclick={() => (showPasswords = !showPasswords)}
-										aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-										tabindex={-1}
+										aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 									>
-										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+										<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 									</button>
 								</div>
 							</div>
@@ -1646,41 +1718,39 @@
 									newPassword.length < 8 ||
 									newPassword !== confirmNewPassword}
 							>
-								Continue
+								{m.continue()}
 							</Button>
 						</div>
 					{/if}
 
-					<!-- Change email -->
-					<div class="rounded-lg border p-4 space-y-3">
-						<h4 class="text-sm font-medium">Change Email</h4>
-						<p class="text-muted-foreground text-xs">Current email: {$USER_DATA?.email}</p>
-						<div class="grid gap-2 sm:grid-cols-2">
-							<div class="relative">
+					<div class="settings-stack-2">
+						<h4 class="user-name">{m.change_email()}</h4>
+						<p class="fine-print">{m.current_email_email({ email: $USER_DATA?.email })}</p>
+						<div class="grid-box-6">
+							<div class="part-3">
 								<Input
 									type={showPasswords ? 'text' : 'password'}
-									placeholder="Current password"
+									placeholder={m.current_password()}
 									bind:value={emailCurrentPassword}
-									class="pr-10"
+									class="settings-input-3"
 								/>
 								<button
 									type="button"
-									class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+									class="button-3"
 									onclick={() => (showPasswords = !showPasswords)}
-									aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
-									tabindex={-1}
+									aria-label={showPasswords ? m.hide_passwords() : m.show_passwords()}
 								>
-									<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+									<HugeiconsIcon icon={showPasswords ? ViewOffIcon : ViewIcon} class="icon-16" />
 								</button>
 							</div>
-							<Input type="email" placeholder="New email address" bind:value={newEmail} />
+							<Input type="email" placeholder={m.new_email_address()} bind:value={newEmail} />
 						</div>
 						<Button
 							size="sm"
 							onclick={() => openCodePrompt('email')}
 							disabled={secBusy || !emailCurrentPassword || !newEmail}
 						>
-							Continue
+							{m.continue()}
 						</Button>
 					</div>
 				</Card.Content>
@@ -1688,24 +1758,24 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Passkeys &amp; Two-Factor</Card.Title>
-					<Card.Description>Add passwordless sign-in and protect your account with an authenticator</Card.Description>
+					<Card.Title>{m.passkeys_two_factor()}</Card.Title>
+					<Card.Description>{m.add_passwordless_sign_in_and_protect()}</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="rounded-lg border p-4 space-y-3">
-						<h4 class="text-sm font-medium">Passkeys</h4>
-						<p class="text-muted-foreground text-xs">
-							Passkeys let you sign in with your device's fingerprint, face, or PIN. No code needed.
+				<Card.Content class="card-content-2">
+					<div class="settings-stack-2">
+						<h4 class="user-name">{m.passkeys()}</h4>
+						<p class="fine-print">
+							{m.passkeys_let_you_sign_in_with()}
 						</p>
 						{#if passkeys.length}
-							<div class="space-y-2">
+							<div class="stack">
 								{#each passkeys as passkey (passkey.id)}
-									<div class="flex items-center justify-between rounded-md border px-3 py-2">
-										<div class="min-w-0">
-											<p class="truncate text-sm font-medium">{passkey.name || 'Unnamed passkey'}</p>
-											<p class="text-muted-foreground text-xs">
-												{passkey.deviceType || 'Device'}
-												{#if passkey.createdAt} · {new Date(passkey.createdAt).toLocaleDateString()}{/if}
+									<div class="bar-9">
+										<div class="sized-2">
+											<p class="ellipsis">{passkey.name || m.unnamed_passkey()}</p>
+											<p class="fine-print">
+												{passkey.deviceType || m.device()}
+												{#if passkey.createdAt} · {new Date(passkey.createdAt).toLocaleDateString(currentLocale())}{/if}
 											</p>
 										</div>
 										<Button
@@ -1714,34 +1784,34 @@
 											onclick={() => removePasskey(passkey.id)}
 											disabled={twoFactorBusy}
 										>
-											Remove
+											{m.remove()}
 										</Button>
 									</div>
 								{/each}
 							</div>
 						{:else}
-							<p class="text-muted-foreground text-xs">No passkeys added yet.</p>
+							<p class="fine-print">{m.no_passkeys_added_yet()}</p>
 						{/if}
-						<div class="flex gap-2">
+						<div class="inline-box-3">
 							<Input
-								placeholder="Passkey name (optional)"
+								placeholder={m.passkey_name_optional()}
 								bind:value={passkeyName}
 								onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && addPasskey()}
 							/>
-							<Button size="sm" onclick={addPasskey} disabled={twoFactorBusy}>Add Passkey</Button>
+							<Button size="sm" onclick={addPasskey} disabled={twoFactorBusy}>{m.add_passkey()}</Button>
 						</div>
 					</div>
 
-					<div class="rounded-lg border p-4 space-y-3">
-						<h4 class="text-sm font-medium">Authenticator App (TOTP)</h4>
+					<div class="settings-stack-2">
+						<h4 class="user-name">{m.authenticator_app_totp()}</h4>
 						{#if secStatus?.twoFactorEnabled}
-							<p class="text-muted-foreground text-xs">
-								Enter your current password, then confirm with your authenticator app or an emailed code.
+							<p class="fine-print">
+								{m.enter_your_current_password_then_confirm()}
 							</p>
-							<div class="space-y-2">
+							<div class="stack">
 								<Input
 									type="password"
-									placeholder="Current password"
+									placeholder={m.current_password()}
 									bind:value={twoFactorDisablePassword}
 								/>
 								<Button
@@ -1750,17 +1820,17 @@
 									onclick={() => openCodePrompt('disable2fa')}
 									disabled={twoFactorBusy || !twoFactorDisablePassword}
 								>
-									Continue
+									{m.continue()}
 								</Button>
 							</div>
 						{:else}
-							<p class="text-muted-foreground text-xs">
-								Requires a password. Set one above if you only use Google sign-in.
+							<p class="fine-print">
+								{m.requires_a_password_set_one_above()}
 							</p>
-							<div class="flex gap-2">
+							<div class="inline-box-3">
 								<Input
 									type="password"
-									placeholder="Current password"
+									placeholder={m.current_password()}
 									bind:value={twoFactorPassword}
 								/>
 								<Button
@@ -1768,32 +1838,30 @@
 									onclick={beginTwoFactor}
 									disabled={twoFactorBusy || !secStatus?.hasPassword || !twoFactorPassword}
 								>
-									Set Up 2FA
+									{m.set_up_2fa()}
 								</Button>
 							</div>
 							{#if totpUri}
-								<div class="space-y-2 rounded-md bg-muted/40 p-3">
+								<div class="settings-stack-3">
 									{#if totpQrDataUrl}
-										<div class="flex justify-center">
+										<div class="inline-box-18">
 											<img
 												src={totpQrDataUrl}
-												alt="Scan this QR code with your authenticator app"
-												class="bg-background h-40 w-40 rounded-md p-2"
+												alt={m.scan_this_qr_code_with_your()}
+												class="image"
 											/>
 										</div>
-										<p class="text-muted-foreground text-center text-xs">
-											Scan with your phone, or enter the manual key below.
+										<p class="fine-print-4">
+											{m.scan_with_your_phone_or_enter()}
 										</p>
 									{:else}
-										<p class="text-xs font-medium">Enter the manual key in your authenticator app:</p>
+										<p class="copy-14">{m.enter_the_manual_key_in_your()}</p>
 									{/if}
-									<div class="space-y-1">
-										<p class="text-xs font-medium">
-											Manual setup key{totpAccountFromUri(totpUri)
-												? ` for ${totpAccountFromUri(totpUri)}`
-												: ''}
+									<div class="stack-2">
+										<p class="copy-14">
+											{m.manual_setup_key_totpuri({ totpUri: totpAccountFromUri(totpUri) ? ` ${m.for_totpuri({ totpUri: totpAccountFromUri(totpUri) })}` : '' })}
 										</p>
-										<div class="flex gap-2">
+										<div class="inline-box-3">
 											<Input value={totpSecretFromUri(totpUri)} readonly />
 											<Button
 												variant="outline"
@@ -1801,20 +1869,20 @@
 												onclick={copyTotpSecret}
 												disabled={!totpSecretFromUri(totpUri)}
 											>
-												Copy
+												{m.copy()}
 											</Button>
 										</div>
-										<p class="text-muted-foreground text-xs">
-											Works with Google Authenticator, Authy, and other TOTP apps.
+										<p class="fine-print">
+											{m.works_with_google_authenticator_authy_and()}
 										</p>
 									</div>
-									<div class="flex gap-2">
+									<div class="inline-box-3">
 										<Button
 											size="sm"
 											onclick={() => openCodePrompt('enable2fa')}
 											disabled={twoFactorBusy}
 										>
-											Continue
+											{m.continue()}
 										</Button>
 										<Button
 											variant="ghost"
@@ -1822,15 +1890,15 @@
 											onclick={cancelTwoFactorSetup}
 											disabled={twoFactorBusy}
 										>
-											Cancel
+											{m.cancel()}
 										</Button>
 									</div>
 									{#if backupCodes.length}
-										<div class="space-y-1">
-											<p class="text-xs font-medium">Save your backup codes:</p>
-											<div class="flex flex-wrap gap-1">
+										<div class="stack-2">
+											<p class="copy-14">{m.save_your_backup_codes()}</p>
+											<div class="inline-box-19">
 												{#each backupCodes as code}
-													<code class="bg-background rounded border px-2 py-1 text-xs">{code}</code>
+													<code class="code">{code}</code>
 												{/each}
 											</div>
 										</div>
@@ -1844,17 +1912,16 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Data & Privacy</Card.Title>
-					<Card.Description>Manage your personal data and account</Card.Description>
+					<Card.Title>{m.data_privacy()}</Card.Title>
+					<Card.Description>{m.manage_your_personal_data_and_account()}</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="space-y-4">
-						<div class="flex items-center justify-between rounded-lg border p-4">
-							<div class="space-y-1">
-								<h4 class="text-sm font-medium">Download Your Data</h4>
-								<p class="text-muted-foreground text-xs">
-									Export a complete copy of your account data including transactions, bets, and
-									profile information.
+				<Card.Content class="card-content-2">
+					<div class="card-content-2">
+						<div class="bar-7">
+							<div class="stack-2">
+								<h4 class="user-name">{m.download_your_data()}</h4>
+								<p class="fine-print">
+									{m.export_a_complete_copy_of_your()}
 								</p>
 							</div>
 							<Button
@@ -1862,31 +1929,40 @@
 								size="sm"
 								onclick={downloadUserData}
 								disabled={isDownloading}
-								class="ml-4"
+								class="settings-button-2"
 							>
-								<HugeiconsIcon icon={Download01Icon} class="h-4 w-4" />
-								{isDownloading ? 'Downloading...' : 'Download Data'}
+								<HugeiconsIcon icon={Download01Icon} class="" />
+								{isDownloading ? m.downloading() : m.download_data()}
+							</Button>
+						</div>
+
+						<div class="bar-7">
+							<div class="stack-2">
+								<h4 class="user-name">{m.cookie_settings()}</h4>
+								<p class="fine-print">{m.allow_or_withdraw_advertising_cookies()}</p>
+							</div>
+							<Button variant="outline" size="sm" class="settings-button-2" onclick={() => consentDialogOpen.set(true)}>
+								{m.manage_cookies()}
 							</Button>
 						</div>
 
 						<div
-							class="border-destructive/20 bg-destructive/5 flex items-center justify-between rounded-lg border p-4"
+							class="bar-10"
 						>
-							<div class="space-y-1">
-								<h4 class="text-destructive text-sm font-medium">Delete Account</h4>
-								<p class="text-muted-foreground text-xs">
-									Schedule your account for permanent deletion. This will anonymize your data while
-									preserving transaction records for compliance.
+							<div class="stack-2">
+								<h4 class="title-4">{m.delete_account()}</h4>
+								<p class="fine-print">
+									{m.schedule_your_account_for_permanent_deletion()}
 								</p>
 							</div>
 							<Button
 								variant="destructive"
 								size="sm"
 								onclick={() => (deleteDialogOpen = true)}
-								class="ml-4"
+								class="settings-button-2"
 							>
-								<HugeiconsIcon icon={Delete01Icon} class="h-4 w-4" />
-								Delete Account
+								<HugeiconsIcon icon={Delete01Icon} class="" />
+								{m.delete_account()}
 							</Button>
 						</div>
 					</div>
@@ -1897,66 +1973,65 @@
 </div>
 
 <Dialog.Root bind:open={deleteDialogOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="text-destructive">Delete Account</Dialog.Title>
+			<Dialog.Title class="tone-down">{m.delete_account()}</Dialog.Title>
 			<Dialog.Description>
-				This action cannot be undone. Your account will be scheduled for permanent deletion, after a
-				grace period of <span class="font-semibold">14 days</span>. Your data will be anonymized.
+				{m.this_action_cannot_be_undone_your()} <span class="copy-5">{m.n_14_days()}</span>{m.your_data_will_be_anonymized()}
 			</Dialog.Description>
 		</Dialog.Header>
-		<div class="space-y-4">
-			<div class="bg-destructive/10 rounded-lg p-4">
-				<h4 class="mb-2 text-sm font-medium">What happens when you delete your account:</h4>
-				<ul class="text-muted-foreground space-y-1 text-xs">
-					<li>• Your profile information will be permanently removed</li>
-					<li>• You will be logged out from all devices</li>
-					<li>• Your comments will be anonymized</li>
-					<li>• Transaction history will be preserved for compliance (anonymized)</li>
-					<li>• You will not be able to recover this account</li>
+		<div class="card-content-2">
+			<div class="spaced-5">
+				<h4 class="title-5">{m.what_happens_when_you_delete_your()}</h4>
+				<ul class="settings-list">
+					<li>{m.your_profile_information_will_be_permanently()}</li>
+					<li>{m.you_will_be_logged_out_from()}</li>
+					<li>{m.your_comments_will_be_anonymized()}</li>
+					<li>{m.transaction_history_will_be_preserved_for()}</li>
+					<li>{m.you_will_not_be_able_to()}</li>
 				</ul>
 			</div>
-			<div class="space-y-2">
-				<Label for="delete-confirmation">Type "DELETE MY ACCOUNT" to confirm:</Label>
+			<div class="stack">
+				<Label for="delete-confirmation">{m.type_delete_my_account_to_confirm()}</Label>
 				<Input
 					id="delete-confirmation"
 					bind:value={deleteConfirmationText}
 					placeholder="DELETE MY ACCOUNT"
-					class="font-mono"
+					class="badge"
 				/>
 			</div>
-			<div class="space-y-2">
-				<Label>6-digit code:</Label>
+			<div class="stack">
+				<Label>{m.n_6_digit_code_2()}</Label>
 				<Input
 					bind:value={dangerCodes.delete}
 					inputmode="numeric"
 					maxlength={6}
 					autocomplete="one-time-code"
-					placeholder="6-digit code"
-					aria-label="6-digit code"
-					class="font-mono"
+					placeholder={m.n_6_digit_code()}
+					aria-label={m.n_6_digit_code()}
+					class="badge"
 				/>
-				<div class="flex gap-2">
+				<div class="inline-box-3">
 					<Button
 						variant="outline"
 						size="sm"
 						onclick={() => sendDangerCode('delete')}
 						disabled={sendingDangerCode === 'delete'}
 					>
-						{sendingDangerCode === 'delete' ? 'Sending…' : 'Email me a code'}
+						{sendingDangerCode === 'delete' ? m.sending_2() : m.email_me_a_code()}
 					</Button>
 				</div>
-				<p class="text-muted-foreground text-xs">
+				<p class="fine-print">
 					{#if secStatus?.twoFactorEnabled}
-						Enter a code from your authenticator app, or request an emailed code.
+						{m.enter_a_code_from_your_authenticator()}
 					{:else}
-						A code is sent to your current email address.
+						{m.a_code_is_sent_to_your()}
 					{/if}
 				</p>
 			</div>
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (deleteDialogOpen = false)}>Cancel</Button>
+			<Button variant="outline" onclick={() => (deleteDialogOpen = false)}>{m.cancel()}</Button>
 			<Button
 				variant="destructive"
 				onclick={deleteAccount}
@@ -1964,28 +2039,28 @@
 					deleteConfirmationText !== 'DELETE MY ACCOUNT' ||
 					!/^\d{6}$/.test(dangerCodes.delete.trim())}
 			>
-				{isDeleting ? 'Deleting...' : 'Delete Account'}
+				{isDeleting ? m.deleting() : m.delete_account()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
 
 <Dialog.Root bind:open={codePromptOpen}>
-	<Dialog.Content class="sm:max-w-sm">
+	<Dialog.Content class="settings-dialog-content">
 		<Dialog.Header>
 			<Dialog.Title>{codePromptTitle}</Dialog.Title>
 			<Dialog.Description>{codePromptDescription}</Dialog.Description>
 		</Dialog.Header>
-		<div class="space-y-3">
+		<div class="stack-3">
 			<Input
 				bind:value={codePromptValue}
 				inputmode="numeric"
 				maxlength={6}
 				autocomplete="one-time-code"
-				placeholder="6-digit code"
-				aria-label="6-digit code"
+				placeholder={m.n_6_digit_code()}
+				aria-label={m.n_6_digit_code()}
 				aria-invalid={codePromptError}
-				class={codePromptError ? 'border-destructive font-mono' : 'font-mono'}
+				class={codePromptError ? 'settings-input-4' : 'settings-input-5'}
 				onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && confirmPromptCode()}
 			/>
 			{#if codePromptAllowsEmail}
@@ -1995,19 +2070,680 @@
 					onclick={sendPromptCode}
 					disabled={codePromptBusy}
 				>
-					{codePromptBusy ? 'Please wait…' : 'Email me a code'}
+					{codePromptBusy ? m.please_wait_2() : m.email_me_a_code()}
 				</Button>
 			{/if}
-			<p class="text-muted-foreground text-xs">{codePromptHint}</p>
+			<p class="fine-print">{codePromptHint}</p>
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={closeCodePrompt} disabled={codePromptBusy}>Cancel</Button>
+			<Button variant="outline" onclick={closeCodePrompt} disabled={codePromptBusy}>{m.cancel()}</Button>
 			<Button
 				onclick={confirmPromptCode}
 				disabled={codePromptBusy || !/^\d{6}$/.test(codePromptValue.trim())}
 			>
-				{codePromptBusy ? 'Verifying…' : codePromptConfirmLabel}
+				{codePromptBusy ? m.verifying_2() : codePromptConfirmLabel}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	.interface-settings {
+		margin-bottom: 1.5rem;
+	}
+
+	.shortcuts {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 1rem;
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+	}
+
+	.shortcuts li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.inline-box-9 {
+		margin-bottom: 1.5rem;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.part-9 {
+		position: relative;
+		cursor: pointer;
+	}
+
+	:global(.settings-avatar) {
+		width: 5rem;
+		height: 5rem;
+	}
+
+	:global(.settings-overlay) {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, #000 50%, transparent);
+		opacity: 0%;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.settings-overlay:is(:where(.group):hover *)) {
+			opacity: 100%;
+		}
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: #fff;
+	}
+
+	.field {
+		display: none;
+	}
+
+	.copy-12 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--destructive);
+	}
+
+	.overlay {
+		position: absolute;
+		top: 1rem;
+		left: 0.75rem;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	:global(.settings-input-2) {
+		padding-left: 2rem;
+	}
+
+	.overlay-2 {
+		position: absolute;
+		top: 0.375rem;
+		right: 0.75rem;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	:global(.settings-select-trigger) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: var(--input);
+		background-color: transparent;
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		white-space: nowrap;
+		box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+		transition-property: color,box-shadow;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+		outline-style: none;
+	}
+
+	:global(.settings-select-trigger:focus-visible) {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+	}
+
+	:global(.settings-select-trigger:disabled) {
+		cursor: not-allowed;
+		opacity: 50%;
+	}
+
+	:global(.settings-select-trigger[aria-invalid="true"]) {
+		border-color: var(--destructive);
+	}
+
+	:global(.settings-select-trigger[data-placeholder]) {
+		color: var(--muted-foreground);
+	}
+
+	:global(.settings-select-trigger[data-size="default"]) {
+		height: 2.25rem;
+	}
+
+	:global(.settings-select-trigger[data-size="sm"]) {
+		height: 2rem;
+	}
+
+	:global(:is(.settings-select-trigger > *)[data-slot="select-value"]) {
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.settings-select-trigger:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--input) 30%, transparent);
+	}
+
+	@media (hover: hover) {
+		:global(.settings-select-trigger:is(.dark *):hover) {
+			background-color: color-mix(in oklab, var(--input) 50%, transparent);
+		}
+	}
+
+	:global(.settings-select-trigger:is(.dark *)[aria-invalid="true"]) {
+		box-shadow: none;
+	}
+
+	:global(.settings-select-trigger svg) {
+		pointer-events: none;
+		flex-shrink: 0;
+	}
+
+	:global(:where(.settings-select-trigger svg)) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	:global(.settings-select-trigger svg:not([class*='tone-'])) {
+		color: var(--muted-foreground);
+	}
+
+	:global(.settings-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+	}
+
+	:global(.settings-select-content) {
+		position: relative;
+		z-index: 50;
+		max-height: 18rem;
+		min-width: 8rem;
+		transform-origin: var(--bits-select-content-transform-origin);
+		overflow-x: hidden;
+		overflow-y: auto;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--popover);
+		padding: 0.25rem;
+		color: var(--popover-foreground);
+		box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	}
+
+	:global(.settings-select-content[data-side="bottom"]) {
+		translate: 0 0.25rem;
+		--enter-translate-y: calc(2*var(--spacing)*-1);
+	}
+
+	:global(.settings-select-content[data-side="left"]) {
+		translate: -0.25rem 0;
+		--enter-translate-x: calc(2*var(--spacing));
+	}
+
+	:global(.settings-select-content[data-side="right"]) {
+		translate: 0.25rem 0;
+		--enter-translate-x: calc(2*var(--spacing)*-1);
+	}
+
+	:global(.settings-select-content[data-side="top"]) {
+		translate: 0 -0.25rem;
+		--enter-translate-y: calc(2*var(--spacing));
+	}
+
+	:global(.settings-select-content[data-state="closed"]) {
+		animation: exit .15s ease 0s 1 normal none;
+		--exit-opacity: 0;
+		--exit-opacity: 0;
+		--exit-scale: 95%;
+		--exit-scale: .95;
+	}
+
+	:global(.settings-select-content[data-state="open"]) {
+		animation: enter .15s ease 0s 1 normal none;
+		--enter-opacity: 0;
+		--enter-opacity: 0;
+		--enter-scale: 95%;
+		--enter-scale: .95;
+	}
+
+	:global(.settings-select-item) {
+		display: flex;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-sm);
+		padding-inline: 0.5rem;
+		padding-block: 0.375rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		outline-style: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	:global(.settings-select-item[data-highlighted]) {
+		background-color: var(--accent);
+		color: var(--accent-foreground);
+	}
+
+	.inline-box-10 {
+		display: inline-flex;
+		width: 1.25rem;
+		justify-content: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-11 {
+		display: inline-flex;
+		width: 1.25rem;
+		justify-content: center;
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	.inline-box-12 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.inline-box-13 {
+		display: inline-flex;
+		width: 1rem;
+		justify-content: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.settings-select-content-2) {
+		position: relative;
+		z-index: 50;
+		max-height: var(--bits-select-content-available-height);
+		min-width: 8rem;
+		transform-origin: var(--bits-select-content-transform-origin);
+		overflow-x: hidden;
+		overflow-y: auto;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--popover);
+		padding: 0.25rem;
+		color: var(--popover-foreground);
+		box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	}
+
+	:global(.settings-select-content-2[data-side="bottom"]) {
+		translate: 0 0.25rem;
+		--enter-translate-y: calc(2*var(--spacing)*-1);
+	}
+
+	:global(.settings-select-content-2[data-side="left"]) {
+		translate: -0.25rem 0;
+		--enter-translate-x: calc(2*var(--spacing));
+	}
+
+	:global(.settings-select-content-2[data-side="right"]) {
+		translate: 0.25rem 0;
+		--enter-translate-x: calc(2*var(--spacing)*-1);
+	}
+
+	:global(.settings-select-content-2[data-side="top"]) {
+		translate: 0 -0.25rem;
+		--enter-translate-y: calc(2*var(--spacing));
+	}
+
+	:global(.settings-select-content-2[data-state="closed"]) {
+		animation: exit .15s ease 0s 1 normal none;
+		--exit-opacity: 0;
+		--exit-opacity: 0;
+		--exit-scale: 95%;
+		--exit-scale: .95;
+	}
+
+	:global(.settings-select-content-2[data-state="open"]) {
+		animation: enter .15s ease 0s 1 normal none;
+		--enter-opacity: 0;
+		--enter-opacity: 0;
+		--enter-scale: 95%;
+		--enter-scale: .95;
+	}
+
+	:global(.settings-label) {
+		font-size: 1rem;
+		line-height: 1.5;
+		font-weight: 500;
+	}
+
+	:global(.settings-button) {
+		height: 2rem;
+		width: 2rem;
+		padding: 0;
+	}
+
+	.note-8 {
+		width: 2.5rem;
+		text-align: right;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-14 {
+		position: relative;
+		display: flex;
+		width: 100%;
+		touch-action: none;
+		align-items: center;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	.dot-2 {
+		position: relative;
+		height: 0.5rem;
+		width: 100%;
+		flex-grow: 1;
+		overflow: hidden;
+		border-radius: 9999px;
+		background-color: var(--secondary);
+	}
+
+	.overlay-3 {
+		position: absolute;
+		height: 100%;
+		background-color: var(--primary);
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	.link-2 {
+		font-weight: 500;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.inline-box-15 {
+		margin-top: 1rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	.inline-box-16 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-17 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	:global(.settings-icon-14) {
+		height: 0.875rem;
+		width: 0.875rem;
+		color: var(--success);
+	}
+
+	.copy-13 {
+		opacity: 40%;
+	}
+
+	:global(.settings-button-2) {
+		margin-left: 1rem;
+	}
+
+	:global(.settings-stack) {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--warning) 40%, transparent);
+		background-color: color-mix(in oklab, var(--warning) 5%, transparent);
+		padding: 1rem;
+	}
+
+	:global(:where(.settings-stack > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	.title-3 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--warning);
+	}
+
+	.grid-box-6 {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	:global(.settings-input-3) {
+		padding-right: 2.5rem;
+	}
+
+	.button-3 {
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.settings-stack-2) {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	:global(:where(.settings-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	.grid-box-7 {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-7 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.bar-9 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	:global(.settings-stack-3) {
+		border-radius: var(--radius-md);
+		background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.settings-stack-3 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.inline-box-18 {
+		display: flex;
+		justify-content: center;
+	}
+
+	.image {
+		height: 10rem;
+		width: 10rem;
+		border-radius: var(--radius-md);
+		background-color: var(--background);
+		padding: 0.5rem;
+	}
+
+	.copy-14 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.inline-box-19 {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+
+	.code {
+		border-radius: 0.25rem;
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--background);
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.bar-10 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+		background-color: color-mix(in oklab, var(--destructive) 5%, transparent);
+		padding: 1rem;
+	}
+
+	.title-4 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--destructive);
+	}
+
+	.spaced-5 {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+		padding: 1rem;
+	}
+
+	.title-5 {
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	:global(.settings-list) {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(:where(.settings-list > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.settings-dialog-content) {
+			max-width: 24rem;
+		}
+	}
+
+	:global(.settings-input) {
+		border-color: var(--destructive);
+	}
+
+	:global(.settings-input-4) {
+		border-color: var(--destructive);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.settings-input-5) {
+		font-variant-numeric: tabular-nums;
+	}
+</style>

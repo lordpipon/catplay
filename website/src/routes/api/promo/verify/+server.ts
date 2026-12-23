@@ -3,6 +3,7 @@ import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { user, promoCode, promoCodeRedemption } from '$lib/server/db/schema';
 import { eq, and, count } from 'drizzle-orm';
+import { redeemPlayerCode } from '$lib/server/player-promo';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -20,7 +21,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	const normalizedCode = code.trim().toUpperCase();
 	const userId = Number(session.user.id);
 
-	return await db.transaction(async (tx) => {
+	let afterCommit: (() => void) | undefined;
+	const response = await db.transaction(async (tx) => {
 		const [promoData] = await tx
 			.select({
 				id: promoCode.id,
@@ -30,7 +32,10 @@ export const POST: RequestHandler = async ({ request }) => {
 				maxUses: promoCode.maxUses,
 				expiresAt: promoCode.expiresAt,
 				isActive: promoCode.isActive,
-				description: promoCode.description
+				description: promoCode.description,
+				createdBy: promoCode.createdBy,
+				coinId: promoCode.coinId,
+				fundedByCreator: promoCode.fundedByCreator
 			})
 			.from(promoCode)
 			.where(eq(promoCode.code, normalizedCode))
@@ -73,6 +78,12 @@ export const POST: RequestHandler = async ({ request }) => {
 			if (totalUses >= promoData.maxUses) {
 				return json({ error: 'This promo code has reached its usage limit' }, { status: 400 });
 			}
+		}
+
+		if (promoData.fundedByCreator) {
+			const result = await redeemPlayerCode(tx, promoData, userId);
+			afterCommit = result.afterCommit;
+			return result.response;
 		}
 
 		const [userData] = await tx
@@ -170,4 +181,6 @@ export const POST: RequestHandler = async ({ request }) => {
         });
     */
 	});
+	afterCommit?.();
+	return response;
 };

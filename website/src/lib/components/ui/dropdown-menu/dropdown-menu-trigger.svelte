@@ -10,7 +10,6 @@
 		{@render restProps.children?.()}
 	</DropdownMenuPrimitive.Trigger>
 {:else}
-	<!-- SSR fallback -->
 	<button bind:this={ref} data-slot="dropdown-menu-trigger" type="button" {...restProps}>
 		{@render restProps.children?.()}
 	</button>

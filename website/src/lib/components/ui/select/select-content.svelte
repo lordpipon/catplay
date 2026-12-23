@@ -22,7 +22,7 @@
 		{sideOffset}
 		data-slot="select-content"
 		class={cn(
-			'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+			'select-content',
 			className
 		)}
 		{...restProps}
@@ -30,7 +30,7 @@
 		<SelectScrollUpButton />
 		<SelectPrimitive.Viewport
 			class={cn(
-				'h-(--bits-select-anchor-height) w-full min-w-(--bits-select-anchor-width) scroll-my-1 p-1'
+				'select-content-select-viewport'
 			)}
 		>
 			{@render children?.()}
@@ -38,3 +38,67 @@
 		<SelectScrollDownButton />
 	</SelectPrimitive.Content>
 </SelectPrimitive.Portal>
+
+<style>
+	@layer ui {
+		:global(.select-content) {
+			position: relative;
+			z-index: 50;
+			max-height: var(--bits-select-content-available-height);
+			min-width: 8rem;
+			transform-origin: var(--bits-select-content-transform-origin);
+			overflow-x: hidden;
+			overflow-y: auto;
+			border-radius: var(--radius-md);
+			border-style: solid;
+			border-width: 1px;
+			background-color: var(--popover);
+			color: var(--popover-foreground);
+			box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+		}
+
+		:global(.select-content[data-side="bottom"]) {
+			translate: 0 0.25rem;
+			--enter-translate-y: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.select-content[data-side="left"]) {
+			translate: -0.25rem 0;
+			--enter-translate-x: calc(2*var(--spacing));
+		}
+
+		:global(.select-content[data-side="right"]) {
+			translate: 0.25rem 0;
+			--enter-translate-x: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.select-content[data-side="top"]) {
+			translate: 0 -0.25rem;
+			--enter-translate-y: calc(2*var(--spacing));
+		}
+
+		:global(.select-content[data-state="closed"]) {
+			animation: exit .15s ease 0s 1 normal none;
+			--exit-opacity: 0;
+			--exit-opacity: 0;
+			--exit-scale: 95%;
+			--exit-scale: .95;
+		}
+
+		:global(.select-content[data-state="open"]) {
+			animation: enter .15s ease 0s 1 normal none;
+			--enter-opacity: 0;
+			--enter-opacity: 0;
+			--enter-scale: 95%;
+			--enter-scale: .95;
+		}
+
+		:global(.select-content-select-viewport) {
+			height: var(--bits-select-anchor-height);
+			width: 100%;
+			min-width: var(--bits-select-anchor-width);
+			scroll-margin-block: 0.25rem;
+			padding: 0.25rem;
+		}
+	}
+</style>

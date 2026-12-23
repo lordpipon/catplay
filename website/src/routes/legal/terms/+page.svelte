@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Separator } from '$lib/components/ui/separator';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { JusticeScale01Icon, Alert02Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
+	import { Alert02Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Alert from '$lib/components/ui/alert';
@@ -19,20 +19,19 @@
 	keywords="terms of service, legal terms, simulation game rules, virtual currency terms, rug pull simulation"
 />
 
-<div class="container mx-auto max-w-4xl py-10">
-	<Card.Root class="p-6">
-		<div class="mb-8 flex items-center gap-3">
-			<HugeiconsIcon icon={JusticeScale01Icon} class="text-primary h-10 w-10" />
+<div class="page page-narrow">
+	<Card.Root>
+		<div class="inline-box-9">
 			<div>
-				<h1 class="text-4xl font-bold">Terms of Service</h1>
-				<p class="text-muted-foreground">
+				<h1>Terms of Service</h1>
+				<p class="tone-muted">
 					Last updated: {LAST_UPDATED}
 				</p>
 			</div>
 		</div>
 
-		<Alert.Root class="mb-6">
-			<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4" />
+		<Alert.Root class="card-2">
+			<HugeiconsIcon icon={TradeDownIcon} class="icon-16" />
 			<Alert.Title>Virtual Currency Simulation Only</Alert.Title>
 			<Alert.Description>
 				Catplay uses only virtual currency (*BUSS or "$") with no real monetary value. All trading,
@@ -40,12 +39,12 @@
 			</Alert.Description>
 		</Alert.Root>
 
-		<Separator class="my-6" />
+		<Separator class="legal-terms-separator" />
 
-		<div class="space-y-2">
+		<div class="stack">
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">1. Acceptance of Terms</h2>
-				<p class="mb-4">
+				<h2 class="title-3">1. Acceptance of Terms</h2>
+				<p class="card-3">
 					By accessing and using Catplay ("the Platform", "we", "us", "our"), you accept and agree
 					to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you
 					may not use the Platform.
@@ -57,13 +56,13 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">2. Platform Description</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">2. Platform Description</h2>
+				<div class="card-content-2">
 					<p>
 						Catplay is a <strong>simulated cryptocurrency trading platform</strong> designed for educational
 						and entertainment purposes. The Platform allows users to:
 					</p>
-					<ul class="ml-6 list-disc space-y-2">
+					<ul class="legal-terms-list">
 						<li>Create and trade virtual cryptocurrencies</li>
 						<li>Participate in simulated liquidity pools</li>
 						<li>Experience realistic trading mechanics including slippage</li>
@@ -72,8 +71,8 @@
 						<li>Track portfolio performance with virtual currency</li>
 					</ul>
 
-					<Alert.Root class="mt-4">
-						<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
+					<Alert.Root class="legal-terms-alert">
+						<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
 						<Alert.Title>No Real Financial Value</Alert.Title>
 						<Alert.Description>
 							All currency on Catplay (*BUSS, "$", and created coins) is virtual and has no
@@ -85,23 +84,23 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">3. Eligibility and Account Requirements</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">3. Eligibility and Account Requirements</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">3.1 Age Requirements</h3>
-						<p class="mb-3">
+						<h3 class="title-4">3.1 Age Requirements</h3>
+						<p class="spaced">
 							You must be at least {MINIMUM_AGE} years old to use Catplay.
 						</p>
-						<p class="text-muted-foreground text-sm">
+						<p class="note">
 							Our platform uses virtual currency with no real-world value. All features are designed
 							for educational and entertainment purposes.
 						</p>
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">3.2 Account Accuracy</h3>
-						<p class="mb-3">You agree to:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">3.2 Account Accuracy</h3>
+						<p class="spaced">You agree to:</p>
+						<ul class="legal-terms-list">
 							<li>Provide accurate and truthful information during registration</li>
 							<li>Maintain the security of your account credentials</li>
 							<li>Notify us immediately of any unauthorized account access</li>
@@ -110,9 +109,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">3.3 Prohibited Users</h3>
+						<h3 class="title-4">3.3 Prohibited Users</h3>
 						<p>You may not use Catplay if you are:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Located in a jurisdiction where use is prohibited</li>
 							<li>Previously banned from the Platform</li>
 							<li>Acting on behalf of a competitor for data gathering purposes</li>
@@ -122,12 +121,12 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="text-destructive mb-4 text-2xl font-semibold">
+				<h2 class="title-5">
 					4. Virtual Currency and Rug Pull Mechanics
 				</h2>
 
-				<Alert.Root class="mb-4">
-					<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4" />
+				<Alert.Root class="card-3">
+					<HugeiconsIcon icon={TradeDownIcon} class="icon-16" />
 					<Alert.Title>Rug Pull Risk Simulation</Alert.Title>
 					<Alert.Description>
 						Catplay deliberately simulates rug pull scenarios where coin creators or large holders
@@ -135,10 +134,10 @@
 					</Alert.Description>
 				</Alert.Root>
 
-				<div class="space-y-4">
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">4.1 Virtual Currency Nature</h3>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">4.1 Virtual Currency Nature</h3>
+						<ul class="legal-terms-list">
 							<li>All currency (*BUSS, "$", and created coins) is virtual simulation data</li>
 							<li>
 								Virtual currency has no real-world value and cannot be exchanged for real money
@@ -151,9 +150,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">4.2 Trading Mechanics</h3>
-						<p class="mb-3">Trading on Catplay includes realistic mechanics such as:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">4.2 Trading Mechanics</h3>
+						<p class="spaced">Trading on Catplay includes realistic mechanics such as:</p>
+						<ul class="legal-terms-list">
 							<li>
 								<strong>Slippage:</strong> Large trades affect prices based on liquidity pool ratios
 							</li>
@@ -170,16 +169,16 @@
 					</div>
 
 					<div
-						class="rounded-lg border-2 p-4"
-						style="border-color: oklch(0.828 0.189 84.429); background-color: oklch(0.828 0.189 84.429 / 0.1);"
+						class="box"
+						style="border-color: var(--warning-text); background-color: oklch(0.828 0.189 84.429 / 0.1);"
 					>
-						<h3 class="mb-2 text-lg font-medium" style="color: oklch(0.828 0.189 84.429)">
+						<h3 class="title-4" style="color: var(--warning-text)">
 							4.3 Rug Pull Simulation
 						</h3>
-						<p class="mb-3" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<p class="spaced" style="color: var(--warning-text)">
 							<strong>You acknowledge and understand that:</strong>
 						</p>
-						<ul class="ml-6 list-disc space-y-2" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<ul class="legal-terms-list" style="color: var(--warning-text)">
 							<li>
 								Coin creators and large holders can sell significant portions of their holdings
 							</li>
@@ -195,15 +194,15 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">5. User Conduct and Responsibilities</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">5. User Conduct and Responsibilities</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">5.1 Acceptable Use</h3>
-						<p class="mb-3">
+						<h3 class="title-4">5.1 Acceptable Use</h3>
+						<p class="spaced">
 							You agree to use Catplay only for lawful purposes and in accordance with these Terms.
 							You will not:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Attempt to gain unauthorized access to other accounts or platform systems</li>
 							<li>
 								Use automated scripts, bots, or tools to manipulate trading or gain unfair
@@ -216,9 +215,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">5.2 Content Responsibility</h3>
-						<p class="mb-3">For user-generated content (comments, coin names, descriptions):</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">5.2 Content Responsibility</h3>
+						<p class="spaced">For user-generated content (comments, coin names, descriptions):</p>
+						<ul class="legal-terms-list">
 							<li>You retain ownership but grant us license to display and moderate content</li>
 							<li>Content must comply with applicable laws and platform guidelines</li>
 							<li>We reserve the right to remove content that violates these Terms</li>
@@ -227,9 +226,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">5.3 Trading Conduct</h3>
+						<h3 class="title-4">5.3 Trading Conduct</h3>
 						<p>While trading, you agree to:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Accept that rug pulls and price manipulation are legitimate platform features</li>
 							<li>Not exploit technical bugs or glitches for unfair advantage</li>
 							<li>Report security vulnerabilities responsibly</li>
@@ -238,26 +237,26 @@
 					</div>
 
 					<div
-						class="rounded-lg border-2 p-4"
-						style="border-color: oklch(0.828 0.189 84.429); background-color: oklch(0.828 0.189 84.429 / 0.1);"
+						class="box"
+						style="border-color: var(--warning-text); background-color: oklch(0.828 0.189 84.429 / 0.1);"
 					>
-						<h3 class="mb-2 text-lg font-medium" style="color: oklch(0.828 0.189 84.429)">
+						<h3 class="title-4" style="color: var(--warning-text)">
 							5.4 Consequences of Violations
 						</h3>
-						<p class="mb-3" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<p class="spaced" style="color: var(--warning-text)">
 							<strong>Important: Investment Risk in Prohibited Content</strong>
 						</p>
-						<p class="mb-3" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<p class="spaced" style="color: var(--warning-text)">
 							If you invest virtual currency in coins or prediction markets that violate these
 							Terms, your investments may be forfeited. This includes:
 						</p>
-						<ul class="ml-6 list-disc space-y-2" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<ul class="legal-terms-list" style="color: var(--warning-text)">
 							<li>Holdings in coins with inappropriate names, symbols, or descriptions</li>
 							<li>Bets placed on prediction markets with offensive or prohibited content</li>
 							<li>Investments in content that violates intellectual property rights</li>
 							<li>Any virtual currency associated with content we remove for Terms violations</li>
 						</ul>
-						<p class="mt-3" style="color: oklch(0.828 0.189 84.429 / 0.8)">
+						<p class="copy-11" style="color: var(--warning-text)">
 							<strong>No Compensation:</strong> We will not provide alternative compensation or restore
 							virtual balances lost due to investments in prohibited content. You invest at your own risk.
 						</p>
@@ -266,15 +265,15 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">6. Prediction Markets</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">6. Prediction Markets</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">6.1 Automated Resolution</h3>
-						<p class="mb-3">
+						<h3 class="title-4">6.1 Automated Resolution</h3>
+						<p class="spaced">
 							Prediction markets are resolved automatically by AI systems. By participating, you
 							acknowledge:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>AI decisions are final and may not always be accurate</li>
 							<li>We are not responsible for incorrect AI determinations</li>
 							<li>All outcomes affect only virtual currency with no real value</li>
@@ -283,9 +282,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">6.2 Market Creation</h3>
+						<h3 class="title-4">6.2 Market Creation</h3>
 						<p>Users creating prediction markets must:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Ensure questions are clear and objectively resolvable</li>
 							<li>Not attempt to manipulate or exploit AI resolution systems</li>
 							<li>Not create markets designed to manipulate or deceive</li>
@@ -296,10 +295,10 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">7. Arcade Games</h2>
+				<h2 class="title-3">7. Arcade Games</h2>
 
-				<Alert.Root class="mb-4">
-					<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4" />
+				<Alert.Root class="card-3">
+					<HugeiconsIcon icon={TradeDownIcon} class="icon-16" />
 					<Alert.Title>Virtual Arcade Entertainment</Alert.Title>
 					<Alert.Description>
 						All arcade features use virtual currency (*BUSS) with no real-world value. These are
@@ -307,11 +306,11 @@
 					</Alert.Description>
 				</Alert.Root>
 
-				<div class="space-y-4">
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">7.1 Virtual Arcade Games</h3>
-						<p class="mb-3">Catplay includes virtual arcade entertainment features:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">7.1 Virtual Arcade Games</h3>
+						<p class="spaced">Catplay includes virtual arcade entertainment features:</p>
+						<ul class="legal-terms-list">
 							<li><strong>Coinflip:</strong> Binary outcome game with virtual currency</li>
 							<li>
 								<strong>Slots:</strong> Multi-reel themed game with various visual themes
@@ -323,11 +322,11 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">7.2 Themed Content and Past Projects</h3>
-						<p class="mb-3">
+						<h3 class="title-4">7.2 Themed Content and Past Projects</h3>
+						<p class="spaced">
 							Our arcade features may include themes and references to past projects, including:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Visual themes, characters, or concepts from previous games or projects</li>
 							<li>Branded themes featuring past project assets</li>
 							<li>Easter eggs and references to creator's portfolio</li>
@@ -336,9 +335,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">7.3 Arcade Disclaimers</h3>
-						<p class="mb-3">By using arcade features, you acknowledge:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">7.3 Arcade Disclaimers</h3>
+						<p class="spaced">By using arcade features, you acknowledge:</p>
+						<ul class="legal-terms-list">
 							<li>
 								All outcomes are determined by cryptographically secure pseudorandom number
 								generation or predetermined algorithms
@@ -352,9 +351,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">7.4 Responsible Play</h3>
-						<p class="mb-3">While using virtual currency, we encourage responsible usage:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">7.4 Responsible Play</h3>
+						<p class="spaced">While using virtual currency, we encourage responsible usage:</p>
+						<ul class="legal-terms-list">
 							<li>Set personal limits on time spent using arcade features</li>
 							<li>Remember that consistent winning is not guaranteed</li>
 							<li>Take breaks if arcade features become less enjoyable</li>
@@ -365,15 +364,15 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">8. Gem Purchases and Payments</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">8. Gem Purchases and Payments</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">8.1 Gem Currency</h3>
-						<p class="mb-3">
+						<h3 class="title-4">8.1 Gem Currency</h3>
+						<p class="spaced">
 							Gems are an in-platform currency that can be purchased with real money and used
 							exclusively to acquire cosmetic items (such as name colors) through the Shop. Gems:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Have no real-world monetary value outside the Platform</li>
 							<li>Cannot be exchanged, transferred, or cashed out for real money</li>
 							<li>Are non-refundable once purchased</li>
@@ -385,47 +384,47 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">8.2 Payment Processing via Polar.sh</h3>
-						<p class="mb-3">
+						<h3 class="title-4">8.2 Payment Processing via Polar.sh</h3>
+						<p class="spaced">
 							All Gem purchases are processed by our third-party payment provider, <a
 								href="https://polar.sh"
 								target="_blank"
 								rel="noopener noreferrer"
-								class="text-primary underline">Polar.sh</a
+								class="link">Polar.sh</a
 							>. By making a purchase, you agree to:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>
 								Polar.sh's <a
 									href="https://polar.sh/legal/terms"
 									target="_blank"
 									rel="noopener noreferrer"
-									class="text-primary underline">Terms of Service</a
+									class="link">Terms of Service</a
 								>
 								and
 								<a
 									href="https://polar.sh/legal/privacy"
 									target="_blank"
 									rel="noopener noreferrer"
-									class="text-primary underline">Privacy Policy</a
+									class="link">Privacy Policy</a
 								>
 							</li>
 							<li>Providing accurate billing and payment information to Polar.sh</li>
 							<li>Being charged the displayed amount at the time of purchase</li>
 						</ul>
-						<p class="text-muted-foreground mt-2 text-sm">
+						<p class="note-5">
 							We do not store your payment card details. All payment information is handled directly
 							by Polar.sh.
 						</p>
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">8.3 Refund Policy</h3>
-						<p class="mb-3">
+						<h3 class="title-4">8.3 Refund Policy</h3>
+						<p class="spaced">
 							All Gem purchases are final and non-refundable. Since Gems are digital goods delivered
 							immediately upon purchase:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>No refunds will be issued for purchased Gems</li>
 							<li>No refunds will be issued for cosmetic items obtained using Gems</li>
 							<li>
@@ -434,7 +433,7 @@
 							<li>
 								For billing issues or unauthorized charges, contact us at <a
 									href="mailto:{CONTACT_EMAIL}"
-									class="text-primary underline">{CONTACT_EMAIL}</a
+									class="link">{CONTACT_EMAIL}</a
 								>
 							</li>
 						</ul>
@@ -443,12 +442,12 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">9. Platform Availability and Modifications</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">9. Platform Availability and Modifications</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">9.1 Service Availability</h3>
+						<h3 class="title-4">9.1 Service Availability</h3>
 						<p>We strive to maintain platform availability but do not guarantee:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Uninterrupted access or error-free operation</li>
 							<li>Compatibility with all devices or browsers</li>
 							<li>Preservation of data during technical issues</li>
@@ -457,9 +456,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">9.2 Platform Modifications</h3>
+						<h3 class="title-4">9.2 Platform Modifications</h3>
 						<p>We reserve the right to:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Modify features, functionality, or user interface</li>
 							<li>Adjust virtual currency balances for technical reasons</li>
 							<li>Add, remove, or modify trading pairs and coins</li>
@@ -470,10 +469,10 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">10. Disclaimers and Limitation of Liability</h2>
+				<h2 class="title-3">10. Disclaimers and Limitation of Liability</h2>
 
-				<Alert.Root class="mb-4">
-					<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
+				<Alert.Root class="card-3">
+					<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
 					<Alert.Title>Important Legal Disclaimers</Alert.Title>
 					<Alert.Description>
 						Catplay is provided "as is" without warranties. We are not liable for virtual losses,
@@ -481,14 +480,14 @@
 					</Alert.Description>
 				</Alert.Root>
 
-				<div class="space-y-4">
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">10.1 No Warranties</h3>
-						<p class="mb-3">
+						<h3 class="title-4">10.1 No Warranties</h3>
+						<p class="spaced">
 							THE PLATFORM IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND,
 							INCLUDING:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Accuracy, completeness, or reliability of information</li>
 							<li>Uninterrupted or error-free operation</li>
 							<li>Security from unauthorized access or data breaches</li>
@@ -497,9 +496,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">10.2 Limitation of Liability</h3>
-						<p class="mb-3">TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE ARE NOT LIABLE FOR:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<h3 class="title-4">10.2 Limitation of Liability</h3>
+						<p class="spaced">TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE ARE NOT LIABLE FOR:</p>
+						<ul class="legal-terms-list">
 							<li>
 								Virtual currency losses due to rug pulls, market crashes, or trading decisions
 							</li>
@@ -511,9 +510,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">10.3 Educational Purpose</h3>
+						<h3 class="title-4">10.3 Educational Purpose</h3>
 						<p>Catplay is designed for educational and entertainment purposes. It is not:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Financial advice or investment guidance</li>
 							<li>A substitute for professional financial education</li>
 							<li>Representative of real cryptocurrency market conditions</li>
@@ -524,14 +523,14 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">11. Account Termination</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">11. Account Termination</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">11.1 Voluntary Termination</h3>
+						<h3 class="title-4">11.1 Voluntary Termination</h3>
 						<p>
 							You may delete your account at any time through platform settings. Account deletion:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Is scheduled 14 days after your request</li>
 							<li>Can be cancelled during the 14-day period by contacting support</li>
 							<li>Results in permanent loss of all virtual currency and account data</li>
@@ -540,9 +539,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">11.2 Platform Termination</h3>
+						<h3 class="title-4">11.2 Platform Termination</h3>
 						<p>We may suspend or terminate accounts for:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Violation of these Terms</li>
 							<li>Suspected fraudulent or abusive behavior</li>
 							<li>Technical or security reasons</li>
@@ -551,9 +550,9 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">11.3 Effect of Termination</h3>
+						<h3 class="title-4">11.3 Effect of Termination</h3>
 						<p>Upon termination:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Your access to the Platform is immediately revoked</li>
 							<li>All virtual currency, portfolio holdings, and purchased Gems are forfeited</li>
 							<li>These Terms remain in effect for applicable provisions</li>
@@ -564,12 +563,12 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">12. Intellectual Property</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">12. Intellectual Property</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">12.1 Platform Ownership</h3>
+						<h3 class="title-4">12.1 Platform Ownership</h3>
 						<p>Catplay and all related intellectual property are owned by us, including:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Software, code, algorithms, and technical systems</li>
 							<li>Trademarks, logos, and branding</li>
 							<li>Platform design, user interface, and user experience</li>
@@ -579,25 +578,25 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">12.2 Past Project Assets and Themes</h3>
-						<p class="mb-3">
+						<h3 class="title-4">12.2 Past Project Assets and Themes</h3>
+						<p class="spaced">
 							Catplay incorporates intellectual property from creator's past projects, including:
 						</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Characters, artwork, and visual themes from previous projects</li>
 							<li>Conceptual elements and design philosophies carried forward</li>
 							<li>Any derivative works or adaptations of existing intellectual property</li>
 						</ul>
-						<p class="text-muted-foreground mt-3 text-sm">
+						<p class="note-8">
 							All past project assets used in Catplay are owned by the platform creators or used
 							with proper authorization.
 						</p>
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">12.3 User Content</h3>
+						<h3 class="title-4">12.3 User Content</h3>
 						<p>For content you create (comments, coin descriptions), you:</p>
-						<ul class="ml-6 list-disc space-y-2">
+						<ul class="legal-terms-list">
 							<li>Retain ownership of your original content</li>
 							<li>Grant us a license to display, store, and moderate content</li>
 							<li>Ensure you have rights to any content you post</li>
@@ -608,8 +607,8 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">13. Privacy and Data</h2>
-				<p class="mb-4">
+				<h2 class="title-3">13. Privacy and Data</h2>
+				<p class="card-3">
 					Your privacy is important to us. Our data collection and processing practices are detailed
 					in our Privacy Policy, which is incorporated into these Terms by reference.
 				</p>
@@ -620,10 +619,10 @@
 			</Card.Content>
 
 			<Card.Content>
-				<h2 class="mb-4 text-2xl font-semibold">14. Miscellaneous</h2>
-				<div class="space-y-4">
+				<h2 class="title-3">14. Miscellaneous</h2>
+				<div class="card-content-2">
 					<div>
-						<h3 class="mb-2 text-lg font-medium">14.1 Entire Agreement</h3>
+						<h3 class="title-4">14.1 Entire Agreement</h3>
 						<p>
 							These Terms, along with our Privacy Policy, constitute the entire agreement between
 							you and Catplay regarding use of the Platform.
@@ -631,7 +630,7 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">14.2 Severability</h3>
+						<h3 class="title-4">14.2 Severability</h3>
 						<p>
 							If any provision of these Terms is found unenforceable, the remaining provisions will
 							continue in full force and effect.
@@ -639,7 +638,7 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">14.3 Updates to Terms</h3>
+						<h3 class="title-4">14.3 Updates to Terms</h3>
 						<p>
 							We may update these Terms periodically. Material changes will be communicated via
 							email and platform notifications. Continued use after changes constitutes acceptance.
@@ -647,31 +646,114 @@
 					</div>
 
 					<div>
-						<h3 class="mb-2 text-lg font-medium">14.4 Contact Information</h3>
+						<h3 class="title-4">14.4 Contact Information</h3>
 						<p>
 							For questions about these Terms, contact us at:
-							<a href="mailto:{CONTACT_EMAIL}" class="text-primary underline">{CONTACT_EMAIL}</a>
+							<a href="mailto:{CONTACT_EMAIL}" class="link">{CONTACT_EMAIL}</a>
 						</p>
 					</div>
 				</div>
 			</Card.Content>
 
-			<div class="rounded-lg p-4 text-sm" style="background-color: oklch(var(--primary) / 0.1);">
-				<p class="mb-2"><strong>Last Updated:</strong> {LAST_UPDATED}</p>
-				<p class="mb-2">
+			<div class="spaced-5" style="background-color: oklch(var(--primary) / 0.1);">
+				<p class="input"><strong>Last Updated:</strong> {LAST_UPDATED}</p>
+				<p class="input">
 					<strong>Contact:</strong>
-					<a href="mailto:{CONTACT_EMAIL}" class="text-primary underline">{CONTACT_EMAIL}</a>
+					<a href="mailto:{CONTACT_EMAIL}" class="link">{CONTACT_EMAIL}</a>
 				</p>
-				<p class="mb-2"><strong>Platform:</strong> Catplay</p>
+				<p class="input"><strong>Platform:</strong> Catplay</p>
 			</div>
 		</div>
 
-		<Separator class="my-8" />
+		<Separator class="legal-terms-separator-2" />
 
-		<div class="flex justify-center gap-4">
+		<div class="inline-box-10">
 			<Button variant="outline" size="lg" onclick={() => goto('/legal/privacy')}>
 				Privacy Policy →
 			</Button>
 		</div>
 	</Card.Root>
 </div>
+
+<style>
+	.inline-box-9 {
+		margin-bottom: 2rem;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	:global(.legal-terms-separator) {
+		margin-block: 1.5rem;
+	}
+
+	.title-3 {
+		margin-bottom: 1rem;
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+	}
+
+	:global(.legal-terms-list) {
+		margin-left: 1.5rem;
+		list-style-type: disc;
+	}
+
+	:global(:where(.legal-terms-list > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	:global(.legal-terms-alert) {
+		margin-top: 1rem;
+	}
+
+	.title-4 {
+		margin-bottom: 0.5rem;
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		font-weight: 500;
+	}
+
+	.title-5 {
+		margin-bottom: 1rem;
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--destructive);
+	}
+
+	.box {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 2px;
+		padding: 1rem;
+	}
+
+	.copy-11 {
+		margin-top: 0.75rem;
+	}
+
+	.note-8 {
+		margin-top: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.spaced-5 {
+		border-radius: var(--radius);
+		padding: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.legal-terms-separator-2) {
+		margin-block: 2rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		justify-content: center;
+		gap: 1rem;
+	}
+</style>

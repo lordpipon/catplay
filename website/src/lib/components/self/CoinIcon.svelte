@@ -15,22 +15,43 @@
 		class?: string;
 	}>();
 
-	let sizeClass = $derived(`h-${size} w-${size}`);
-	let textClass = $derived(size <= 4 ? 'text-[7px]' : size <= 5 ? 'text-[9px]' : 'text-xs');
 </script>
 
 {#if icon}
 	<img
 		src={getPublicUrl(icon)}
 		alt={name}
-		class="{sizeClass} shrink-0 rounded-full object-cover {className}"
+		class="coin-icon {className}"
+		style="--size: {size * 0.25}rem"
 		loading="lazy"
 		decoding="async"
 	/>
 {:else}
-	<div
-		class="{sizeClass} bg-primary flex shrink-0 items-center justify-center overflow-hidden rounded-full {className}"
-	>
-		<span class="{textClass} font-bold leading-none text-white">{symbol.slice(0, 2)}</span>
-	</div>
+	<span class="coin-icon initials {className}" style="--size: {size * 0.25}rem">
+		{symbol.slice(0, 2)}
+	</span>
 {/if}
+
+<style>
+	@layer components {
+		:global(.coin-icon) {
+			width: var(--size);
+			height: var(--size);
+			flex-shrink: 0;
+			overflow: hidden;
+			border-radius: 999px;
+			object-fit: cover;
+		}
+	}
+
+	.initials {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: var(--primary);
+		color: var(--primary-foreground);
+		font-size: clamp(0.4375rem, calc(var(--size) * 0.4), 1rem);
+		font-weight: 700;
+		line-height: 1;
+	}
+</style>

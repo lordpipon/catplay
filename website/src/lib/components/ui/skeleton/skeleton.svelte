@@ -12,6 +12,16 @@
 <span
 	bind:this={ref}
 	data-slot="skeleton"
-	class={cn('bg-accent animate-pulse rounded-md', className)}
+	class={cn('skeleton-placeholder', className)}
 	{...restProps}
 ></span>
+
+<style>
+	@layer ui {
+		:global(.skeleton-placeholder) {
+			animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+			border-radius: var(--radius-xl);
+			background-color: var(--accent);
+		}
+	}
+</style>

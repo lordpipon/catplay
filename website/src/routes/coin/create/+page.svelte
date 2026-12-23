@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { goto } from '$app/navigation';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -34,18 +36,18 @@
 
 	let nameError = $derived(
 		name.length > 0 && (name.length < 2 || name.length > 45)
-			? 'Name must be between 2 and 45 characters'
+			? m.name_must_be_between_2_and()
 			: ''
 	);
 
 	let symbolError = $derived(
 		symbol.length > 0 && (symbol.length < 2 || symbol.length > 16)
-			? 'Symbol must be between 2 and 16 characters'
+			? m.symbol_must_be_between_2_and()
 			: ''
 	);
 
 	let iconError = $derived(
-		iconFile && iconFile.size > 1 * 1024 * 1024 ? 'Icon must be smaller than 1MB' : ''
+		iconFile && iconFile.size > 1 * 1024 * 1024 ? m.icon_must_be_smaller_than_1mb() : ''
 	);
 
 	let isFormValid = $derived(
@@ -72,7 +74,7 @@
 				};
 				reader.readAsDataURL(file);
 			} else {
-				error = 'Please select a valid image file';
+				error = m.please_select_a_valid_image_file();
 				target.value = '';
 			}
 		} else {
@@ -106,7 +108,7 @@
 			const result = await response.json();
 
 			if (!response.ok) {
-				throw new Error(result.message || 'Failed to create coin');
+				throw new Error(result.message || m.failed_to_create_coin());
 			}
 
 			await fetchPortfolioData();
@@ -115,8 +117,8 @@
 			goto(`/coin/${result.coin.symbol}`);
 		} catch (e) {
 			haptic.trigger('error');
-			toast.error('Failed to create coin', {
-				description: (e as Error).message || 'An error occurred while creating the coin'
+			toast.error(m.failed_to_create_coin(), {
+				description: translateText((e as Error).message || m.an_error_occurred_while_creating_the())
 			});
 		} finally {
 			isSubmitting = false;
@@ -127,97 +129,94 @@
 </script>
 
 <SEO
-	title="Create Coin - Catplay"
+	title={m.create_coin_catplay()}
 	description="Launch your own virtual cryptocurrency in the Catplay simulation game. Create coins with custom names, symbols, and icons."
 	keywords="create virtual cryptocurrency, coin creation game, launch crypto simulation, virtual token creation, cryptocurrency game creator"
 />
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-5xl py-6 sm:px-4">
+<div class="page">
 	{#if !$PORTFOLIO_SUMMARY}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">Sign in to create your own coin</div>
-				<p class="text-muted-foreground mb-4 text-sm">You need an account to create coins.</p>
-				<Button onclick={() => (shouldSignIn = true)} class="w-fit">Sign in to continue</Button>
+		<div class="center">
+			<div class="part-2">
+				<div class="note-4">{m.sign_in_to_create_your_own()}</div>
+				<p class="note-7">{m.you_need_an_account_to_create()}</p>
+				<Button onclick={() => (shouldSignIn = true)} class="coin-create-button">{m.sign_in_to_continue()}</Button>
 			</div>
 		</div>
 	{:else}
-		<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-			<!-- Main Form Column -->
-			<div class="lg:col-span-2">
+		<div class="grid-box-4">
+			<div class="part-7">
+				<h1 class="card-2">{m.create_a_coin()}</h1>
 				<Card>
 					<CardHeader>
-						<CardTitle class="text-lg">Coin Details</CardTitle>
+						<CardTitle>{m.coin_details()}</CardTitle>
 					</CardHeader>
 					<CardContent>
-						<form onsubmit={handleSubmit} class="space-y-6">
-							<!-- Icon Upload -->
+						<form onsubmit={handleSubmit} class="card-content-3">
 							<div>
-								<Label for="icon">Coin Icon (Optional)</Label>
-								<div class="mt-2 space-y-2">
-									<label for="icon" class="block cursor-pointer">
+								<Label for="icon">{m.coin_icon_optional()}</Label>
+								<div class="coin-create-stack">
+									<label for="icon" class="label-2">
 										<div
-											class="border-muted-foreground/25 bg-muted/50 hover:border-muted-foreground/50 group h-24 w-24 overflow-hidden rounded-full border-2 border-dashed transition-colors"
+											class="group dot-2"
 										>
 											<Input
 												id="icon"
 												type="file"
 												accept="image/*"
 												onchange={handleIconChange}
-												class="hidden"
+												class="coin-create-input"
 											/>
 											{#if iconPreview}
-												<img src={iconPreview} alt="Preview" class="h-full w-full object-cover" />
+												<img src={iconPreview} alt={m.preview()} class="image" />
 											{:else}
-												<div class="flex h-full items-center justify-center">
+												<div class="center-3">
 													<HugeiconsIcon
 														icon={ImageAdd01Icon}
-														class="text-muted-foreground h-8 w-8"
+														class="coin-create-icon-32"
 													/>
 												</div>
 											{/if}
 										</div>
 									</label>
-									<p class="{iconError ? 'text-destructive' : 'text-muted-foreground'} text-sm">
+									<p class="{iconError ? 'coin-create-tone-down' : 'coin-create-tone-muted'} title">
 										{#if iconError}
-											{iconError}
+											{translateText(iconError)}
 										{:else if iconFile}
-											{iconFile.name} ({(iconFile.size / 1024).toFixed(2)} KB)
+											{m.name_size_kb({ name: iconFile.name, size: (iconFile.size / 1024).toFixed(2) })}
 										{:else}
-											Click to upload your coin's icon (PNG or JPG, max 1MB)
+											{m.click_to_upload_your_coins_icon()}
 										{/if}
 									</p>
 								</div>
 							</div>
 
-							<!-- Name Input -->
-							<div class="space-y-2">
-								<Label for="name">Coin Name</Label>
+							<div class="stack">
+								<Label for="name">{m.coin_name()}</Label>
 								<Input
 									id="name"
 									type="text"
 									bind:value={name}
-									placeholder="e.g., Bitcoin"
+									placeholder={m.e_g_bitcoin()}
 									maxlength={46}
 									required
 								/>
 								{#if nameError}
-									<p class="text-destructive text-xs">{nameError}</p>
+									<p class="copy-11">{translateText(nameError)}</p>
 								{:else}
-									<p class="text-muted-foreground text-sm">
-										Choose a memorable name for your cryptocurrency
+									<p class="note">
+										{m.up_to_45_characters()}
 									</p>
 								{/if}
 							</div>
 
-							<!-- Symbol Input -->
-							<div class="space-y-2">
-								<Label for="symbol">Symbol</Label>
-								<div class="relative">
+							<div class="stack">
+								<Label for="symbol">{m.symbol()}</Label>
+								<div class="part-3">
 									<span
-										class="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2 text-sm"
+										class="overlay"
 										>*</span
 									>
 									<Input
@@ -228,50 +227,46 @@
 										autocapitalize="characters"
 										autocorrect="off"
 										spellcheck="false"
-										class="pl-8 uppercase"
+										class="coin-create-input-2"
 										maxlength={17}
 										required
 									/>
 								</div>
 								{#if symbolError}
-									<p class="text-destructive text-xs">{symbolError}</p>
+									<p class="copy-11">{translateText(symbolError)}</p>
 								{:else}
-									<p class="text-muted-foreground text-sm">
-										Short identifier for your coin (e.g., BTC for Bitcoin). Will be displayed as *{symbol?.toUpperCase() ||
-											'SYMBOL'}
+									<p class="note">
+										{m.short_identifier_for_your_coin_e({ symbol: symbol?.toUpperCase() || m.symbol_2() })}
 									</p>
 								{/if}
 							</div>
 
-							<!-- Fair Launch Info -->
-							<Alert variant="default" class="bg-muted/50">
-								<HugeiconsIcon icon={InformationCircleIcon} class="h-4 w-4" />
-								<AlertDescription class="space-y-2">
-									<p class="font-medium">Fair Launch Settings</p>
-									<div class="text-muted-foreground space-y-1 text-sm">
-										<p>• Total Supply: <span class="font-medium">1,000,000,000 tokens</span></p>
-										<p>• Starting Price: <span class="font-medium">$0.000001 per token</span></p>
-										<p>• You receive <span class="font-medium">100%</span> of the supply</p>
-										<p>• Initial Market Cap: <span class="font-medium">$1,000</span></p>
+							<Alert>
+								<HugeiconsIcon icon={InformationCircleIcon} class="icon-16" />
+								<AlertDescription class="stack">
+									<p class="copy-2">{m.fair_launch_settings()}</p>
+									<div class="coin-create-stack-2">
+										<p>{m.total_supply()} <span class="copy-2">{m.n_1_000_000_000_tokens()}</span></p>
+										<p>{m.starting_price()} <span class="copy-2">{m.n_0_000001_per_token()}</span></p>
+										<p>{m.you_receive()} <span class="copy-2">100%</span> {m.of_the_supply()}</p>
+										<p>{m.initial_market_cap()} <span class="copy-2">$1,000</span></p>
 										<p>
-											• Trading Lock: <span class="font-medium">1 minute creator-only period</span>
+											{m.trading_lock()} <span class="copy-2">{m.n_1_minute_creator_only_period()}</span>
 										</p>
-										<p class="mt-2 text-sm">
-											After creation, you'll have 1 minute of exclusive trading time before others
-											can trade. This allows you to purchase your initial supply.
+										<p class="copy-12">
+											{m.after_creation_youll_have_1_minute()}
 										</p>
 									</div>
 								</AlertDescription>
 							</Alert>
 
-							<!-- Submit Button -->
-							<Button type="submit" disabled={!canSubmit} class="w-full" size="lg">
+							<Button type="submit" disabled={!canSubmit} class="button" size="lg">
 								{#if isSubmitting}
-									<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-									Creating...
+									<HugeiconsIcon icon={Loading03Icon} class="icon" />
+									{m.creating()}
 								{:else}
-									<HugeiconsIcon icon={Coins01Icon} class="h-4 w-4" />
-									Create Coin (${TOTAL_COST.toFixed(2)})
+									<HugeiconsIcon icon={Coins01Icon} class="" />
+									{m.create_coin_total_cost({ TOTAL_COST: TOTAL_COST.toFixed(2) })}
 								{/if}
 							</Button>
 						</form>
@@ -279,84 +274,65 @@
 				</Card>
 			</div>
 
-			<!-- Right Column - Preview and Info -->
-			<div class="space-y-4">
-				<!-- Cost Summary Card -->
+			<div class="card-content-2">
 				{#if $PORTFOLIO_SUMMARY}
 					<Card>
-						<CardHeader class="pb-2">
-							<div class="flex items-center justify-between">
-								<CardTitle class="text-base">Cost Summary</CardTitle>
-								<div class="text-sm">
-									<span class="text-muted-foreground">Balance: </span>
-									<span class={hasEnoughFunds ? 'text-green-600' : 'text-destructive'}>
+						<CardHeader>
+							<div class="bar">
+								<CardTitle>{m.cost_summary()}</CardTitle>
+								<div class="title">
+									<span class="tone-muted">{m.balance_2()} </span>
+									<span class={hasEnoughFunds ? 'coin-create-tone-up' : 'coin-create-tone-down'}>
 										${$PORTFOLIO_SUMMARY.baseCurrencyBalance.toLocaleString()}
 									</span>
 								</div>
 							</div>
 						</CardHeader>
-						<CardContent class="space-y-2">
-							<div class="flex justify-between text-sm">
-								<span class="text-muted-foreground">Creation Fee</span>
+						<CardContent class="stack">
+							<div class="bar-3">
+								<span class="tone-muted">{m.creation_fee()}</span>
 								<span>${CREATION_FEE}</span>
 							</div>
-							<div class="flex justify-between text-sm">
-								<span class="text-muted-foreground">Initial Liquidity</span>
+							<div class="bar-3">
+								<span class="tone-muted">{m.initial_liquidity()}</span>
 								<span>${INITIAL_LIQUIDITY}</span>
 							</div>
-							<Separator class="my-2" />
-							<div class="flex justify-between font-medium">
-								<span>Total Cost</span>
-								<span class="text-primary">${TOTAL_COST}</span>
+							<Separator class="coin-create-separator" />
+							<div class="bar-7">
+								<span>{m.total_cost()}</span>
+								<span class="tone-primary">${TOTAL_COST}</span>
 							</div>
 						</CardContent>
 					</Card>
 				{/if}
 
-				<!-- Info Card -->
 				<Card>
-					<CardHeader class="pb-2">
-						<CardTitle class="text-base">What Happens After Launch?</CardTitle>
+					<CardHeader>
+						<CardTitle>{m.what_happens_after_launch()}</CardTitle>
 					</CardHeader>
-					<CardContent class="space-y-4">
-						<div class="space-y-3">
-							<div class="flex gap-3">
-								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-								>
-									1
-								</div>
+					<CardContent class="card-content-2">
+						<div class="stack-3">
+							<div class="inline-box-5">
 								<div>
-									<p class="font-medium">Fair Distribution</p>
-									<p class="text-muted-foreground text-sm">
-										Everyone starts buying at the same price - no pre-sales or hidden allocations
+									<p class="copy-2">{m.fair_distribution()}</p>
+									<p class="note">
+										{m.everyone_starts_buying_at_the_same()}
 									</p>
 								</div>
 							</div>
-							<div class="flex gap-3">
-								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-								>
-									2
-								</div>
+							<div class="inline-box-5">
 								<div>
-									<p class="font-medium">Price Discovery</p>
-									<p class="text-muted-foreground text-sm">
-										Token price increases automatically as more people buy, following a bonding
-										curve
+									<p class="copy-2">{m.price_discovery()}</p>
+									<p class="note">
+										{m.token_price_increases_automatically_as_more()}
 									</p>
 								</div>
 							</div>
-							<div class="flex gap-3">
-								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-								>
-									3
-								</div>
+							<div class="inline-box-5">
 								<div>
-									<p class="font-medium">Instant Trading</p>
-									<p class="text-muted-foreground text-sm">
-										Trading begins immediately - buy, sell, or distribute your tokens as you wish
+									<p class="copy-2">{m.instant_trading()}</p>
+									<p class="note">
+										{m.trading_begins_immediately_buy_sell_or()}
 									</p>
 								</div>
 							</div>
@@ -369,7 +345,126 @@
 </div>
 
 <style>
-	.container {
-		min-height: calc(100vh - 4rem);
+	:global(.coin-create-button) {
+		width: fit-content;
+	}
+
+	:global(.coin-create-stack) {
+		margin-top: 0.5rem;
+	}
+
+	:global(:where(.coin-create-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.label-2 {
+		display: block;
+		cursor: pointer;
+	}
+
+	.dot-2 {
+		height: 6rem;
+		width: 6rem;
+		overflow: hidden;
+		border-radius: 9999px;
+		border-width: 2px;
+		border-style: dashed;
+		border-color: color-mix(in oklab, var(--muted-foreground) 25%, transparent);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.dot-2:hover {
+			border-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
+		}
+	}
+
+	:global(.coin-create-input) {
+		display: none;
+	}
+
+	.image {
+		height: 100%;
+		width: 100%;
+		object-fit: cover;
+	}
+
+	.center-3 {
+		display: flex;
+		height: 100%;
+		align-items: center;
+		justify-content: center;
+	}
+
+	:global(.coin-create-icon-32) {
+		height: 2rem;
+		width: 2rem;
+		color: var(--muted-foreground);
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--destructive);
+	}
+
+	.overlay {
+		position: absolute;
+		top: 50%;
+		left: 0.75rem;
+		translate: 0 -50%;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.coin-create-input-2) {
+		padding-left: 2rem;
+		text-transform: uppercase;
+	}
+
+	:global(.coin-create-stack-2) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(:where(.coin-create-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.copy-12 {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.coin-create-separator) {
+		margin-block: 0.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		justify-content: space-between;
+		font-weight: 500;
+	}
+
+	.tone-primary {
+		color: var(--primary);
+	}
+
+	:global(.coin-create-tone-down) {
+		color: var(--destructive);
+	}
+
+	:global(.coin-create-tone-muted) {
+		color: var(--muted-foreground);
+	}
+
+	:global(.coin-create-tone-up) {
+		color: var(--success);
 	}
 </style>

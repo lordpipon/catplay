@@ -42,7 +42,7 @@
 		data-slot="sidebar-wrapper"
 		style="--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON}; {style}"
 		class={cn(
-			'group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full',
+			'group/sidebar-wrapper sidebar-provider-inline',
 			className
 		)}
 		bind:this={ref}
@@ -51,3 +51,17 @@
 		{@render children?.()}
 	</div>
 </Tooltip.Provider>
+
+<style>
+	@layer ui {
+		:global(.sidebar-provider-inline) {
+			display: flex;
+			min-height: 100svh;
+			width: 100%;
+		}
+
+		:global(.sidebar-provider-inline:has(*[data-variant="inset"])) {
+			background-color: var(--sidebar);
+		}
+	}
+</style>

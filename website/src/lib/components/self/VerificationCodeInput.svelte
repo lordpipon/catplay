@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	type Props = {
 		value?: string;
 		oncomplete?: () => void;
@@ -108,13 +109,13 @@
 	}
 </script>
 
-<div class="flex flex-wrap justify-center gap-1.5 py-1 sm:gap-2" role="group" aria-label={ariaLabel}>
+<div class="inline-box-9" role="group" aria-label={ariaLabel}>
 	{#each digits as digit, index (index)}
 		<input
 			bind:this={boxes[index]}
-			class="code-box h-14 w-12 rounded-xl border-2 border-border bg-background/80 text-center text-2xl font-semibold text-foreground shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 sm:h-16 sm:w-14 sm:text-3xl {digit && !error
-				? 'border-primary bg-primary/10'
-				: ''} {error ? 'border-destructive' : ''}"
+			class="code-box verification-code-input-field {digit && !error
+				? 'verification-code-input-highlighted'
+				: ''} {error ? 'verification-code-input-highlighted-2' : ''}"
 			class:pop={Boolean(digit) && focusedIndex === index}
 			class:complete={complete && !error}
 			class:shake={error}
@@ -126,7 +127,7 @@
 			spellcheck="false"
 			maxlength={LENGTH}
 			autocomplete={index === 0 ? autocomplete : 'off'}
-			aria-label={`${ariaLabel}, digit ${index + 1}`}
+			aria-label={m.arialabel_digit_index({ ariaLabel, index: index + 1 })}
 			aria-invalid={error}
 			{disabled}
 			onfocus={() => (focusedIndex = index)}
@@ -139,6 +140,63 @@
 </div>
 
 <style>
+	.inline-box-9 {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.375rem;
+		padding-block: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-9 {
+			gap: 0.5rem;
+		}
+	}
+
+	:global(.verification-code-input-field) {
+		height: 3.5rem;
+		width: 3rem;
+		border-radius: var(--radius-xl);
+		border-style: solid;
+		border-width: 2px;
+		border-color: var(--border);
+		background-color: color-mix(in oklab, var(--background) 80%, transparent);
+		text-align: center;
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--foreground);
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.verification-code-input-field:focus) {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent), 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+		outline-style: none;
+	}
+
+	@media (width >= 40rem) {
+		:global(.verification-code-input-field) {
+			height: 4rem;
+			width: 3.5rem;
+			font-size: 1.875rem;
+			line-height: 1.2;
+		}
+	}
+
+	:global(.verification-code-input-highlighted) {
+		border-color: var(--primary);
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	:global(.verification-code-input-highlighted-2) {
+		border-color: var(--destructive);
+	}
+
 	.pop {
 		animation: code-pop 180ms ease-out;
 	}

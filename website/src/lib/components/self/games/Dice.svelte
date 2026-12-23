@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -169,7 +170,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to place bet');
+				throw new Error(errorData.error || m.failed_to_place_bet());
 			}
 
 			const resultData: DiceResult = await response.json();
@@ -203,8 +204,8 @@
 		} catch (error) {
 			console.error('Dice roll error:', error);
 			haptic.trigger('error');
-			toast.error('Roll failed', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.roll_failed(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 			isRolling = false;
 			activeSoundTimeouts.forEach(clearTimeout);
@@ -229,18 +230,18 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Dice</CardTitle>
-		<CardDescription>Choose a number and roll the dice to win 3x your bet!</CardDescription>
+		<CardTitle>{m.dice()}</CardTitle>
+		<CardDescription>{m.choose_a_number_and_roll_the()}</CardDescription>
 	</CardHeader>
 	<CardContent>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<div class="flex flex-col space-y-4">
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+		<div class="grid-box-3">
+			<div class="column">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
-				<div class="flex flex-1 items-center justify-center">
+				<div class="center-3">
 					<div class="dice-container">
 						<div class="dice" bind:this={diceElement}>
 							{#each Array(6) as _, i}
@@ -256,18 +257,18 @@
 					</div>
 				</div>
 
-				<div class="flex items-center justify-center text-center">
+				<div class="center-2">
 					{#if lastResult && !isRolling}
-						<div class="bg-muted/50 w-full rounded-lg p-3">
+						<div class="spaced-4">
 							{#if lastResult.won}
-								<p class="text-success font-semibold">WIN</p>
-								<p class="text-sm">
-									Won {formatValue(lastResult.payout)} on {lastResult.result}
+								<p class="copy-6">{m.win()}</p>
+								<p class="title">
+									{m.won_payout_on_result({ payout: formatValue(lastResult.payout), result: lastResult.result })}
 								</p>
 							{:else}
-								<p class="text-destructive font-semibold">LOSS</p>
-								<p class="text-sm">
-									Lost {formatValue(lastResult.amountWagered)} on {lastResult.result}
+								<p class="copy-9">{m.loss()}</p>
+								<p class="title">
+									{m.lost_amountwagered_on_result({ amountWagered: formatValue(lastResult.amountWagered), result: lastResult.result })}
 								</p>
 							{/if}
 						</div>
@@ -275,16 +276,16 @@
 				</div>
 			</div>
 
-			<div class="space-y-4">
+			<div class="card-content-2">
 				<div>
-					<div class="mb-2 block text-sm font-medium">Choose Number</div>
-					<div class="grid grid-cols-3 gap-2">
+					<div class="label">{m.choose_number()}</div>
+					<div class="grid-box-5">
 						{#each Array(6) as _, i}
 							<Button
 								variant={selectedNumber === i + 1 ? 'default' : 'outline'}
 								onclick={() => selectNumber(i + 1)}
 								disabled={isRolling}
-								class="h-16"
+								class="dice-button"
 							>
 								{i + 1}
 							</Button>
@@ -293,7 +294,7 @@
 				</div>
 
 				<div>
-					<label for="bet-amount" class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label for="bet-amount" class="label">{m.bet_amount()}</label>
 					<Input
 						id="bet-amount"
 						type="text"
@@ -305,15 +306,15 @@
 						}}
 						onblur={handleBetAmountBlur}
 						disabled={isRolling}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">
-						Max bet: {MAX_BET_AMOUNT.toLocaleString()}
+					<p class="fine-print-3">
+						{m.max_bet_max_bet_amount({ MAX_BET_AMOUNT: MAX_BET_AMOUNT.toLocaleString() })}
 					</p>
 				</div>
 
 				<div>
-					<div class="grid grid-cols-4 gap-2">
+					<div class="grid-box">
 						<Button
 							size="sm"
 							variant="outline"
@@ -338,13 +339,13 @@
 							size="sm"
 							variant="outline"
 							onclick={() => setBetAmount(Math.floor(Math.min(balance || 0, MAX_BET_AMOUNT)))}
-							disabled={isRolling}>Max</Button
+							disabled={isRolling}>{m.max()}</Button
 						>
 					</div>
 				</div>
 
-				<Button class="h-12 w-full text-lg" onclick={rollDice} disabled={!canBet}>
-					{isRolling ? 'Rolling...' : 'Roll'}
+				<Button class="button-2" onclick={rollDice} disabled={!canBet}>
+					{isRolling ? m.rolling() : m.roll()}
 				</Button>
 			</div>
 		</div>
@@ -352,6 +353,23 @@
 </Card>
 
 <style>
+	.center-3 {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+
+	:global(.dice-button) {
+		height: 4rem;
+	}
+
 	.dice-container {
 		perspective: 1000px;
 	}

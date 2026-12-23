@@ -12,6 +12,16 @@
 <DialogPrimitive.Title
 	bind:ref
 	data-slot="dialog-title"
-	class={cn('text-lg leading-none font-semibold', className)}
+	class={cn('dialog-title', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.dialog-title) {
+			font-size: 1.125rem;
+			line-height: 1;
+			font-weight: 700;
+		}
+	}
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { currentLocale, translateText } from '$lib/i18n';
 	import { onMount, onDestroy } from 'svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
@@ -10,17 +11,12 @@
 	import SEO from '$lib/components/self/SEO.svelte';
 	import SignInConfirmDialog from '$lib/components/self/SignInConfirmDialog.svelte';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Ticket01Icon,
-		InformationCircleIcon,
-		Refresh01Icon,
-		DollarCircleIcon
-	} from '@hugeicons/core-free-icons';
+	import { Ticket01Icon, Refresh01Icon } from '@hugeicons/core-free-icons';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import { fetchPortfolioSummary } from '$lib/stores/portfolio-data';
 	import { toast } from 'svelte-sonner';
 	import { formatValue } from '$lib/utils';
-	import { _ } from 'svelte-i18n';
+	import { m as i18n } from '$lib/paraglide/messages';
 
 	let { data } = $props();
 
@@ -128,7 +124,7 @@
 		if (purchasing) return;
 		const qty = Math.floor(Number(quantity));
 		if (!Number.isInteger(qty) || qty < 1 || qty > 1000) {
-			toast.error($_('lottery.invalid_quantity'));
+			toast.error(i18n.please_enter_a_valid_quantity_between());
 			return;
 		}
 		purchasing = true;
@@ -140,14 +136,14 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.error(result.message || $_('lottery.purchase_failed'));
+				toast.error(translateText(result.message || i18n.failed_to_purchase_tickets()));
 				return;
 			}
-			toast.success($_('lottery.purchased').replace('{{n}}', String(qty)));
+			toast.success(i18n.successfully_purchased_n_ticket_s({ n: String(qty) }));
 			await refresh();
 			fetchPortfolioSummary();
 		} catch {
-			toast.error($_('lottery.purchase_failed'));
+			toast.error(i18n.failed_to_purchase_tickets());
 		} finally {
 			purchasing = false;
 		}
@@ -161,7 +157,7 @@
 		if (weeklyPurchasing) return;
 		const need = weekly?.baseNumbers ?? 6;
 		if (pickedNumbers.length < need) {
-			toast.error($_('lottery.weekly.pick_at_least').replace('{{n}}', String(need)));
+			toast.error(i18n.pick_at_least_n_numbers({ n: String(need) }));
 			return;
 		}
 		weeklyPurchasing = true;
@@ -173,15 +169,15 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.error(result.message || $_('lottery.purchase_failed'));
+				toast.error(translateText(result.message || i18n.failed_to_purchase_tickets()));
 				return;
 			}
-			toast.success($_('lottery.weekly.ticket_bought'));
+			toast.success(i18n.weekly_ticket_s_purchased());
 			pickedNumbers = [];
 			await refresh();
 			fetchPortfolioSummary();
 		} catch {
-			toast.error($_('lottery.purchase_failed'));
+			toast.error(i18n.failed_to_purchase_tickets());
 		} finally {
 			weeklyPurchasing = false;
 		}
@@ -195,7 +191,7 @@
 		if (weeklyPurchasing) return;
 		const cnt = Math.floor(Number(randomCount));
 		if (!Number.isInteger(cnt) || cnt < 1 || cnt > 1000) {
-			toast.error($_('lottery.invalid_quantity'));
+			toast.error(i18n.please_enter_a_valid_quantity_between());
 			return;
 		}
 		weeklyPurchasing = true;
@@ -207,14 +203,14 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.error(result.message || $_('lottery.purchase_failed'));
+				toast.error(translateText(result.message || i18n.failed_to_purchase_tickets()));
 				return;
 			}
-			toast.success(`${cnt} ${$_('lottery.weekly.ticket_bought')}`);
+			toast.success(`${cnt} ${i18n.weekly_ticket_s_purchased()}`);
 			await refresh();
 			fetchPortfolioSummary();
 		} catch {
-			toast.error($_('lottery.purchase_failed'));
+			toast.error(i18n.failed_to_purchase_tickets());
 		} finally {
 			weeklyPurchasing = false;
 		}
@@ -228,11 +224,11 @@
 		if (donating) return;
 		const amt = Number(donateAmount);
 		if (!Number.isFinite(amt) || amt < 1) {
-			toast.error('Minimum donation is $1');
+			toast.error(i18n.minimum_donation_is_1());
 			return;
 		}
 		if (amt > 1_000_000) {
-			toast.error('Maximum donation is $1,000,000');
+			toast.error(i18n.maximum_donation_is_1_000_000());
 			return;
 		}
 		donating = true;
@@ -244,15 +240,15 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.error(result.message || 'Donation failed');
+				toast.error(translateText(result.message || i18n.donation_failed()));
 				return;
 			}
-			toast.success($_('lottery.donate.success').replace('{{amount}}', formatValue(amt)));
+			toast.success(i18n.successfully_donated_amount_to_the_prize({ amount: formatValue(amt) }));
 			donateAmount = '';
 			await refresh();
 			fetchPortfolioSummary();
 		} catch {
-			toast.error('Donation failed');
+			toast.error(i18n.donation_failed());
 		} finally {
 			donating = false;
 		}
@@ -287,7 +283,7 @@
 	let totalCost = $derived(Math.max(1, Math.floor(Number(quantity))) * ticketPrice);
 	let drawDateFull = $derived(
 		draw?.drawDate
-			? new Date(draw.drawDate).toLocaleString('en-US', {
+			? new Date(draw.drawDate).toLocaleString(currentLocale(), {
 					day: 'numeric',
 					month: 'short',
 					year: 'numeric',
@@ -302,7 +298,7 @@
 	let wPool = $derived(wDraw?.prizePool ?? 0);
 	let wDrawDateFull = $derived(
 		wDraw?.drawDate
-			? new Date(wDraw.drawDate).toLocaleString('en-US', {
+			? new Date(wDraw.drawDate).toLocaleString(currentLocale(), {
 					day: 'numeric',
 					month: 'short',
 					year: 'numeric',
@@ -323,40 +319,40 @@
 	let ticketsExpanded = $state(false);
 </script>
 
-<SEO title="{$_('page_names.lottery')} - Catplay" description={$_('lottery.seo_description')} />
+<SEO title={i18n.lottery_catplay({ lottery: i18n.lottery() })} description={i18n.play_the_daily_lottery_in_catplay()} />
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-5xl p-6">
-	<header class="mb-6 flex items-start justify-between">
+<div class="page">
+	<header class="header-2">
 		<div>
-			<h1 class="mb-1 text-3xl font-bold">{$_('lottery.title')}</h1>
-			<p class="text-muted-foreground max-w-2xl">{$_('lottery.description')}</p>
+			<h1 class="title-3">{i18n.lottery()}</h1>
+			<p class="note-8">{i18n.daily_draw_90_to_the_winner()}</p>
 		</div>
-		<Button variant="outline" size="sm" onclick={refresh} disabled={refreshing} class="mt-1">
-			<HugeiconsIcon icon={Refresh01Icon} class="h-4 w-4" />
+		<Button aria-label={i18n.refresh()} variant="outline" size="sm" onclick={refresh} disabled={refreshing} class="card-description">
+			<HugeiconsIcon icon={Refresh01Icon} class="" />
 		</Button>
 	</header>
 
 	<Tabs.Root bind:value={activeTab}>
-		<Tabs.List class="mb-6">
-			<Tabs.Trigger value="daily">{$_('lottery.tabs.daily')}</Tabs.Trigger>
-			<Tabs.Trigger value="weekly">{$_('lottery.tabs.weekly')}</Tabs.Trigger>
-			<Tabs.Trigger value="news">{$_('lottery.tabs.news')}</Tabs.Trigger>
+		<Tabs.List class="card-2">
+			<Tabs.Trigger value="daily">{i18n.daily()}</Tabs.Trigger>
+			<Tabs.Trigger value="weekly">{i18n.weekly()}</Tabs.Trigger>
+			<Tabs.Trigger value="news">{i18n.news()}</Tabs.Trigger>
 		</Tabs.List>
 
 		<Tabs.Content value="daily">
 			{#if !draw}
-				<div class="flex h-60 items-center justify-center">
-					<p class="text-muted-foreground">{$_('lottery.loading')}</p>
+				<div class="center-3">
+					<p class="tone-muted">{i18n.loading_lottery()}</p>
 				</div>
 			{:else}
-				<div class="space-y-6">
+				<div class="card-content-3">
 					<Card.Root>
-						<Card.Content class="pt-8 pb-6 text-center">
-							<p class="text-muted-foreground mb-2 text-xs font-semibold tracking-widest">
-								{$_('lottery.current_draw')} ·
+						<Card.Content class="lottery-card-content">
+							<p class="fine-print-6">
+								{i18n.current_draw()} ·
 								{new Date(draw.drawDate)
-									.toLocaleDateString('en-US', {
+									.toLocaleDateString(currentLocale(), {
 										month: 'short',
 										day: 'numeric',
 										year: 'numeric',
@@ -364,41 +360,41 @@
 									})
 									.toUpperCase()}
 							</p>
-							<p class="my-2 text-5xl font-bold tracking-tight sm:text-6xl">{formatValue(pool)}</p>
-							<p class="text-muted-foreground mb-6 text-sm">{$_('lottery.prize_pool')}</p>
-							<Separator class="mb-6" />
-							<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+							<p class="figure-4">{formatValue(pool)}</p>
+							<p class="note-9">{i18n.prize_pool()}</p>
+							<Separator class="card-2" />
+							<div class="grid-box-5">
 								<div>
-									<p class="text-success text-xl font-bold">{formatValue(winnerAmt)}</p>
-									<p class="text-muted-foreground text-xs">{$_('lottery.winner_share')}</p>
+									<p class="figure-5">{formatValue(winnerAmt)}</p>
+									<p class="fine-print">{i18n.winner_90()}</p>
 								</div>
 								<div>
-									<p class="text-xl font-bold">{formatValue(bankAmt)}</p>
-									<p class="text-muted-foreground text-xs">{$_('lottery.bank_share')}</p>
+									<p class="figure-6">{formatValue(bankAmt)}</p>
+									<p class="fine-print">{i18n.bank_10()}</p>
 								</div>
 								<div>
-									<p class="font-mono text-xl font-bold">{countdown}</p>
-									<p class="text-muted-foreground text-xs">{$_('lottery.draw_at')} {drawDateFull}</p>
+									<p class="figure-7">{countdown}</p>
+									<p class="fine-print">{i18n.draw_at()} {drawDateFull}</p>
 								</div>
 							</div>
 						</Card.Content>
 					</Card.Root>
 
-					<div class="grid gap-4 md:grid-cols-2">
+					<div class="grid-box-6">
 						<Card.Root>
 							<Card.Header>
-								<Card.Title class="text-base">{$_('lottery.breakdown_title')}</Card.Title>
+								<Card.Title>{i18n.prize_pool_breakdown()}</Card.Title>
 							</Card.Header>
-							<Card.Content class="space-y-2">
+							<Card.Content class="stack">
 								{#each [
-									[$_('lottery.breakdown_tickets'), draw.ticketRevenue],
-									[$_('lottery.breakdown_bank'), draw.bankContribution],
-									[$_('lottery.breakdown_donations'), draw.donations],
-									[$_('lottery.breakdown_rollover'), draw.rolloverAmount]
+									[i18n.ticket_revenue(), draw.ticketRevenue],
+									[i18n.bank_contribution_20_of_profit(), draw.bankContribution],
+									[i18n.donations(), draw.donations],
+									[i18n.rollover_from_previous(), draw.rolloverAmount]
 								] as [label, value] (label)}
-									<div class="flex justify-between text-sm">
-										<span class="text-muted-foreground">{label}</span>
-										<span class="font-mono">{formatValue(value as number)}</span>
+									<div class="bar-3">
+										<span class="tone-muted">{label}</span>
+										<span class="badge">{formatValue(value as number)}</span>
 									</div>
 								{/each}
 							</Card.Content>
@@ -406,22 +402,22 @@
 
 						<Card.Root>
 							<Card.Header>
-								<Card.Title class="text-base">{$_('lottery.odds_title')}</Card.Title>
+								<Card.Title>{i18n.tickets_odds()}</Card.Title>
 							</Card.Header>
-							<Card.Content class="space-y-2">
+							<Card.Content class="stack">
 								{#each [
-									[$_('lottery.odds_tickets_sold'), draw.totalTickets.toLocaleString()],
-									[$_('lottery.odds_draw_chance'), `${drawChancePct}%`],
-									[$_('lottery.odds_per_ticket'), `${perTicketPct}%`],
-									[$_('lottery.odds_your_tickets'), userTickets.toString()],
-									[$_('lottery.odds_combined'), `${combinedPct}%`]
+									[i18n.tickets_sold(), draw.totalTickets.toLocaleString()],
+									[i18n.chance_a_winner_is_drawn(), `${drawChancePct}%`],
+									[i18n.your_chance_per_ticket(), `${perTicketPct}%`],
+									[i18n.your_tickets_this_draw(), userTickets.toString()],
+									[i18n.your_combined_chance_to_win(), `${combinedPct}%`]
 								] as [label, value] (label)}
-									<div class="flex justify-between text-sm">
-										<span class="text-muted-foreground">{label}</span>
+									<div class="bar-3">
+										<span class="tone-muted">{label}</span>
 										<span
-											class={label === $_('lottery.odds_combined') && Number(combinedPct) > 0
-												? 'font-mono font-semibold text-green-500'
-												: 'font-mono'}
+											class={label === i18n.your_combined_chance_to_win() && Number(combinedPct) > 0
+												? 'state'
+												: 'state-2'}
 										>
 											{value}
 										</span>
@@ -433,28 +429,28 @@
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title class="text-base">{$_('lottery.purchase_title')}</Card.Title>
-							<Card.Description>{$_('lottery.purchase_subtitle').replace('{{price}}', formatValue(ticketPrice))}</Card.Description>
+							<Card.Title>{i18n.purchase_tickets()}</Card.Title>
+							<Card.Description>{i18n.price_per_ticket_tickets_are_valid({ price: formatValue(ticketPrice) })}</Card.Description>
 						</Card.Header>
 						<Card.Content>
 							{#if $USER_DATA}
-								<div class="max-w-xs space-y-4">
+								<div class="lottery-stack">
 									<div>
-										<label class="mb-1 block text-sm font-medium">{$_('lottery.number_of_tickets')}</label>
-										<Input type="number" min="1" max="1000" step="1" bind:value={quantity} class="w-40" />
+										<label class="label-2">{i18n.number_of_tickets()}</label>
+										<Input aria-label={i18n.number_of_tickets()} type="number" min="1" max="1000" step="1" bind:value={quantity} class="lottery-input" />
 									</div>
-									<p class="text-muted-foreground text-sm">
-										{formatValue(ticketPrice)} {$_('lottery.each')} · {$_('lottery.total')}: {formatValue(totalCost)}
+									<p class="note">
+										{formatValue(ticketPrice)} {i18n.each()} · {i18n.total()}: {formatValue(totalCost)}
 									</p>
 									<Button onclick={purchase} disabled={purchasing || Number(quantity) < 1}>
-										<HugeiconsIcon icon={Ticket01Icon} class="h-4 w-4" />
-										{purchasing ? $_('lottery.purchasing') : $_('lottery.purchase_button')}
+										<HugeiconsIcon icon={Ticket01Icon} class="" />
+										{purchasing ? i18n.purchasing() : i18n.purchase_tickets()}
 									</Button>
 								</div>
 							{:else}
-								<div class="py-4">
-									<p class="text-muted-foreground mb-3 text-sm">{$_('lottery.sign_in_to_purchase')}</p>
-									<Button onclick={() => (shouldSignIn = true)}>{$_('sign_in.sign_in')}</Button>
+								<div class="spaced-5">
+									<p class="note-2">{i18n.sign_in_to_purchase_lottery_tickets()}</p>
+									<Button onclick={() => (shouldSignIn = true)}>{i18n.sign_in()}</Button>
 								</div>
 							{/if}
 						</Card.Content>
@@ -462,81 +458,78 @@
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title class="flex items-center gap-2 text-base">
-								<HugeiconsIcon icon={DollarCircleIcon} class="h-4 w-4 text-green-500" />
-								{$_('lottery.donate.title')}
-							</Card.Title>
-							<Card.Description>{$_('lottery.donate.subtitle')}</Card.Description>
+							<Card.Title>{i18n.donate_to_prize_pool()}</Card.Title>
+							<Card.Description>{i18n.your_donation_goes_directly_to_the()}</Card.Description>
 						</Card.Header>
 						<Card.Content>
 							{#if $USER_DATA}
-								<div class="flex max-w-xs gap-2">
+								<div class="inline-box-9">
 									<Input
 										type="number"
 										min="1"
 										max="1000000"
 										step="1"
 										bind:value={donateAmount}
-										placeholder={$_('lottery.donate.placeholder')}
-										class="w-40"
+										placeholder={i18n.amount()}
+										class="lottery-input"
 									/>
 									<Button onclick={donate} disabled={donating || !donateAmount || Number(donateAmount) < 1}>
-										{donating ? $_('lottery.donating') : $_('lottery.donate.button')}
+										{donating ? i18n.donating() : i18n.donate()}
 									</Button>
 								</div>
 							{:else}
-								<div class="py-2">
-									<p class="text-muted-foreground mb-3 text-sm">{$_('lottery.sign_in_to_purchase')}</p>
-									<Button onclick={() => (shouldSignIn = true)}>{$_('sign_in.sign_in')}</Button>
+								<div class="spaced-6">
+									<p class="note-2">{i18n.sign_in_to_purchase_lottery_tickets()}</p>
+									<Button onclick={() => (shouldSignIn = true)}>{i18n.sign_in()}</Button>
 								</div>
 							{/if}
 						</Card.Content>
 					</Card.Root>
 
 					<Card.Root>
-						<Card.Header class="px-4 sm:px-6">
-							<Card.Title class="text-base">{$_('lottery.history_title')}</Card.Title>
-							<Card.Description>{$_('lottery.history_subtitle')}</Card.Description>
+						<Card.Header>
+							<Card.Title>{i18n.past_lotteries()}</Card.Title>
+							<Card.Description>{i18n.completed_draws_and_rollovers_winners_are()}</Card.Description>
 						</Card.Header>
-						<Card.Content class="p-0">
+						<Card.Content>
 							<Table.Root>
 								<Table.Header>
 									<Table.Row>
-										<Table.Head class="py-3 pr-3 pl-4 sm:pr-4 sm:pl-6">{$_('lottery.history_date')}</Table.Head>
-										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_pool')}</Table.Head>
-										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_tickets')}</Table.Head>
-										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_status')}</Table.Head>
-										<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_winner')}</Table.Head>
-										<Table.Head class="py-3 pr-4 pl-3 sm:pr-6 sm:pl-4">{$_('lottery.history_prize')}</Table.Head>
+										<Table.Head class="lottery-table-head">{i18n.date()}</Table.Head>
+										<Table.Head class="lottery-table-head-2">{i18n.prize_pool()}</Table.Head>
+										<Table.Head class="lottery-table-head-2">{i18n.tickets_sold()}</Table.Head>
+										<Table.Head class="lottery-table-head-2">{i18n.status()}</Table.Head>
+										<Table.Head class="lottery-table-head-2">{i18n.winner()}</Table.Head>
+										<Table.Head class="lottery-table-head-3">{i18n.prize()}</Table.Head>
 									</Table.Row>
 								</Table.Header>
 								<Table.Body>
 									{#if pastDraws.length === 0}
 										<Table.Row>
-											<Table.Cell colspan={6} class="text-muted-foreground px-4 py-12 text-center sm:px-6">
-												{$_('lottery.no_history')}
+											<Table.Cell colspan={6} class="lottery-table-cell">
+												{i18n.no_completed_draws_yet()}
 											</Table.Cell>
 										</Table.Row>
 									{:else}
 										{#each pastDraws as d (d.id)}
 											<Table.Row>
-												<Table.Cell class="py-3 pr-3 pl-4 text-sm sm:pr-4 sm:pl-6">
-													{new Date(d.drawDate).toLocaleDateString('en-US', {
+												<Table.Cell class="lottery-table-cell-2">
+													{new Date(d.drawDate).toLocaleDateString(currentLocale(), {
 														month: 'short',
 														day: 'numeric',
 														year: 'numeric',
 														timeZone: 'UTC'
 													})}
 												</Table.Cell>
-												<Table.Cell class="px-3 py-3 font-mono text-sm sm:px-4">{formatValue(d.prizePool)}</Table.Cell>
-												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.totalTickets.toLocaleString()}</Table.Cell>
-												<Table.Cell class="px-3 py-3 sm:px-4">
+												<Table.Cell class="lottery-table-cell-3">{formatValue(d.prizePool)}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-4">{d.totalTickets.toLocaleString()}</Table.Cell>
+												<Table.Cell class="lottery-table-head-2">
 													<Badge variant={d.status === 'DRAWN' ? 'success' : 'secondary'}>
-														{d.status === 'DRAWN' ? $_('lottery.status_won') : $_('lottery.status_rollover')}
+														{d.status === 'DRAWN' ? i18n.won() : i18n.rollover()}
 													</Badge>
 												</Table.Cell>
-												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.winnerUsername ? `@${d.winnerUsername}` : '—'}</Table.Cell>
-												<Table.Cell class="py-3 pr-4 pl-3 font-mono text-sm sm:pr-6 sm:pl-4">{d.winnerPrize ? formatValue(d.winnerPrize) : '—'}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-4">{d.winnerUsername ? `@${d.winnerUsername}` : '—'}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-5">{d.winnerPrize ? formatValue(d.winnerPrize) : '—'}</Table.Cell>
 											</Table.Row>
 										{/each}
 									{/if}
@@ -550,17 +543,17 @@
 
 		<Tabs.Content value="weekly">
 			{#if !wDraw}
-				<div class="flex h-60 items-center justify-center">
-					<p class="text-muted-foreground">{$_('lottery.loading')}</p>
+				<div class="center-3">
+					<p class="tone-muted">{i18n.loading_lottery()}</p>
 				</div>
 			{:else}
-				<div class="space-y-6">
+				<div class="card-content-3">
 					<Card.Root>
-						<Card.Content class="pt-8 pb-6 text-center">
-							<p class="text-muted-foreground mb-2 text-xs font-semibold tracking-widest">
-								{$_('lottery.weekly.title')} ·
+						<Card.Content class="lottery-card-content">
+							<p class="fine-print-6">
+								{i18n.weekly_lottery()} ·
 								{new Date(wDraw.drawDate)
-									.toLocaleDateString('en-US', {
+									.toLocaleDateString(currentLocale(), {
 										month: 'short',
 										day: 'numeric',
 										year: 'numeric',
@@ -568,17 +561,17 @@
 									})
 									.toUpperCase()}
 							</p>
-							<p class="my-2 text-5xl font-bold tracking-tight sm:text-6xl">{formatValue(wPool)}</p>
-							<p class="text-muted-foreground mb-6 text-sm">{$_('lottery.weekly.prize_pool')}</p>
-							<Separator class="mb-6" />
-							<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<p class="figure-4">{formatValue(wPool)}</p>
+							<p class="note-9">{i18n.weekly_prize_pool()}</p>
+							<Separator class="card-2" />
+							<div class="grid-box-7">
 								<div>
-									<p class="font-mono text-xl font-bold">{weeklyCountdown}</p>
-									<p class="text-muted-foreground text-xs">{$_('lottery.draw_at')} {wDrawDateFull}</p>
+									<p class="figure-7">{weeklyCountdown}</p>
+									<p class="fine-print">{i18n.draw_at()} {wDrawDateFull}</p>
 								</div>
 								<div>
-									<p class="text-xl font-bold">{wDraw.totalTickets.toLocaleString()}</p>
-									<p class="text-muted-foreground text-xs">{$_('lottery.odds_tickets_sold')}</p>
+									<p class="figure-6">{wDraw.totalTickets.toLocaleString()}</p>
+									<p class="fine-print">{i18n.tickets_sold()}</p>
 								</div>
 							</div>
 						</Card.Content>
@@ -586,51 +579,46 @@
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title class="flex items-center gap-2 text-base">
-								<HugeiconsIcon icon={InformationCircleIcon} class="h-4 w-4" />
-								{$_('lottery.weekly.how_title')}
-							</Card.Title>
+							<Card.Title>{i18n.prize_tiers()}</Card.Title>
 						</Card.Header>
-						<Card.Content class="space-y-2 text-sm">
-							<div class="flex justify-between">
-								<span>{$_('lottery.weekly.jackpot')}</span>
-								<span class="font-mono text-yellow-500">{$_('lottery.weekly.jackpot_pct')}</span>
+						<Card.Content class="lottery-card-content-2">
+							<div class="bar-2">
+								<span>{i18n.jackpot_all_6_numbers()}</span>
+								<span class="copy-11">{i18n.n_50_of_prize_pool()}</span>
 							</div>
-							<div class="flex justify-between">
-								<span>{$_('lottery.weekly.match5')}</span>
-								<span class="font-mono text-blue-500">{$_('lottery.weekly.match5_pct')}</span>
+							<div class="bar-2">
+								<span>{i18n.n_2nd_prize_5_of_6()}</span>
+								<span class="copy-12">{i18n.n_30_of_prize_pool()}</span>
 							</div>
-							<div class="flex justify-between">
-								<span>{$_('lottery.weekly.match4')}</span>
-								<span class="font-mono text-purple-500">{$_('lottery.weekly.match4_pct')}</span>
+							<div class="bar-2">
+								<span>{i18n.n_3rd_prize_4_of_6()}</span>
+								<span class="copy-12">{i18n.n_20_of_prize_pool()}</span>
 							</div>
-							<p class="text-muted-foreground pt-1 text-xs">{$_('lottery.weekly.note')}</p>
+							<p class="fine-print-7">{i18n.n_10_seeds_the_next_weeks_pool()}</p>
 						</Card.Content>
 					</Card.Root>
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title class="text-base">{$_('lottery.weekly.pick_numbers_title')}</Card.Title>
+							<Card.Title>{i18n.pick_your_numbers()}</Card.Title>
 							<Card.Description>
-								{$_('lottery.weekly.numbers_picked')
-									.replace('{{n}}', String(pickedNumbers.length))
-									.replace('{{total}}', String(maxChosenNumbers))}
+								{i18n.n_total_selected({ n: String(pickedNumbers.length), total: String(maxChosenNumbers) })}
 								·
 								{#if pickedNumbers.length >= baseNumbers}
-									{pickedCombinations} {$_('lottery.weekly.combinations')} · {formatValue(pickedTotalCost)}
+									{pickedCombinations} {i18n.combinations()} · {formatValue(pickedTotalCost)}
 								{:else}
-									{formatValue(weeklyTicketPrice)} {$_('lottery.each')}
+									{formatValue(weeklyTicketPrice)} {i18n.each()}
 								{/if}
 							</Card.Description>
 						</Card.Header>
-						<Card.Content class="space-y-4">
-							<div class="grid grid-cols-10 gap-1">
+						<Card.Content class="card-content-2">
+							<div class="grid-box-8">
 								{#each Array.from({ length: numbersMax }, (_, i) => i + 1) as n}
 									{@const picked = pickedNumbers.includes(n)}
 									<button
-										class="rounded py-1.5 text-xs font-mono transition-colors {picked
-											? 'bg-primary text-primary-foreground font-bold'
-											: 'bg-muted hover:bg-muted/80'} disabled:cursor-not-allowed disabled:opacity-40"
+										class="lottery-button {picked
+											? 'lottery-highlighted'
+											: 'lottery-highlighted-2'} lottery-button-2"
 										onclick={() => toggleNumber(n)}
 										disabled={!picked && pickedNumbers.length >= maxChosenNumbers}
 									>
@@ -639,14 +627,14 @@
 								{/each}
 							</div>
 
-							<div class="flex flex-wrap gap-2">
+							<div class="inline-box-7">
 								<Button
 									variant="outline"
 									size="sm"
 									onclick={() => (pickedNumbers = [])}
 									disabled={pickedNumbers.length === 0}
 								>
-									{$_('lottery.weekly.clear')}
+									{i18n.clear()}
 								</Button>
 								{#if $USER_DATA}
 									<Button
@@ -654,20 +642,20 @@
 										onclick={purchaseWeekly}
 										disabled={weeklyPurchasing || pickedNumbers.length < baseNumbers}
 									>
-										<HugeiconsIcon icon={Ticket01Icon} class="h-4 w-4" />
-										{weeklyPurchasing ? $_('lottery.purchasing') : $_('lottery.weekly.buy_ticket')} ({formatValue(pickedTotalCost)})
+										<HugeiconsIcon icon={Ticket01Icon} class="" />
+										{weeklyPurchasing ? i18n.purchasing() : i18n.buy_ticket()} ({formatValue(pickedTotalCost)})
 									</Button>
 								{:else}
-									<Button size="sm" onclick={() => (shouldSignIn = true)}>{$_('sign_in.sign_in')}</Button>
+									<Button size="sm" onclick={() => (shouldSignIn = true)}>{i18n.sign_in()}</Button>
 								{/if}
 							</div>
 
 							<Separator />
 
 							<div>
-								<p class="mb-2 text-sm font-medium">{$_('lottery.weekly.random_tickets')}</p>
-								<div class="flex items-center gap-2">
-									<Input type="number" min="1" max="1000" step="1" bind:value={randomCount} class="w-24" />
+								<p class="copy-13">{i18n.buy_random_tickets()}</p>
+								<div class="inline-box">
+									<Input type="number" min="1" max="1000" step="1" bind:value={randomCount} class="lottery-input-2" />
 									{#if $USER_DATA}
 										<Button
 											variant="outline"
@@ -675,13 +663,13 @@
 											onclick={purchaseRandomWeekly}
 											disabled={weeklyPurchasing}
 										>
-											{weeklyPurchasing ? $_('lottery.purchasing') : $_('lottery.weekly.buy_random')}
+											{weeklyPurchasing ? i18n.purchasing() : i18n.buy_random()}
 										</Button>
-										<span class="text-muted-foreground text-xs">
+										<span class="fine-print">
 											{formatValue(Math.max(1, Math.floor(Number(randomCount))) * weeklyTicketPrice)}
 										</span>
 									{:else}
-										<Button variant="outline" size="sm" onclick={() => (shouldSignIn = true)}>{$_('sign_in.sign_in')}</Button>
+										<Button variant="outline" size="sm" onclick={() => (shouldSignIn = true)}>{i18n.sign_in()}</Button>
 									{/if}
 								</div>
 							</div>
@@ -691,37 +679,37 @@
 					{#if userWeeklyTickets.length > 0}
 						<Card.Root>
 							<Card.Header>
-								<Card.Title class="text-base">{$_('lottery.weekly.your_tickets_title')}</Card.Title>
+								<Card.Title>{i18n.your_tickets_this_draw_2()}</Card.Title>
 							</Card.Header>
 							<Card.Content>
 								<button
 									type="button"
-									class="border-border hover:bg-accent/40 flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors"
+									class="button-3"
 									aria-expanded={ticketsExpanded}
 									onclick={() => (ticketsExpanded = !ticketsExpanded)}
 								>
-									<span class="flex min-w-0 items-center gap-2 text-sm">
-										<span class="bg-primary/10 text-primary rounded px-2 py-1 font-mono text-xs font-semibold tabular-nums">
+									<span class="inline-box-10">
+										<span class="copy-14">
 											{userWeeklyTickets.length.toLocaleString()}
 										</span>
-										<span class="truncate">{$_('lottery.weekly.ticket_count').replace('{{n}}', userWeeklyTickets.length.toLocaleString())}</span>
+										<span class="ellipsis-2">{i18n.n_tickets({ n: userWeeklyTickets.length.toLocaleString() })}</span>
 									</span>
-									<span class="text-muted-foreground shrink-0 text-xs">
-										{ticketsExpanded ? $_('lottery.weekly.hide_tickets') : $_('lottery.weekly.view_tickets')}
+									<span class="fine-print-8">
+										{ticketsExpanded ? i18n.hide_tickets() : i18n.view_tickets()}
 									</span>
 								</button>
 								{#if ticketsExpanded}
-									<div class="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
+									<div class="lottery-stack-2">
 										{#each userWeeklyTickets as t}
-											<div class="flex items-center justify-between rounded-lg border p-2 text-sm">
-												<div class="flex flex-wrap gap-1">
+											<div class="bar-7">
+												<div class="inline-box-11">
 													{#each t.numbers as n}
-														<span class="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-mono text-xs">{n}</span>
+														<span class="copy-15">{n}</span>
 													{/each}
 												</div>
 												{#if t.matchCount != null}
 													<Badge variant={t.winnings ? 'success' : 'secondary'}>
-														{t.matchCount} {$_('lottery.weekly.match_count')}
+														{t.matchCount} {i18n.matches()}
 														{#if t.winnings} · {formatValue(t.winnings)}{/if}
 													</Badge>
 												{/if}
@@ -735,43 +723,43 @@
 
 					{#if weeklyHistory.length > 0}
 						<Card.Root>
-							<Card.Header class="px-4 sm:px-6">
-								<Card.Title class="text-base">{$_('lottery.weekly.history_title')}</Card.Title>
+							<Card.Header>
+								<Card.Title>{i18n.past_weekly_draws()}</Card.Title>
 							</Card.Header>
-							<Card.Content class="p-0">
+							<Card.Content>
 								<Table.Root>
 									<Table.Header>
 										<Table.Row>
-											<Table.Head class="py-3 pr-3 pl-4 sm:pr-4 sm:pl-6">{$_('lottery.history_date')}</Table.Head>
-											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.drawn_numbers')}</Table.Head>
-											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.history_pool')}</Table.Head>
-											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.jackpot_winners')}</Table.Head>
-											<Table.Head class="px-3 py-3 sm:px-4">{$_('lottery.weekly.match5_winners')}</Table.Head>
-											<Table.Head class="py-3 pr-4 pl-3 sm:pr-6 sm:pl-4">{$_('lottery.weekly.match4_winners')}</Table.Head>
+											<Table.Head class="lottery-table-head">{i18n.date()}</Table.Head>
+											<Table.Head class="lottery-table-head-2">{i18n.drawn_numbers()}</Table.Head>
+											<Table.Head class="lottery-table-head-2">{i18n.prize_pool()}</Table.Head>
+											<Table.Head class="lottery-table-head-2">{i18n.jackpot()}</Table.Head>
+											<Table.Head class="lottery-table-head-2">{i18n.n_5_of_6()}</Table.Head>
+											<Table.Head class="lottery-table-head-3">{i18n.n_4_of_6()}</Table.Head>
 										</Table.Row>
 									</Table.Header>
 									<Table.Body>
 										{#each weeklyHistory as d (d.id)}
 											<Table.Row>
-												<Table.Cell class="py-3 pr-3 pl-4 text-sm sm:pr-4 sm:pl-6">
-													{new Date(d.drawDate).toLocaleDateString('en-US', {
+												<Table.Cell class="lottery-table-cell-2">
+													{new Date(d.drawDate).toLocaleDateString(currentLocale(), {
 														month: 'short',
 														day: 'numeric',
 														year: 'numeric',
 														timeZone: 'UTC'
 													})}
 												</Table.Cell>
-												<Table.Cell class="px-3 py-3 sm:px-4">
-													<div class="flex flex-wrap gap-1 py-0.5">
+												<Table.Cell class="lottery-table-head-2">
+													<div class="inline-box-12">
 														{#each d.drawnNumbers as n}
-															<span class="bg-primary text-primary-foreground rounded px-1 py-0.5 text-xs font-mono">{n}</span>
+															<span class="copy-16">{n}</span>
 														{/each}
 													</div>
 												</Table.Cell>
-												<Table.Cell class="px-3 py-3 font-mono text-sm sm:px-4">{formatValue(d.prizePool)}</Table.Cell>
-												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.jackpotWinnersCount ?? 0}</Table.Cell>
-												<Table.Cell class="px-3 py-3 text-sm sm:px-4">{d.match5WinnersCount ?? 0}</Table.Cell>
-												<Table.Cell class="py-3 pr-4 pl-3 text-sm sm:pr-6 sm:pl-4">{d.match4WinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-3">{formatValue(d.prizePool)}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-4">{d.jackpotWinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-4">{d.match5WinnersCount ?? 0}</Table.Cell>
+												<Table.Cell class="lottery-table-cell-6">{d.match4WinnersCount ?? 0}</Table.Cell>
 											</Table.Row>
 										{/each}
 									</Table.Body>
@@ -784,33 +772,33 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="news">
-			<div class="space-y-4">
+			<div class="card-content-2">
 				<div>
-					<h2 class="text-xl font-semibold">{$_('lottery.news.title')}</h2>
-					<p class="text-muted-foreground text-sm">{$_('lottery.news.subtitle')}</p>
+					<h2 class="title-4">{i18n.lottery_news()}</h2>
+					<p class="note">{i18n.history_of_all_daily_and_weekly()}</p>
 				</div>
 
 				{#if newsLoading}
-					<div class="flex h-40 items-center justify-center">
-						<p class="text-muted-foreground animate-pulse">{$_('lottery.loading')}</p>
+					<div class="center-4">
+						<p class="placeholder-2">{i18n.loading_lottery()}</p>
 					</div>
 				{:else if news.length === 0}
-					<div class="flex h-40 items-center justify-center">
-						<p class="text-muted-foreground">{$_('lottery.news.no_data')}</p>
+					<div class="center-4">
+						<p class="tone-muted">{i18n.no_lottery_history_yet()}</p>
 					</div>
 				{:else}
-					<div class="space-y-3">
+					<div class="stack-3">
 						{#each news as item (item.type + '-' + item.id)}
 							<Card.Root>
-								<Card.Content class="p-4">
-									<div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-										<div class="flex items-center gap-3">
+								<Card.Content>
+									<div class="column-3">
+										<div class="inline-box-2">
 											<Badge variant={item.type === 'daily' ? 'default' : 'secondary'}>
-												{item.type === 'daily' ? $_('lottery.news.daily') : $_('lottery.news.weekly')}
+												{item.type === 'daily' ? i18n.daily() : i18n.weekly()}
 											</Badge>
 											<div>
-												<p class="text-sm font-medium">
-													{new Date(item.drawDate).toLocaleDateString('en-US', {
+												<p class="user-name">
+													{new Date(item.drawDate).toLocaleDateString(currentLocale(), {
 														weekday: 'short',
 														month: 'short',
 														day: 'numeric',
@@ -818,40 +806,40 @@
 														timeZone: 'UTC'
 													})}
 												</p>
-												<p class="text-muted-foreground text-xs">
-													{item.totalTickets.toLocaleString()} tickets · {formatValue(item.prizePool)} pool
+												<p class="fine-print">
+													{i18n.totaltickets_tickets_prizepool_pool({ totalTickets: item.totalTickets.toLocaleString(), prizePool: formatValue(item.prizePool) })}
 												</p>
 											</div>
 										</div>
-										<div class="text-right">
+										<div class="part-4">
 											{#if item.type === 'daily'}
 												{#if item.winnerUsername}
-													<p class="text-success text-sm font-medium">Winner: @{item.winnerUsername}</p>
+													<p class="copy-17">{i18n.winner_winnerusername({ winnerUsername: item.winnerUsername })}</p>
 													{#if item.winnerPrize}
-														<p class="font-mono text-sm">{formatValue(item.winnerPrize)}</p>
+														<p class="copy-18">{formatValue(item.winnerPrize)}</p>
 													{/if}
 												{:else}
-													<p class="text-muted-foreground text-sm">{$_('lottery.status_rollover')}</p>
+													<p class="note">{i18n.rollover()}</p>
 												{/if}
 											{:else if item.drawnNumbers}
-												<div class="mb-1 flex flex-wrap justify-end gap-0.5">
+												<div class="inline-box-13">
 													{#each item.drawnNumbers as n}
-														<span class="bg-primary text-primary-foreground rounded px-1 text-xs font-mono">{n}</span>
+														<span class="copy-19">{n}</span>
 													{/each}
 												</div>
-												<p class="text-muted-foreground text-xs">
-													{$_('lottery.weekly.jackpot_winners')}: {item.jackpotWinnersCount ?? 0} ·
-													{$_('lottery.weekly.match5_winners')}: {item.match5WinnersCount ?? 0} ·
-													{$_('lottery.weekly.match4_winners')}: {item.match4WinnersCount ?? 0}
+												<p class="fine-print">
+													{i18n.jackpot()}: {item.jackpotWinnersCount ?? 0} ·
+													{i18n.n_5_of_6()}: {item.match5WinnersCount ?? 0} ·
+													{i18n.n_4_of_6()}: {item.match4WinnersCount ?? 0}
 												</p>
 											{:else}
-												<p class="text-muted-foreground text-sm">{$_('lottery.status_rollover')}</p>
+												<p class="note">{i18n.rollover()}</p>
 											{/if}
 											<Badge
 												variant={item.status === 'DRAWN' ? 'success' : item.status === 'ROLLED_OVER' ? 'secondary' : 'outline'}
-												class="mt-1 text-xs"
+												class="lottery-badge"
 											>
-												{item.status === 'DRAWN' ? $_('lottery.status_won') : $_('lottery.status_rollover')}
+												{item.status === 'DRAWN' ? i18n.won() : i18n.rollover()}
 											</Badge>
 										</div>
 									</div>
@@ -864,3 +852,533 @@
 		</Tabs.Content>
 	</Tabs.Root>
 </div>
+
+<style>
+	.header-2 {
+		margin-bottom: 1.5rem;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+
+	.title-3 {
+		margin-bottom: 0.25rem;
+	}
+
+	.note-8 {
+		max-width: 42rem;
+		color: var(--muted-foreground);
+	}
+
+	.center-3 {
+		display: flex;
+		height: 15rem;
+		align-items: center;
+		justify-content: center;
+	}
+
+	:global(.lottery-card-content) {
+		padding-top: 2rem;
+		text-align: center;
+	}
+
+	.fine-print-6 {
+		margin-bottom: 0.5rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--muted-foreground);
+	}
+
+	.figure-4 {
+		margin-block: 0.5rem;
+		font-size: 3rem;
+		line-height: 1;
+		font-weight: 700;
+		letter-spacing: -0.025em;
+	}
+
+	@media (width >= 40rem) {
+		.figure-4 {
+			font-size: 3.75rem;
+			line-height: 1;
+		}
+	}
+
+	.note-9 {
+		margin-bottom: 1.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.figure-5 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+		color: var(--success);
+	}
+
+	.figure-6 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.figure-7 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.grid-box-6 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	:global(.lottery-stack) {
+		max-width: 20rem;
+	}
+
+	:global(:where(.lottery-stack > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	.label-2 {
+		margin-bottom: 0.25rem;
+		display: block;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	:global(.lottery-input) {
+		width: 10rem;
+	}
+
+	.spaced-5 {
+		padding-block: 1rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		max-width: 20rem;
+		gap: 0.5rem;
+	}
+
+	.spaced-6 {
+		padding-block: 0.5rem;
+	}
+
+	:global(.lottery-table-head) {
+		padding-block: 0.75rem;
+		padding-right: 0.75rem;
+		padding-left: 0;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-head) {
+			padding-right: 1rem;
+		}
+	}
+
+	:global(.lottery-table-head-2) {
+		padding-inline: 0.75rem;
+		padding-block: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-head-2) {
+			padding-inline: 1rem;
+		}
+	}
+
+	:global(.lottery-table-head-3) {
+		padding-block: 0.75rem;
+		padding-right: 0;
+		padding-left: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-head-3) {
+			padding-left: 1rem;
+		}
+	}
+
+	:global(.lottery-table-cell) {
+		padding-inline: 1rem;
+		padding-block: 3rem;
+		text-align: center;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell) {
+			padding-inline: 1.5rem;
+		}
+	}
+
+	:global(.lottery-table-cell-2) {
+		padding-block: 0.75rem;
+		padding-right: 0.75rem;
+		padding-left: 0;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell-2) {
+			padding-right: 1rem;
+		}
+	}
+
+	:global(.lottery-table-cell-3) {
+		padding-inline: 0.75rem;
+		padding-block: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell-3) {
+			padding-inline: 1rem;
+		}
+	}
+
+	:global(.lottery-table-cell-4) {
+		padding-inline: 0.75rem;
+		padding-block: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell-4) {
+			padding-inline: 1rem;
+		}
+	}
+
+	:global(.lottery-table-cell-5) {
+		padding-block: 0.75rem;
+		padding-right: 0;
+		padding-left: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell-5) {
+			padding-left: 1rem;
+		}
+	}
+
+	.grid-box-7 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-7 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	:global(.lottery-card-content-2) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.lottery-card-content-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.copy-11 {
+		color: var(--warning);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.copy-12 {
+		color: var(--info);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.fine-print-7 {
+		padding-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-8 {
+		display: grid;
+		grid-template-columns: repeat(10, minmax(0, 1fr));
+		gap: 0.25rem;
+	}
+
+	:global(.lottery-button) {
+		border-radius: 0.25rem;
+		padding-block: 0.375rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-variant-numeric: tabular-nums;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.lottery-button-2:disabled) {
+		cursor: not-allowed;
+		opacity: 40%;
+	}
+
+	.copy-13 {
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	:global(.lottery-input-2) {
+		width: 6rem;
+	}
+
+	.button-3 {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: var(--border);
+		padding: 0.75rem;
+		text-align: left;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			background-color: color-mix(in oklab, var(--accent) 40%, transparent);
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.copy-14 {
+		border-radius: 0.25rem;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--primary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.fine-print-8 {
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.lottery-stack-2) {
+		margin-top: 0.75rem;
+		max-height: 24rem;
+		overflow-y: auto;
+		padding-right: 0.25rem;
+	}
+
+	:global(:where(.lottery-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+
+	.copy-15 {
+		border-radius: 0.25rem;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+		padding-inline: 0.375rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--primary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.inline-box-12 {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		padding-block: 0.125rem;
+	}
+
+	.copy-16 {
+		border-radius: 0.25rem;
+		background-color: var(--primary);
+		padding-inline: 0.25rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--primary-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.lottery-table-cell-6) {
+		padding-block: 0.75rem;
+		padding-right: 0;
+		padding-left: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	@media (width >= 40rem) {
+		:global(.lottery-table-cell-6) {
+			padding-left: 1rem;
+		}
+	}
+
+	.title-4 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.center-4 {
+		display: flex;
+		height: 10rem;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.placeholder-2 {
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		color: var(--muted-foreground);
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: flex-start;
+			justify-content: space-between;
+		}
+	}
+
+	.copy-17 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--success);
+	}
+
+	.copy-18 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.inline-box-13 {
+		margin-bottom: 0.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.125rem;
+	}
+
+	.copy-19 {
+		border-radius: 0.25rem;
+		background-color: var(--primary);
+		padding-inline: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--primary-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.lottery-badge) {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.state {
+		font-weight: 700;
+		color: var(--success);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.state-2 {
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.lottery-highlighted) {
+		background-color: var(--primary);
+		font-weight: 700;
+		color: var(--primary-foreground);
+	}
+
+	:global(.lottery-highlighted-2) {
+		background-color: var(--muted);
+	}
+
+	@media (hover: hover) {
+		:global(.lottery-highlighted-2:hover) {
+			background-color: color-mix(in oklab, var(--muted) 80%, transparent);
+		}
+	}
+</style>

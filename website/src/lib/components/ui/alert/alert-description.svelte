@@ -14,10 +14,28 @@
 	bind:this={ref}
 	data-slot="alert-description"
 	class={cn(
-		'text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed',
+		'alert-description-grid',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.alert-description-grid) {
+			grid-column-start: 2;
+			display: grid;
+			justify-items: start;
+			gap: 0.25rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			color: var(--muted-foreground);
+		}
+
+		:global(.alert-description-grid p) {
+			line-height: 1.625;
+		}
+	}
+</style>

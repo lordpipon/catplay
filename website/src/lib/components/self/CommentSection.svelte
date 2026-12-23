@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { Button } from '$lib/components/ui/button';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import * as Card from '$lib/components/ui/card';
@@ -6,12 +8,7 @@
 	import * as HoverCard from '$lib/components/ui/hover-card';
 	import { Badge } from '$lib/components/ui/badge';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Message01Icon,
-		SentIcon,
-		Loading03Icon,
-		FavouriteIcon
-	} from '@hugeicons/core-free-icons';
+	import { SentIcon, Loading03Icon, FavouriteIcon } from '@hugeicons/core-free-icons';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
@@ -116,10 +113,10 @@
 				haptic.trigger('light');
 			} else {
 				const error = await response.json();
-				toast.error(error.message || 'Failed to post comment');
+				toast.error(translateText(error.message || m.failed_to_post_comment()));
 			}
 		} catch (e) {
-			toast.error('Failed to post comment');
+			toast.error(m.failed_to_post_comment());
 		} finally {
 			isSubmitting = false;
 		}
@@ -228,85 +225,82 @@
 
 <Card.Root>
 	<Card.Header>
-		<Card.Title class="flex items-center gap-2">
-			<HugeiconsIcon icon={Message01Icon} class="h-5 w-5" />
-			Comments ({comments.length})
+		<Card.Title class="inline-box">
+			{m.comments_count({ count: comments.length })}
 		</Card.Title>
 	</Card.Header>
-	<Card.Content class="space-y-4">
-		<!-- Comment Form -->
+	<Card.Content class="card-content-2">
 		{#if $USER_DATA}
-			<div class="space-y-3">
-				<div class="relative">
+			<div class="stack-3">
+				<div class="part-3">
 					<Textarea
 						bind:value={newComment}
-						placeholder="Share your thoughts about this coin..."
-						class="min-h-[80px] w-full pr-20 pb-8 break-words"
+						placeholder={m.share_your_thoughts_about_this_coin()}
+						class="comment-section-textarea"
 						style="word-break: break-word; overflow-wrap: break-word;"
 						maxlength={500}
 						onkeydown={handleKeydown}
 					/>
-					<Kbd class="bg-muted pointer-events-none absolute bottom-2 right-2 hidden opacity-70 sm:inline-flex">
-						{submitModifier === '⌘' ? '⌘' : 'Ctrl'} Enter
+					<Kbd class="comment-section-kbd">
+						{m.submitmodifier_enter({ submitModifier: submitModifier === '⌘' ? '⌘' : 'Ctrl' })}
 					</Kbd>
 				</div>
-				<div class="flex justify-between">
-					<span class="text-muted-foreground text-xs">
-						{newComment.length}/500 characters
+				<div class="bar-2">
+					<span class="fine-print">
+						{m.count_500_characters({ count: newComment.length })}
 					</span>
 					<Button onclick={submitComment} disabled={!newComment.trim() || isSubmitting} size="sm">
 						{#if isSubmitting}
-							<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-							Posting...
+							<HugeiconsIcon icon={Loading03Icon} class="icon" />
+							{m.posting()}
 						{:else}
-							<HugeiconsIcon icon={SentIcon} class="h-4 w-4" />
-							Post
+							<HugeiconsIcon icon={SentIcon} class="" />
+							{m.post()}
 						{/if}
 					</Button>
 				</div>
 			</div>
 		{:else}
-			<div class="text-center">
-				<p class="text-muted-foreground mb-3 text-sm">Sign in to join the discussion</p>
-				<Button onclick={() => (shouldSignIn = true)} size="sm">Sign In</Button>
+			<div class="part-2">
+				<p class="note-2">{m.sign_in_to_join_the_discussion()}</p>
+				<Button onclick={() => (shouldSignIn = true)} size="sm">{m.sign_in()}</Button>
 			</div>
 		{/if}
 
-		<!-- Comments List -->
 		{#if isLoading}
-			<div class="text-center">
-				<HugeiconsIcon icon={Loading03Icon} class="mx-auto h-6 w-6 animate-spin" />
+			<div class="part-2">
+				<HugeiconsIcon icon={Loading03Icon} class="comment-section-icon" />
 			</div>
 		{:else if comments.length === 0}
-			<div class="text-center">
-				<p class="text-muted-foreground mt-2 text-sm">
-					No comments yet. Be the first to share your thoughts!
+			<div class="part-2">
+				<p class="note-5">
+					{m.no_comments_yet_be_the_first()}
 				</p>
 			</div>
 		{:else}
-			<div class="space-y-4">
+			<div class="card-content-2">
 				{#each comments as comment (comment.id)}
 					{@const isExpanded = expandedComments.has(comment.id)}
 					{@const shouldTruncate = shouldTruncateComment(comment.content)}
 					{@const displayContent =
 						shouldTruncate && !isExpanded ? getTruncatedContent(comment.content) : comment.content}
 
-					<div class="border-border border-b pb-4 last:border-b-0">
-						<div class="flex items-start gap-3">
-							<button onclick={() => goto(`/user/${comment.userUsername}`)} class="shrink-0 cursor-pointer">
-								<Avatar.Root class="h-8 w-8">
+					<div class="spaced-5">
+						<div class="inline-box-9">
+							<button onclick={() => goto(`/user/${comment.userUsername}`)} class="button-3">
+								<Avatar.Root class="comment-section-avatar">
 									<Avatar.Image src={getPublicUrl(comment.userImage)} alt={comment.userName} />
 									<Avatar.Fallback>{comment.userName?.charAt(0) || '?'}</Avatar.Fallback>
 								</Avatar.Root>
 							</button>
-							<div class="min-w-0 flex-1 space-y-1">
-								<div class="flex items-center gap-2">
+							<div class="stack-4">
+								<div class="inline-box">
 									<HoverCard.Root>
 										<HoverCard.Trigger
-											class="max-w-[120px] min-w-0 flex-shrink cursor-pointer text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-8 sm:max-w-[180px] sm:text-base"
-											onclick={() => goto(`/user/${comment.userUsername}`)}
+											class="comment-section-hover-card-trigger"
+											href="/user/{comment.userUsername}"
 										>
-											<span class="block truncate"
+											<span class="ellipsis-5"
 												><UserName
 													name={comment.userName}
 													nameColor={comment.userNameColor}
@@ -314,32 +308,32 @@
 												/></span
 											>
 										</HoverCard.Trigger>
-										<HoverCard.Content class="w-80" side="top" sideOffset={3}>
+										<HoverCard.Content class="hover-card-content" side="top" sideOffset={3}>
 											<UserProfilePreview userId={comment.userId} />
 										</HoverCard.Content>
 									</HoverCard.Root>
 									<button
 										onclick={() => goto(`/user/${comment.userUsername}`)}
-										class="max-w-[80px] flex-shrink-0 cursor-pointer sm:max-w-none"
+										class="button-4"
 									>
-										<Badge variant="outline" class="w-full justify-start text-xs">
-											<span class="truncate">@{comment.userUsername}</span>
+										<Badge variant="outline" class="comment-section-badge">
+											<span class="ellipsis-2">@{comment.userUsername}</span>
 										</Badge>
 									</button>
-									<span class="text-muted-foreground flex-shrink-0 text-xs whitespace-nowrap">
+									<span class="fine-print-6">
 										{formatTimeAgo(comment.createdAt)}
 									</span>
 								</div>
-								<div class="space-y-1">
+								<div class="stack-2">
 									<p
-										class="text-sm leading-relaxed break-words whitespace-pre-wrap"
+										class="copy-11"
 										style="word-break: break-word; overflow-wrap: break-word;"
 									>
 										{#each parseMentions(displayContent) as part}
 											{#if part.type === 'mention'}
 												<a
 													href="/user/{part.username}"
-													class="text-primary font-medium hover:underline">@{part.username}</a
+													class="link-2">@{part.username}</a
 												>
 											{:else}
 												{part.value}
@@ -350,28 +344,30 @@
 									{#if shouldTruncate}
 										<button
 											onclick={() => toggleCommentExpansion(comment.id)}
-											class="text-primary hover:text-primary/80 cursor-pointer text-xs font-medium transition-colors hover:underline"
+											class="button-5"
 										>
-											{isExpanded ? 'Read less' : 'Read more...'}
+											{isExpanded ? m.read_less() : m.read_more()}
 										</button>
 									{/if}
 								</div>
 							</div>
-							<div class="flex shrink-0 items-center">
+							<div class="inline-box-10">
 								<Button
 									variant="ghost"
 									size="sm"
 									onclick={() => handleLikeClick(comment.id)}
-									class="flex h-auto items-center gap-1 p-2 {comment.isLikedByUser
-										? 'text-red-500 hover:text-red-600'
-										: 'text-muted-foreground hover:text-foreground'}"
+									aria-label="{m.like()} ({comment.likesCount})"
+									aria-pressed={comment.isLikedByUser}
+									class="comment-section-button {comment.isLikedByUser
+										? 'comment-section-button-2'
+										: 'comment-section-button-3'}"
 								>
 									<HugeiconsIcon
 										icon={FavouriteIcon}
-										class="h-4 w-4 {comment.isLikedByUser ? 'fill-current' : ''}"
+										class=" {comment.isLikedByUser ? 'comment-section-icon-2' : ''}"
 									/>
 									{#if comment.likesCount > 0}
-										<span class="text-xs">{comment.likesCount}</span>
+										<span class="copy-3">{comment.likesCount}</span>
 									{/if}
 								</Button>
 							</div>
@@ -382,3 +378,203 @@
 		{/if}
 	</Card.Content>
 </Card.Root>
+
+<style>
+	:global(.comment-section-textarea) {
+		min-height: 80px;
+		width: 100%;
+		padding-right: 5rem;
+		padding-bottom: 2rem;
+		overflow-wrap: break-word;
+	}
+
+	:global(.comment-section-kbd) {
+		pointer-events: none;
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0.5rem;
+		display: none;
+		background-color: var(--muted);
+		opacity: 70%;
+	}
+
+	@media (width >= 40rem) {
+		:global(.comment-section-kbd) {
+			display: inline-flex;
+		}
+	}
+
+	:global(.comment-section-icon) {
+		margin-inline: auto;
+		height: 1.5rem;
+		width: 1.5rem;
+		animation: spin 1s linear infinite;
+	}
+
+	.spaced-5 {
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		border-color: var(--border);
+		padding-bottom: 1rem;
+	}
+
+	.spaced-5:last-child {
+		border-bottom-style: solid;
+		border-bottom-width: 0px;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	.button-3 {
+		flex-shrink: 0;
+		cursor: pointer;
+	}
+
+	:global(.comment-section-avatar) {
+		height: 2rem;
+		width: 2rem;
+	}
+
+	:global(.comment-section-hover-card-trigger) {
+		max-width: 120px;
+		min-width: 0;
+		flex-shrink: 1;
+		cursor: pointer;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		text-underline-offset: 4px;
+	}
+
+	@media (hover: hover) {
+		:global(.comment-section-hover-card-trigger:hover) {
+			text-decoration-line: underline;
+		}
+	}
+
+	:global(.comment-section-hover-card-trigger:focus-visible) {
+		outline-style: solid;
+		outline-width: 2px;
+		outline-offset: 8px;
+	}
+
+	@media (width >= 40rem) {
+		:global(.comment-section-hover-card-trigger) {
+			max-width: 180px;
+			font-size: 1rem;
+			line-height: 1.5;
+		}
+	}
+
+	.ellipsis-5 {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.button-4 {
+		max-width: 80px;
+		flex-shrink: 0;
+		cursor: pointer;
+	}
+
+	@media (width >= 40rem) {
+		.button-4 {
+			max-width: none;
+		}
+	}
+
+	:global(.comment-section-badge) {
+		width: 100%;
+		justify-content: flex-start;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.fine-print-6 {
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		white-space: nowrap;
+		color: var(--muted-foreground);
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.625;
+		overflow-wrap: break-word;
+		white-space: pre-wrap;
+	}
+
+	.link-2 {
+		font-weight: 500;
+		color: var(--primary);
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.button-5 {
+		cursor: pointer;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		color: var(--primary);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-5:hover {
+			color: color-mix(in oklab, var(--primary) 80%, transparent);
+			text-decoration-line: underline;
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+	}
+
+	:global(.comment-section-button) {
+		display: flex;
+		height: auto;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.5rem;
+	}
+
+	:global(.comment-section-button-2) {
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.comment-section-button-2:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	:global(.comment-section-button-3) {
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		:global(.comment-section-button-3:hover) {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.comment-section-icon-2) {
+		fill: currentcolor;
+	}
+</style>

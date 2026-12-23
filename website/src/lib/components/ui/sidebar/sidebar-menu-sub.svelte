@@ -15,11 +15,33 @@
 	data-slot="sidebar-menu-sub"
 	data-sidebar="menu-sub"
 	class={cn(
-		'border-sidebar-border mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l px-2.5 py-0.5',
-		'group-data-[collapsible=icon]:hidden',
+		'sidebar-menu-sub-list',
+		'sidebar-menu-sub-list-2',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
 </ul>
+
+<style>
+	@layer ui {
+		:global(.sidebar-menu-sub-list) {
+			margin-inline: 0.875rem;
+			display: flex;
+			min-width: 0;
+			translate: 1px 0;
+			flex-direction: column;
+			gap: 0.25rem;
+			border-left-style: solid;
+			border-left-width: 1px;
+			border-color: var(--sidebar-border);
+			padding-inline: 0.625rem;
+			padding-block: 0.125rem;
+		}
+
+		:global(.sidebar-menu-sub-list-2:is(:where(.group)[data-collapsible="icon"] *)) {
+			display: none;
+		}
+	}
+</style>

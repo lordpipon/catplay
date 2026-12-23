@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m as i18n } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -11,16 +13,13 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
-		UserGroupIcon,
 		Locker01Icon,
 		Globe02Icon,
 		Delete01Icon,
 		Settings01Icon,
 		UserAdd01Icon,
 		UserRemove01Icon,
-		MoneyBag02Icon,
 		Message01Icon,
-		Loading03Icon,
 		ArrowLeft01Icon
 	} from '@hugeicons/core-free-icons';
 	import { onMount } from 'svelte';
@@ -28,7 +27,7 @@
 	import { goto } from '$app/navigation';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import { formatValue, getPublicUrl, formatDate } from '$lib/utils';
-	import { PORTFOLIO_SUMMARY, fetchPortfolioSummary } from '$lib/stores/portfolio-data';
+	import { fetchPortfolioSummary } from '$lib/stores/portfolio-data';
 
 	let { data } = $props();
 	let group = $state(data.group);
@@ -123,16 +122,16 @@
 		const r = await fetch(`/api/groups/${group.id}/members`, { method: 'POST' });
 		const d = await r.json();
 		if (!r.ok) {
-			toast.error(d.message || 'Failed');
+			toast.error(translateText(d.message || i18n.failed()));
 			return;
 		}
 		if (d.joined) {
-			toast.success('Joined group!');
+			toast.success(i18n.joined_group());
 			await reload();
 			membersLoaded = false;
 			loadMembers();
 		} else if (d.requested) {
-			toast.success('Join request sent!');
+			toast.success(i18n.join_request_sent());
 		}
 	}
 
@@ -140,10 +139,10 @@
 		const r = await fetch(`/api/groups/${group.id}/members`, { method: 'DELETE' });
 		const d = await r.json();
 		if (!r.ok) {
-			toast.error(d.message || 'Failed');
+			toast.error(translateText(d.message || i18n.failed()));
 			return;
 		}
-		toast.success('Left group');
+		toast.success(i18n.left_group());
 		goto('/groups');
 	}
 
@@ -158,7 +157,7 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed');
+				toast.error(translateText(d.message || i18n.failed()));
 				return;
 			}
 			wallPosts = [d.post, ...wallPosts];
@@ -171,7 +170,7 @@
 	async function deletePost(postId: number) {
 		const r = await fetch(`/api/groups/${group.id}/wall?postId=${postId}`, { method: 'DELETE' });
 		if (!r.ok) {
-			toast.error('Failed to delete');
+			toast.error(i18n.failed_to_delete());
 			return;
 		}
 		wallPosts = wallPosts.filter((p) => p.id !== postId);
@@ -181,11 +180,11 @@
 		const r = await fetch(`/api/groups/${group.id}/members/${userId}`, { method: 'DELETE' });
 		const d = await r.json();
 		if (!r.ok) {
-			toast.error(d.message || 'Failed');
+			toast.error(translateText(d.message || i18n.failed()));
 			return;
 		}
 		members = members.filter((m) => m.userId !== userId);
-		toast.success('Member kicked');
+		toast.success(i18n.member_kicked());
 	}
 
 	async function changeRole(userId: number, newRole: string) {
@@ -196,11 +195,11 @@
 		});
 		const d = await r.json();
 		if (!r.ok) {
-			toast.error(d.message || 'Failed');
+			toast.error(translateText(d.message || i18n.failed()));
 			return;
 		}
 		members = members.map((m) => (m.userId === userId ? { ...m, role: newRole } : m));
-		toast.success('Role updated');
+		toast.success(i18n.role_updated());
 	}
 
 	async function handleRequest(requestId: number, action: 'accept' | 'deny') {
@@ -211,22 +210,22 @@
 		});
 		const d = await r.json();
 		if (!r.ok) {
-			toast.error(d.message || 'Failed');
+			toast.error(translateText(d.message || i18n.failed()));
 			return;
 		}
 		requests = requests.filter((req) => req.id !== requestId);
 		if (action === 'accept') {
-			toast.success('Request accepted');
+			toast.success(i18n.request_accepted());
 			membersLoaded = false;
 			loadMembers();
 			await reload();
-		} else toast.success('Request denied');
+		} else toast.success(i18n.request_denied());
 	}
 
 	async function doDeposit() {
 		const amount = Number(depositAmount);
 		if (!amount || amount <= 0) {
-			toast.error('Invalid amount');
+			toast.error(i18n.invalid_amount());
 			return;
 		}
 		treasuryLoading = true;
@@ -238,10 +237,10 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed');
+				toast.error(translateText(d.message || i18n.failed()));
 				return;
 			}
-			toast.success(`Deposited ${formatValue(amount)}`);
+			toast.success(i18n.deposited_amount({ amount: formatValue(amount) }));
 			depositAmount = '';
 			depositNote = '';
 			treasury = null;
@@ -257,7 +256,7 @@
 	async function doWithdraw() {
 		const amount = Number(withdrawAmount);
 		if (!amount || amount <= 0) {
-			toast.error('Invalid amount');
+			toast.error(i18n.invalid_amount());
 			return;
 		}
 		treasuryLoading = true;
@@ -269,10 +268,10 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed');
+				toast.error(translateText(d.message || i18n.failed()));
 				return;
 			}
-			toast.success(`Withdrew ${formatValue(amount)}`);
+			toast.success(i18n.withdrew_amount({ amount: formatValue(amount) }));
 			withdrawAmount = '';
 			withdrawNote = '';
 			treasury = null;
@@ -295,10 +294,10 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed');
+				toast.error(translateText(d.message || i18n.failed()));
 				return;
 			}
-			toast.success('Settings saved');
+			toast.success(i18n.settings_saved());
 			settingsOpen = false;
 			await reload();
 		} finally {
@@ -312,10 +311,10 @@
 			const r = await fetch(`/api/groups/${group.id}`, { method: 'DELETE' });
 			const d = await r.json();
 			if (!r.ok) {
-				toast.error(d.message || 'Failed');
+				toast.error(translateText(d.message || i18n.failed()));
 				return;
 			}
-			toast.success('Group deleted');
+			toast.success(i18n.group_deleted());
 			goto('/groups');
 		} finally {
 			deleting = false;
@@ -323,35 +322,35 @@
 	}
 
 	const tabs = [
-		{ id: 'wall', label: 'Wall' },
-		{ id: 'members', label: 'Members' },
-		{ id: 'treasury', label: 'Treasury' },
-		...(isAdmin ? [{ id: 'requests', label: 'Requests' }] : [])
+		{ id: 'wall', label: i18n.wall() },
+		{ id: 'members', label: i18n.members() },
+		{ id: 'treasury', label: i18n.treasury() },
+		...(isAdmin ? [{ id: 'requests', label: i18n.requests() }] : [])
 	];
 </script>
 
 <Dialog.Root bind:open={settingsOpen}>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>Group Settings</Dialog.Title>
+			<Dialog.Title>{i18n.group_settings()}</Dialog.Title>
 		</Dialog.Header>
-		<div class="space-y-4">
-			<div class="space-y-1">
-				<Label>Description</Label>
+		<div class="card-content-2">
+			<div class="stack-2">
+				<Label>{i18n.description()}</Label>
 				<Textarea bind:value={settingsDesc} maxlength={500} rows={3} />
 			</div>
-			<div class="flex items-center justify-between rounded-lg border p-3">
+			<div class="bar-6">
 				<div>
-					<p class="text-sm font-medium">Public Group</p>
-					<p class="text-muted-foreground text-xs">Anyone can join without approval</p>
+					<p class="user-name">{i18n.public_group()}</p>
+					<p class="fine-print">{i18n.anyone_can_join_without_approval()}</p>
 				</div>
-				<Switch bind:checked={settingsPublic} />
+				<Switch aria-label={i18n.public_group()} bind:checked={settingsPublic} />
 			</div>
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (settingsOpen = false)}>Cancel</Button>
+			<Button variant="outline" onclick={() => (settingsOpen = false)}>{i18n.cancel()}</Button>
 			<Button onclick={saveSettings} disabled={savingSettings}
-				>{savingSettings ? 'Saving...' : 'Save'}</Button
+				>{savingSettings ? i18n.saving() : i18n.save()}</Button
 			>
 		</Dialog.Footer>
 	</Dialog.Content>
@@ -360,58 +359,58 @@
 <Dialog.Root bind:open={deleteOpen}>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title class="text-destructive">Delete Group</Dialog.Title>
+			<Dialog.Title class="tone-down">{i18n.delete_group_2()}</Dialog.Title>
 			<Dialog.Description
-				>This is permanent. Treasury funds will be refunded to you.</Dialog.Description
+				>{i18n.this_is_permanent_treasury_funds_will()}</Dialog.Description
 			>
 		</Dialog.Header>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (deleteOpen = false)}>Cancel</Button>
+			<Button variant="outline" onclick={() => (deleteOpen = false)}>{i18n.cancel()}</Button>
 			<Button variant="destructive" onclick={deleteGroup} disabled={deleting}>
-				{deleting ? 'Deleting...' : 'Delete'}
+				{deleting ? i18n.deleting() : i18n.delete()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
 
-<div class="container mx-auto max-w-5xl p-6">
-	<Button variant="ghost" size="sm" onclick={() => goto('/groups')} class="mb-4">
-		<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-		Back to Groups
+<div class="page">
+	<Button variant="ghost" size="sm" onclick={() => goto('/groups')} class="card-3">
+		<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
+		{i18n.back_to_groups()}
 	</Button>
 
-	<Card.Root class="mb-6">
-		<Card.Content class="p-6">
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-				<div class="flex items-center gap-4">
+	<Card.Root class="card-2">
+		<Card.Content>
+			<div class="column-3">
+				<div class="inline-box-8">
 					<div
-						class="bg-primary/10 flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-3xl"
+						class="center-3"
 					>
 						{group.name.charAt(0).toUpperCase()}
 					</div>
 					<div>
-						<div class="flex flex-wrap items-center gap-2">
-							<h1 class="text-2xl font-bold">{group.name}</h1>
-							<Badge variant={group.isPublic ? 'outline' : 'secondary'} class="text-xs">
+						<div class="inline-box-9">
+							<h1>{group.name}</h1>
+							<Badge variant={group.isPublic ? 'outline' : 'secondary'} class="copy-3">
 								<HugeiconsIcon
 									icon={group.isPublic ? Globe02Icon : Locker01Icon}
-									class="mr-1 h-3 w-3"
+									class="icon-2"
 								/>
-								{group.isPublic ? 'Public' : 'Private'}
+								{group.isPublic ? i18n.public() : i18n.private()}
 							</Badge>
 						</div>
-						{#if group.description}<p class="text-muted-foreground mt-1">
+						{#if group.description}<p class="note-8">
 								{group.description}
 							</p>{/if}
-						<div class="text-muted-foreground mt-2 flex flex-wrap gap-4 text-sm">
-							<span>{group.memberCount} members</span>
-							{#if isMember}<span>Treasury: {formatValue(Number(group.treasuryBalance))}</span>{/if}
-							{#if group.ownerName}<span>Owner: {group.ownerName}</span>{/if}
+						<div class="inline-box-10">
+							<span>{i18n.membercount_members({ memberCount: group.memberCount })}</span>
+							{#if isMember}<span>{i18n.treasury_treasurybalance({ treasuryBalance: formatValue(Number(group.treasuryBalance)) })}</span>{/if}
+							{#if group.ownerName}<span>{i18n.owner_ownername({ ownerName: group.ownerName })}</span>{/if}
 						</div>
 					</div>
 				</div>
 
-				<div class="flex flex-wrap gap-2">
+				<div class="inline-box-7">
 					{#if $USER_DATA}
 						{#if isMember}
 							{#if isOwner}
@@ -424,26 +423,26 @@
 										settingsOpen = true;
 									}}
 								>
-									<HugeiconsIcon icon={Settings01Icon} class="h-4 w-4" />
-									Settings
+									<HugeiconsIcon icon={Settings01Icon} class="" />
+									{i18n.settings()}
 								</Button>
 								<Button variant="destructive" size="sm" onclick={() => (deleteOpen = true)}>
-									<HugeiconsIcon icon={Delete01Icon} class="h-4 w-4" />
-									Delete
+									<HugeiconsIcon icon={Delete01Icon} class="" />
+									{i18n.delete()}
 								</Button>
 							{:else}
 								<Button variant="outline" size="sm" onclick={leaveGroup}>
-									<HugeiconsIcon icon={UserRemove01Icon} class="h-4 w-4" />
-									Leave
+									<HugeiconsIcon icon={UserRemove01Icon} class="" />
+									{i18n.leave()}
 								</Button>
 							{/if}
 							{#if group.memberRole}
-								<Badge variant="secondary" class="capitalize">{group.memberRole}</Badge>
+								<Badge variant="secondary" class="groups-group-id-badge">{group.memberRole}</Badge>
 							{/if}
 						{:else}
 							<Button size="sm" onclick={joinOrRequest}>
-								<HugeiconsIcon icon={UserAdd01Icon} class="h-4 w-4" />
-								{group.isPublic ? 'Join' : 'Request to Join'}
+								<HugeiconsIcon icon={UserAdd01Icon} class="" />
+								{group.isPublic ? i18n.join() : i18n.request_to_join()}
 							</Button>
 						{/if}
 					{/if}
@@ -452,14 +451,13 @@
 		</Card.Content>
 	</Card.Root>
 
-	<div class="mb-4 flex gap-2 overflow-x-auto">
+	<div class="inline-box-11">
 		{#each tabs as tab}
 			<button
 				onclick={() => switchTab(tab.id)}
-				class="rounded-md px-4 py-2 text-sm font-medium transition-colors
-					{activeTab === tab.id
-					? 'bg-primary text-primary-foreground'
-					: 'hover:bg-muted text-muted-foreground'}"
+				class="button-3 {activeTab === tab.id
+					? 'highlighted'
+					: 'state'}"
 			>
 				{tab.label}
 			</button>
@@ -467,63 +465,63 @@
 	</div>
 
 	{#if activeTab === 'wall'}
-		<div class="space-y-4">
+		<div class="card-content-2">
 			{#if isMember}
 				<Card.Root>
-					<Card.Content class="p-4">
+					<Card.Content>
 						<Textarea
 							bind:value={wallContent}
-							placeholder="Post something on the wall..."
+							placeholder={i18n.post_something_on_the_wall()}
 							maxlength={500}
 							rows={2}
 						/>
-						<div class="mt-2 flex justify-between">
-							<span class="text-muted-foreground text-xs">{wallContent.length}/500</span>
+						<div class="bar-7">
+							<span class="fine-print">{wallContent.length}/500</span>
 							<Button size="sm" onclick={postWall} disabled={postingWall || !wallContent.trim()}>
-								{postingWall ? 'Posting...' : 'Post'}
+								{postingWall ? i18n.posting() : i18n.post()}
 							</Button>
 						</div>
 					</Card.Content>
 				</Card.Root>
 			{/if}
 			{#if !wallLoaded}
-				{#each Array(3) as _}<Skeleton class="h-20 rounded-xl" />{/each}
+				{#each Array(3) as _}<Skeleton class="groups-group-id-skeleton" />{/each}
 			{:else if wallPosts.length === 0}
-				<div class="flex h-40 flex-col items-center justify-center gap-2 text-center">
-					<HugeiconsIcon icon={Message01Icon} class="text-muted-foreground/40 h-10 w-10" />
-					<p class="text-muted-foreground">No posts yet</p>
+				<div class="column-4">
+					<HugeiconsIcon icon={Message01Icon} class="groups-group-id-icon" />
+					<p class="tone-muted">{i18n.no_posts_yet()}</p>
 				</div>
 			{:else}
 				{#each wallPosts as post}
 					<Card.Root>
-						<Card.Content class="p-4">
-							<div class="flex items-start justify-between gap-3">
-								<div class="flex items-start gap-3">
-									<Avatar.Root class="h-8 w-8 shrink-0">
+						<Card.Content>
+							<div class="bar-4">
+								<div class="inline-box-12">
+									<Avatar.Root class="groups-group-id-avatar">
 										<Avatar.Image src={getPublicUrl(post.userImage)} alt={post.userName} />
-										<Avatar.Fallback class="text-xs"
+										<Avatar.Fallback class="copy-3"
 											>{(post.userName || '?').charAt(0)}</Avatar.Fallback
 										>
 									</Avatar.Root>
 									<div>
 										<button
-											class="text-sm font-medium hover:underline"
+											class="button-4"
 											onclick={() => goto(`/user/${post.username}`)}
 										>
-											{post.userName || 'Deleted User'}
+											{post.userName || i18n.deleted_user()}
 										</button>
-										<p class="mt-1 text-sm">{post.content}</p>
-										<p class="text-muted-foreground mt-1 text-xs">{formatDate(post.createdAt)}</p>
+										<p class="copy-11">{post.content}</p>
+										<p class="fine-print-3">{formatDate(post.createdAt)}</p>
 									</div>
 								</div>
 								{#if $USER_DATA && (post.userId === Number($USER_DATA.id) || isAdmin)}
-									<Button
+									<Button aria-label={i18n.delete()}
 										variant="ghost"
 										size="sm"
-										class="h-7 w-7 p-0 text-red-500"
+										class="groups-group-id-button"
 										onclick={() => deletePost(post.id)}
 									>
-										<HugeiconsIcon icon={Delete01Icon} class="h-3 w-3" />
+										<HugeiconsIcon icon={Delete01Icon} class="" />
 									</Button>
 								{/if}
 							</div>
@@ -535,34 +533,34 @@
 	{/if}
 
 	{#if activeTab === 'members'}
-		<div class="space-y-2">
+		<div class="stack">
 			{#if !membersLoaded}
-				{#each Array(5) as _}<Skeleton class="h-14 rounded-xl" />{/each}
+				{#each Array(5) as _}<Skeleton class="groups-group-id-skeleton-2" />{/each}
 			{:else}
 				{#each members as member}
 					<Card.Root>
-						<Card.Content class="flex items-center justify-between p-3">
+						<Card.Content class="bar">
 							<button
-								class="flex items-center gap-3"
+								class="inline-box-2"
 								onclick={() => goto(`/user/${member.username}`)}
 							>
-								<Avatar.Root class="h-8 w-8">
+								<Avatar.Root class="groups-group-id-avatar-2">
 									<Avatar.Image src={getPublicUrl(member.image)} alt={member.name} />
-									<Avatar.Fallback class="text-xs">{member.name.charAt(0)}</Avatar.Fallback>
+									<Avatar.Fallback class="copy-3">{member.name.charAt(0)}</Avatar.Fallback>
 								</Avatar.Root>
-								<div class="text-left">
-									<p class="text-sm font-medium hover:underline">{member.name}</p>
-									<p class="text-muted-foreground text-xs">@{member.username}</p>
+								<div class="part-9">
+									<p class="button-4">{member.name}</p>
+									<p class="fine-print">@{member.username}</p>
 								</div>
 							</button>
-							<div class="flex items-center gap-2">
+							<div class="inline-box">
 								<Badge
 									variant={member.role === 'owner'
 										? 'default'
 										: member.role === 'admin'
 											? 'secondary'
 											: 'outline'}
-									class="text-xs capitalize"
+									class="groups-group-id-badge-2"
 								>
 									{member.role}
 								</Badge>
@@ -572,26 +570,26 @@
 											<Button
 												variant="ghost"
 												size="sm"
-												class="h-7 text-xs"
-												onclick={() => changeRole(member.userId, 'admin')}>Promote</Button
+												class="groups-group-id-button-2"
+												onclick={() => changeRole(member.userId, 'admin')}>{i18n.promote()}</Button
 											>
 										{:else if member.role === 'admin'}
 											<Button
 												variant="ghost"
 												size="sm"
-												class="h-7 text-xs"
-												onclick={() => changeRole(member.userId, 'member')}>Demote</Button
+												class="groups-group-id-button-2"
+												onclick={() => changeRole(member.userId, 'member')}>{i18n.demote()}</Button
 											>
 										{/if}
 									{/if}
 									{#if member.role === 'member' || (isOwner && member.role === 'admin')}
-										<Button
+										<Button aria-label={i18n.remove()}
 											variant="ghost"
 											size="sm"
-											class="h-7 w-7 p-0 text-red-500"
+											class="groups-group-id-button"
 											onclick={() => kickMember(member.userId)}
 										>
-											<HugeiconsIcon icon={UserRemove01Icon} class="h-3 w-3" />
+											<HugeiconsIcon icon={UserRemove01Icon} class="" />
 										</Button>
 									{/if}
 								{/if}
@@ -604,55 +602,52 @@
 	{/if}
 
 	{#if activeTab === 'treasury' && isMember}
-		<div class="grid gap-4 lg:grid-cols-2">
+		<div class="grid-box-5">
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={MoneyBag02Icon} class="h-5 w-5" />
-						Treasury
-					</Card.Title>
+					<Card.Title>{i18n.treasury()}</Card.Title>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="rounded-lg border p-4 text-center">
-						<p class="text-muted-foreground text-sm">Balance</p>
-						<p class="text-3xl font-bold">{formatValue(Number(group.treasuryBalance))}</p>
+				<Card.Content class="card-content-2">
+					<div class="box">
+						<p class="note">{i18n.balance()}</p>
+						<p class="figure-4">{formatValue(Number(group.treasuryBalance))}</p>
 					</div>
-					<div class="space-y-2">
-						<Label>Deposit</Label>
-						<div class="flex gap-2">
+					<div class="stack">
+						<Label>{i18n.deposit()}</Label>
+						<div class="inline-box-3">
 							<Input
 								type="number"
 								bind:value={depositAmount}
-								placeholder="Amount"
+								placeholder={i18n.amount_2()}
 								min="0.01"
 								step="0.01"
 							/>
-							<Input bind:value={depositNote} placeholder="Note (optional)" maxlength={200} />
+							<Input bind:value={depositNote} placeholder={i18n.note_optional()} maxlength={200} />
 						</div>
-						<Button class="w-full" onclick={doDeposit} disabled={treasuryLoading || !depositAmount}>
-							{treasuryLoading ? 'Processing...' : 'Deposit'}
+						<Button class="button" onclick={doDeposit} disabled={treasuryLoading || !depositAmount}>
+							{treasuryLoading ? i18n.processing() : i18n.deposit()}
 						</Button>
 					</div>
 					{#if isAdmin}
-						<div class="space-y-2">
-							<Label>Withdraw</Label>
-							<div class="flex gap-2">
+						<div class="stack">
+							<Label>{i18n.withdraw()}</Label>
+							<div class="inline-box-3">
 								<Input
 									type="number"
 									bind:value={withdrawAmount}
-									placeholder="Amount"
+									placeholder={i18n.amount_2()}
 									min="0.01"
 									step="0.01"
 								/>
-								<Input bind:value={withdrawNote} placeholder="Note (optional)" maxlength={200} />
+								<Input bind:value={withdrawNote} placeholder={i18n.note_optional()} maxlength={200} />
 							</div>
 							<Button
 								variant="outline"
-								class="w-full"
+								class="button"
 								onclick={doWithdraw}
 								disabled={treasuryLoading || !withdrawAmount}
 							>
-								{treasuryLoading ? 'Processing...' : 'Withdraw'}
+								{treasuryLoading ? i18n.processing() : i18n.withdraw()}
 							</Button>
 						</div>
 					{/if}
@@ -661,26 +656,26 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>Recent Transactions</Card.Title>
+					<Card.Title>{i18n.recent_transactions()}</Card.Title>
 				</Card.Header>
 				<Card.Content>
 					{#if !treasuryLoaded}
-						{#each Array(4) as _}<Skeleton class="mb-2 h-10 rounded" />{/each}
+						{#each Array(4) as _}<Skeleton class="groups-group-id-skeleton-3" />{/each}
 					{:else if !treasury || treasury.transactions.length === 0}
-						<p class="text-muted-foreground text-sm">No transactions yet</p>
+						<p class="note">{i18n.no_transactions_yet()}</p>
 					{:else}
-						<div class="space-y-2">
+						<div class="stack">
 							{#each treasury.transactions as tx}
-								<div class="flex items-center justify-between text-sm">
+								<div class="bar-8">
 									<div>
-										<span class={tx.type === 'deposit' ? 'text-green-600' : 'text-red-600'}>
+										<span class={tx.type === 'deposit' ? 'tone-up-2' : 'tone-down-2'}>
 											{tx.type === 'deposit' ? '+' : '-'}{formatValue(Number(tx.amount))}
 										</span>
-										{#if tx.username}<span class="text-muted-foreground ml-1">by {tx.username}</span
+										{#if tx.username}<span class="note-9">{i18n.by_username({ username: tx.username })}</span
 											>{/if}
-										{#if tx.note}<p class="text-muted-foreground text-xs italic">{tx.note}</p>{/if}
+										{#if tx.note}<p class="fine-print-6">{tx.note}</p>{/if}
 									</div>
-									<span class="text-muted-foreground text-xs">{formatDate(tx.createdAt)}</span>
+									<span class="fine-print">{formatDate(tx.createdAt)}</span>
 								</div>
 							{/each}
 						</div>
@@ -691,33 +686,33 @@
 	{/if}
 
 	{#if activeTab === 'requests' && isAdmin}
-		<div class="space-y-2">
+		<div class="stack">
 			{#if !requestsLoaded}
-				{#each Array(3) as _}<Skeleton class="h-14 rounded-xl" />{/each}
+				{#each Array(3) as _}<Skeleton class="groups-group-id-skeleton-2" />{/each}
 			{:else if requests.length === 0}
-				<div class="flex h-40 flex-col items-center justify-center gap-2 text-center">
-					<p class="text-muted-foreground">No pending join requests</p>
+				<div class="column-4">
+					<p class="tone-muted">{i18n.no_pending_join_requests()}</p>
 				</div>
 			{:else}
 				{#each requests as req}
 					<Card.Root>
-						<Card.Content class="flex items-center justify-between p-3">
-							<button class="flex items-center gap-3" onclick={() => goto(`/user/${req.username}`)}>
-								<Avatar.Root class="h-8 w-8">
+						<Card.Content class="bar">
+							<button class="inline-box-2" onclick={() => goto(`/user/${req.username}`)}>
+								<Avatar.Root class="groups-group-id-avatar-2">
 									<Avatar.Image src={getPublicUrl(req.image)} alt={req.name} />
-									<Avatar.Fallback class="text-xs">{req.name.charAt(0)}</Avatar.Fallback>
+									<Avatar.Fallback class="copy-3">{req.name.charAt(0)}</Avatar.Fallback>
 								</Avatar.Root>
-								<div class="text-left">
-									<p class="text-sm font-medium hover:underline">{req.name}</p>
-									<p class="text-muted-foreground text-xs">
+								<div class="part-9">
+									<p class="button-4">{req.name}</p>
+									<p class="fine-print">
 										@{req.username} · {formatDate(req.createdAt)}
 									</p>
 								</div>
 							</button>
-							<div class="flex gap-2">
-								<Button size="sm" onclick={() => handleRequest(req.id, 'accept')}>Accept</Button>
+							<div class="inline-box-3">
+								<Button size="sm" onclick={() => handleRequest(req.id, 'accept')}>{i18n.accept()}</Button>
 								<Button variant="outline" size="sm" onclick={() => handleRequest(req.id, 'deny')}
-									>Deny</Button
+									>{i18n.deny()}</Button
 								>
 							</div>
 						</Card.Content>
@@ -727,3 +722,241 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: flex-start;
+			justify-content: space-between;
+		}
+	}
+
+	.center-3 {
+		display: flex;
+		height: 4rem;
+		width: 4rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+		font-size: 1.875rem;
+		line-height: 1.2;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.note-8 {
+		margin-top: 0.25rem;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-10 {
+		margin-top: 0.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.groups-group-id-badge) {
+		text-transform: capitalize;
+	}
+
+	.inline-box-11 {
+		margin-bottom: 1rem;
+		display: flex;
+		gap: 0.5rem;
+		overflow-x: auto;
+	}
+
+	.button-3 {
+		border-radius: var(--radius-md);
+		padding-inline: 1rem;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.bar-7 {
+		margin-top: 0.5rem;
+		display: flex;
+		justify-content: space-between;
+	}
+
+	:global(.groups-group-id-skeleton) {
+		height: 5rem;
+		border-radius: var(--radius-xl);
+	}
+
+	.column-4 {
+		display: flex;
+		height: 10rem;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		text-align: center;
+	}
+
+	:global(.groups-group-id-icon) {
+		height: 2.5rem;
+		width: 2.5rem;
+		color: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+	}
+
+	.inline-box-12 {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+
+	:global(.groups-group-id-avatar) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+	}
+
+	.button-4 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	@media (hover: hover) {
+		.button-4:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.copy-11 {
+		margin-top: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.groups-group-id-button) {
+		height: 1.75rem;
+		width: 1.75rem;
+		padding: 0;
+		color: var(--destructive);
+	}
+
+	:global(.groups-group-id-skeleton-2) {
+		height: 3.5rem;
+		border-radius: var(--radius-xl);
+	}
+
+	:global(.groups-group-id-avatar-2) {
+		height: 2rem;
+		width: 2rem;
+	}
+
+	.part-9 {
+		text-align: left;
+	}
+
+	:global(.groups-group-id-badge-2) {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		text-transform: capitalize;
+	}
+
+	:global(.groups-group-id-button-2) {
+		height: 1.75rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.box {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.figure-4 {
+		font-size: 1.875rem;
+		line-height: 1.2;
+		font-weight: 700;
+	}
+
+	:global(.groups-group-id-skeleton-3) {
+		margin-bottom: 0.5rem;
+		height: 2.5rem;
+		border-radius: 0.25rem;
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.note-9 {
+		margin-left: 0.25rem;
+		color: var(--muted-foreground);
+	}
+
+	.fine-print-6 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+		font-style: italic;
+	}
+
+	.highlighted {
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	.state {
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.state:hover {
+			background-color: var(--muted);
+		}
+	}
+
+	.tone-up-2 {
+		color: var(--success);
+	}
+
+	.tone-down-2 {
+		color: var(--destructive);
+	}
+</style>

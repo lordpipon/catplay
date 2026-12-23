@@ -14,10 +14,21 @@
 	bind:this={ref}
 	data-slot="card"
 	class={cn(
-		'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
+		'panel card-column',
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.card-column) {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 1rem;
+		}
+	}
+</style>

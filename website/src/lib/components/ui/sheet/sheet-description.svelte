@@ -12,6 +12,16 @@
 <SheetPrimitive.Description
 	bind:ref
 	data-slot="sheet-description"
-	class={cn('text-muted-foreground text-sm', className)}
+	class={cn('sheet-description', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.sheet-description) {
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			color: var(--muted-foreground);
+		}
+	}
+</style>

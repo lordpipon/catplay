@@ -12,7 +12,6 @@
 {#if browser}
 	<TooltipPrimitive.Trigger bind:ref {disabled} data-slot="tooltip-trigger" {...restProps} />
 {:else}
-	<!-- SSR fallback -->
 	<div
 		bind:this={ref}
 		data-slot="tooltip-trigger"

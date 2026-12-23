@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -50,7 +52,7 @@
 
 			await markNotificationsAsRead();
 		} catch (error) {
-			toast.error('Failed to load notifications');
+			toast.error(m.failed_to_load_notifications());
 		} finally {
 			loading = false;
 		}
@@ -80,13 +82,13 @@
 
 			if (!res.ok) {
 				const d = await res.json();
-				toast.error(d.error || `Failed to ${action} request`);
+				toast.error(translateText(d.error || m.failed_to_action_request({ action: action === 'accept' ? m.accept() : m.decline() })));
 				return;
 			}
 			friendRequests = friendRequests.filter((r) => r.id !== friendshipId);
-			toast.success(action === 'accept' ? 'Friend request accepted' : 'Request declined');
+			toast.success(translateText(action === 'accept' ? m.friend_request_accepted() : m.request_declined()));
 		} catch {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		} finally {
 			requestLoading = false;
 		}
@@ -113,22 +115,22 @@
 
 	function getNotificationColorClasses(type: string, isNew: boolean, isRead: boolean) {
 		const base =
-			'hover:bg-muted/50 pointer-coarse:active:bg-muted flex w-full items-start gap-3 rounded-md p-3 sm:gap-4 text-left transition-all duration-200';
+			'notifications-cell';
 
 		if (isNew) {
-			return `${base} bg-primary/10`;
+			return `${base} notifications-cell-2`;
 		}
 
 		if (!isRead) {
 			const colors = {
-				HOPIUM: 'bg-blue-50/50 dark:bg-blue-950/10',
-				TRANSFER: 'bg-green-50/50 dark:bg-green-950/10',
-				RUG_PULL: 'bg-red-50/50 dark:bg-red-950/10',
-				SYSTEM: 'bg-purple-50/50 dark:bg-purple-950/10',
-				BATTLEPASS: 'bg-yellow-50/50 dark:bg-yellow-950/10',
-				FRIEND: 'bg-sky-50/50 dark:bg-sky-950/10'
+				HOPIUM: 'notifications-cell-3',
+				TRANSFER: 'notifications-cell-4',
+				RUG_PULL: 'notifications-cell-5',
+				SYSTEM: 'notifications-cell-3',
+				BATTLEPASS: 'notifications-cell-6',
+				FRIEND: 'notifications-cell-3'
 			};
-			return `${base} ${colors[type as keyof typeof colors] || 'bg-muted/20'}`;
+			return `${base} ${colors[type as keyof typeof colors] || 'notifications-cell-7'}`;
 		}
 
 		return base;
@@ -136,85 +138,81 @@
 
 	function getNotificationIconColorClasses(type: string) {
 		const colors = {
-			HOPIUM: 'bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400',
-			TRANSFER: 'bg-green-100 text-green-600 dark:bg-green-900/50 dark:text-green-400',
-			RUG_PULL: 'bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-400',
-			SYSTEM: 'bg-purple-100 text-purple-600 dark:bg-purple-900/50 dark:text-purple-400',
-			BATTLEPASS: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/50 dark:text-yellow-400',
-			FRIEND: 'bg-sky-100 text-sky-600 dark:bg-sky-900/50 dark:text-sky-400'
+			HOPIUM: 'notifications-cell-8 ',
+			TRANSFER: 'notifications-cell-9 ',
+			RUG_PULL: 'notifications-cell-10 ',
+			SYSTEM: 'notifications-cell-8 ',
+			BATTLEPASS: 'notifications-cell-11 ',
+			FRIEND: 'notifications-cell-8 '
 		};
-		return colors[type as keyof typeof colors] || 'bg-muted text-muted-foreground';
+		return colors[type as keyof typeof colors] || 'notifications-cell-12';
 	}
 </script>
 
 <SEO
-	title="Notifications"
+	title={m.notifications()}
 	description="View your notifications and updates from Catplay."
 />
 
-<div class="container mx-auto max-w-4xl py-6 sm:px-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<h1 class="mb-2 text-3xl font-bold">Notifications</h1>
-			<p class="text-muted-foreground mb-6">Stay updated with your activities</p>
+<div class="page page-narrow">
+	<header class="header">
+		<div>
+			<h1 class="input">{m.notifications()}</h1>
 		</div>
 	</header>
 
-	<div class="{friendRequests.length > 0 ? 'grid gap-6 lg:grid-cols-[320px_1fr]' : ''}">
+	<div class="{friendRequests.length > 0 ? 'state' : ''}">
 		{#if $USER_DATA && friendRequests.length > 0}
-			<div class="self-start">
+			<div class="part-9">
 				<Card.Root>
 					<Card.Header>
-						<Card.Title class="flex items-center gap-2">
-							<HugeiconsIcon icon={UserGroupIcon} class="h-5 w-5 text-sky-500" />
-							Friend Requests ({friendRequests.length})
-						</Card.Title>
-						<Card.Description>Accept or decline pending friend requests</Card.Description>
+						<Card.Title>{m.friend_requests_count({ count: friendRequests.length })}</Card.Title>
+						<Card.Description>{m.accept_or_decline_pending_friend_requests()}</Card.Description>
 					</Card.Header>
 					<Card.Content>
-						<div class="space-y-3">
+						<div class="stack-3">
 							{#each friendRequests as request}
-								<div class="rounded-lg border p-3">
-									<div class="flex items-center gap-3">
-										<Avatar.Root class="h-10 w-10 shrink-0 border">
+								<div class="box">
+									<div class="inline-box-2">
+										<Avatar.Root class="notifications-avatar">
 											{#if request.requesterImage}
 												<Avatar.Image src={getPublicUrl(request.requesterImage)} />
 											{/if}
-											<Avatar.Fallback class="text-sm"
+											<Avatar.Fallback class="title"
 												>{request.requesterName?.charAt(0)?.toUpperCase() || '?'}</Avatar.Fallback
 											>
 										</Avatar.Root>
-										<div class="min-w-0 flex-1">
+										<div class="sized">
 											<button
-												class="hover:underline block truncate text-sm font-medium"
+												class="button-3"
 												onclick={() => goto(`/user/${request.requesterUsername}`)}
 											>
 												@{request.requesterUsername}
 											</button>
-											<div class="text-muted-foreground truncate text-xs">
+											<div class="fine-print-2">
 												{request.requesterName}
 											</div>
 										</div>
 									</div>
-									<div class="mt-3 flex gap-2">
+									<div class="inline-box-9">
 										<Button
 											size="sm"
-											class="flex-1"
+											class="part"
 											onclick={() => respondToRequest(request.id, request.requesterId, 'accept')}
 											disabled={requestLoading}
 										>
-											<HugeiconsIcon icon={CheckmarkCircle01Icon} class="mr-1 h-4 w-4" />
-											Accept
+											<HugeiconsIcon icon={CheckmarkCircle01Icon} class="icon-2" />
+											{m.accept()}
 										</Button>
 										<Button
 											size="sm"
 											variant="outline"
-											class="flex-1 text-muted-foreground"
+											class="notifications-button"
 											onclick={() => respondToRequest(request.id, request.requesterId, 'decline')}
 											disabled={requestLoading}
 										>
-											<HugeiconsIcon icon={Cancel01Icon} class="mr-1 h-4 w-4" />
-											Decline
+											<HugeiconsIcon icon={Cancel01Icon} class="icon-2" />
+											{m.decline()}
 										</Button>
 									</div>
 								</div>
@@ -225,69 +223,69 @@
 			</div>
 		{/if}
 
-		<Card.Root class="gap-1 py-2 sm:py-6">
-		<Card.Content class="px-2 sm:px-6">
+		<Card.Root class="card-4">
+		<Card.Content>
 			{#if !$USER_DATA}
-				<div class="py-12 text-center">
+				<div class="spaced-2">
 					<div
-						class="bg-muted mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
+						class="center-3"
 					>
-						<HugeiconsIcon icon={Notification01Icon} class="text-muted-foreground h-8 w-8" />
+						<HugeiconsIcon icon={Notification01Icon} class="notifications-icon-32" />
 					</div>
-					<h3 class="mb-2 text-lg font-semibold">Please sign in</h3>
-					<p class="text-muted-foreground">You need to be signed in to view notifications</p>
+					<h3 class="title-2">{m.please_sign_in()}</h3>
+					<p class="tone-muted">{m.you_need_to_be_signed_in()}</p>
 				</div>
 			{:else if loading}
 				<NotificationsSkeleton />
 			{:else if !$NOTIFICATIONS || $NOTIFICATIONS.length === 0}
-				<div class="py-12 text-center">
+				<div class="spaced-2">
 					<div
-						class="bg-muted mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
+						class="center-3"
 					>
-						<HugeiconsIcon icon={Notification01Icon} class="text-muted-foreground h-8 w-8" />
+						<HugeiconsIcon icon={Notification01Icon} class="notifications-icon-32" />
 					</div>
-					<h3 class="mb-2 text-lg font-semibold">No notifications yet</h3>
-					<p class="text-muted-foreground">You'll see updates about your activities here</p>
+					<h3 class="title-2">{m.no_notifications_yet()}</h3>
+					<p class="tone-muted">{m.youll_see_updates_about_your_activities()}</p>
 				</div>
 			{:else}
-				<ScrollArea class="sm:h-[600px]">
-					<div class="space-y-1">
+				<ScrollArea class="notifications-scroll-area">
+					<div class="stack-2">
 						{#each $NOTIFICATIONS as notification, index (notification.id)}
 							{@const IconComponent = getNotificationIcon(notification.type)}
 							{@const isNewNotification = newNotificationIds.includes(notification.id)}
 							<NotificationItem {notification} isNew={isNewNotification}>
 								<div
-									class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full {getNotificationIconColorClasses(
+									class="notifications-center {getNotificationIconColorClasses(
 										notification.type
 									)}"
 								>
-									<HugeiconsIcon icon={IconComponent} class="h-4 w-4" />
+									<HugeiconsIcon icon={IconComponent} class="icon-16" />
 								</div>
-								<div class="min-w-0 flex-1">
-									<div class="mb-1 flex items-start gap-2">
-										<h3 class="min-w-0 break-words text-sm font-medium">{notification.title}</h3>
+								<div class="sized">
+									<div class="inline-box-10">
+										<h3 class="title-3">{translateText(notification.title)}</h3>
 										{#if !notification.isRead && !isNewNotification}
-											<div class="bg-primary mt-1.5 h-2 w-2 flex-shrink-0 rounded-full"></div>
+											<div class="dot-2"></div>
 										{/if}
 										{#if isNewNotification}
-											<Badge variant="default" class="shrink-0 px-1.5 py-0.5 text-xs">New</Badge>
+											<Badge variant="default" class="notifications-badge">{m.new()}</Badge>
 										{/if}
 									</div>
 
-									<p class="text-muted-foreground break-words text-xs leading-relaxed whitespace-pre-wrap">
-										{notification.message}
+									<p class="fine-print-6">
+										{translateText(notification.message)}
 									</p>
 
-									<p class="text-muted-foreground mt-1 text-xs sm:hidden">
+									<p class="fine-print-7">
 										{formatTimeAgo(notification.createdAt)}
 									</p>
 
 									{#if notification.data}
-										<div class="mt-1 flex flex-wrap gap-1">
+										<div class="inline-box-11">
 											{#if notification.data.profit !== undefined}
 												<Badge
 													variant={notification.data.profit > 0 ? 'success' : 'destructive'}
-													class="px-1.5 py-0.5 text-xs"
+													class="notifications-badge-2"
 												>
 													{notification.data.profit > 0 ? '+' : ''}{formatValue(
 														notification.data.profit
@@ -295,16 +293,16 @@
 												</Badge>
 											{/if}
 											{#if notification.data.resolution}
-												<Badge variant="outline" class="px-1.5 py-0.5 text-xs">
-													Resolved: {notification.data.resolution}
+												<Badge variant="outline" class="notifications-badge-2">
+													{m.resolved_resolution({ resolution: notification.data.resolution })}
 												</Badge>
 											{/if}
 										</div>
 									{/if}
 								</div>
 
-								<div class="hidden flex-shrink-0 flex-col items-end justify-center gap-1 sm:flex">
-									<p class="text-muted-foreground text-right text-xs">
+								<div class="part-10">
+									<p class="fine-print-8">
 										{formatTimeAgo(notification.createdAt)}
 									</p>
 								</div>
@@ -321,3 +319,297 @@
 	</Card.Root>
 	</div>
 </div>
+
+<style>
+	.part-9 {
+		align-self: flex-start;
+	}
+
+	.box {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+	}
+
+	:global(.notifications-avatar) {
+		height: 2.5rem;
+		width: 2.5rem;
+		flex-shrink: 0;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.button-3 {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.inline-box-9 {
+		margin-top: 0.75rem;
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	:global(.notifications-button) {
+		flex: 1;
+		color: var(--muted-foreground);
+	}
+
+	.center-3 {
+		margin-inline: auto;
+		margin-bottom: 1rem;
+		display: flex;
+		height: 4rem;
+		width: 4rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	:global(.notifications-icon-32) {
+		height: 2rem;
+		width: 2rem;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		:global(.notifications-scroll-area) {
+			height: 600px;
+		}
+	}
+
+	:global(.notifications-center) {
+		display: flex;
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+	}
+
+	.inline-box-10 {
+		margin-bottom: 0.25rem;
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+	}
+
+	.title-3 {
+		min-width: 0;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		overflow-wrap: break-word;
+	}
+
+	.dot-2 {
+		margin-top: 0.375rem;
+		height: 0.5rem;
+		width: 0.5rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+		background-color: var(--primary);
+	}
+
+	:global(.notifications-badge) {
+		flex-shrink: 0;
+		padding-inline: 0.375rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.fine-print-6 {
+		font-size: 0.75rem;
+		line-height: 1.625;
+		overflow-wrap: break-word;
+		white-space: pre-wrap;
+		color: var(--muted-foreground);
+	}
+
+	.fine-print-7 {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.fine-print-7 {
+			display: none;
+		}
+	}
+
+	.inline-box-11 {
+		margin-top: 0.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+
+	:global(.notifications-badge-2) {
+		padding-inline: 0.375rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.part-10 {
+		display: none;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		.part-10 {
+			display: flex;
+		}
+	}
+
+	.fine-print-8 {
+		text-align: right;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.notifications-cell) {
+		display: flex;
+		width: 100%;
+		align-items: flex-start;
+		gap: 0.75rem;
+		border-radius: var(--radius-md);
+		padding: 0.75rem;
+		text-align: left;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	@media (hover: hover) {
+		:global(.notifications-cell:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	@media (width >= 40rem) {
+		:global(.notifications-cell) {
+			gap: 1rem;
+		}
+	}
+
+	@media (pointer: coarse) {
+		:global(.notifications-cell:active) {
+			background-color: var(--muted);
+		}
+	}
+
+	:global(.notifications-cell-2) {
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	:global(.notifications-cell-3) {
+		background-color: color-mix(in oklab, var(--info) 50%, transparent);
+	}
+
+	:global(.notifications-cell-3:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--info) 10%, transparent);
+	}
+
+	:global(.notifications-cell-4) {
+		background-color: color-mix(in oklab, var(--success) 50%, transparent);
+	}
+
+	:global(.notifications-cell-4:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--success) 10%, transparent);
+	}
+
+	:global(.notifications-cell-5) {
+		background-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+	}
+
+	:global(.notifications-cell-5:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+	}
+
+	:global(.notifications-cell-6) {
+		background-color: color-mix(in oklab, var(--warning) 50%, transparent);
+	}
+
+	:global(.notifications-cell-6:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--warning) 10%, transparent);
+	}
+
+	:global(.notifications-cell-7) {
+		background-color: color-mix(in oklab, var(--muted) 20%, transparent);
+	}
+
+	:global(.notifications-cell-8) {
+		background-color: var(--info);
+		color: var(--info);
+	}
+
+	:global(.notifications-cell-8:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--info) 50%, transparent);
+	}
+
+	:global(.notifications-cell-9) {
+		background-color: var(--success);
+		color: var(--success);
+	}
+
+	:global(.notifications-cell-9:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--success) 50%, transparent);
+	}
+
+	:global(.notifications-cell-10) {
+		background-color: var(--destructive);
+		color: var(--destructive);
+	}
+
+	:global(.notifications-cell-10:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+	}
+
+	:global(.notifications-cell-11) {
+		background-color: var(--warning);
+		color: var(--warning);
+	}
+
+	:global(.notifications-cell-11:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--warning) 50%, transparent);
+	}
+
+	:global(.notifications-cell-12) {
+		background-color: var(--muted);
+		color: var(--muted-foreground);
+	}
+
+	.state {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	@media (width >= 64rem) {
+		.state {
+			grid-template-columns: 320px 1fr;
+		}
+	}
+</style>

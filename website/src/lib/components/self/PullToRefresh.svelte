@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { Refresh01Icon } from '@hugeicons/core-free-icons';
 	import { haptic } from '$lib/stores/haptics';
@@ -96,26 +97,79 @@
 </script>
 
 <div
-	class="pointer-events-none fixed inset-x-0 top-[calc(3rem+env(safe-area-inset-top))] z-20 flex justify-center md:hidden"
+	class="overlay"
 	aria-hidden={!refreshing}
 >
 	<div
 		role="status"
 		aria-live="polite"
-		class="bg-background flex h-10 w-10 items-center justify-center rounded-full border shadow-md {releasing
-			? 'transition-[transform,opacity] duration-300'
+		class="pull-to-refresh-center {releasing
+			? 'pull-to-refresh-state'
 			: ''}"
 		style="transform: translateY({pull - 48}px); opacity: {pull > 4 || refreshing ? 1 : 0};"
 	>
-		<span class="sr-only">{refreshing ? 'Refreshing' : ''}</span>
+		<span class="sr-only">{refreshing ? m.refreshing() : ''}</span>
 		<span
-			class="inline-flex {refreshing ? 'animate-spin' : ''}"
+			class="pull-to-refresh-inline {refreshing ? 'pull-to-refresh-state-2' : ''}"
 			style={refreshing ? undefined : `transform: rotate(${pull * 3}deg)`}
 		>
 			<HugeiconsIcon
 				icon={Refresh01Icon}
-				class="h-5 w-5 {armed || refreshing ? 'text-primary' : 'text-muted-foreground'}"
+				class="icon-20 {armed || refreshing ? 'pull-to-refresh-tone-primary' : 'pull-to-refresh-tone-muted'}"
 			/>
 		</span>
 	</div>
 </div>
+
+<style>
+	.overlay {
+		pointer-events: none;
+		position: fixed;
+		inset-inline: 0;
+		top: calc(3rem + env(safe-area-inset-top));
+		z-index: 20;
+		display: flex;
+		justify-content: center;
+	}
+
+	@media (width >= 48rem) {
+		.overlay {
+			display: none;
+		}
+	}
+
+	:global(.pull-to-refresh-center) {
+		display: flex;
+		height: 2.5rem;
+		width: 2.5rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--background);
+		box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	}
+
+	:global(.pull-to-refresh-inline) {
+		display: inline-flex;
+	}
+
+	:global(.pull-to-refresh-state) {
+		transition-property: transform,opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 300ms;
+	}
+
+	:global(.pull-to-refresh-state-2) {
+		animation: spin 1s linear infinite;
+	}
+
+	:global(.pull-to-refresh-tone-primary) {
+		color: var(--primary);
+	}
+
+	:global(.pull-to-refresh-tone-muted) {
+		color: var(--muted-foreground);
+	}
+</style>

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { transaction, user, coin } from '$lib/server/db/schema';
-import { desc, gte, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, not, sql } from 'drizzle-orm';
 import { validateSearchParams } from '$lib/utils/validation';
 
 export async function GET({ url }) {
@@ -24,13 +24,19 @@ export async function GET({ url }) {
 				price: transaction.pricePerCoin,
 				timestamp: transaction.timestamp,
 				userId: transaction.userId,
-				currencyType: transaction.currencyType
+				currencyType: transaction.currencyType,
+				viaPromo: transaction.viaPromo,
+				promoCreator: sql<string | null>`CASE WHEN ${transaction.viaPromo} THEN (SELECT username FROM ${user} WHERE id = ${transaction.senderUserId}) END`
 			})
 			.from(transaction)
 			.innerJoin(user, eq(user.id, transaction.userId))
 			.innerJoin(coin, eq(coin.id, transaction.coinId))
 			.where(
-				minValue > 0 ? gte(transaction.totalBaseCurrencyAmount, minValue.toString()) : undefined
+				and(
+					minValue > 0 ? gte(transaction.totalBaseCurrencyAmount, minValue.toString()) : undefined,
+					// One redemption is one line in the feed: the redeemer's side.
+					not(and(eq(transaction.viaPromo, true), eq(transaction.type, 'TRANSFER_OUT'))!)
+				)
 			)
 			.orderBy(desc(transaction.timestamp))
 			.limit(limit);
@@ -46,7 +52,9 @@ export async function GET({ url }) {
 			totalValue: Number(trade.totalValue),
 			price: Number(trade.price),
 			timestamp: trade.timestamp.getTime(),
-			userId: trade.userId?.toString() ?? ''
+			userId: trade.userId?.toString() ?? '',
+			viaPromo: trade.viaPromo,
+			promoCreator: trade.promoCreator
 			}));
 
 		return json({ trades: formattedTrades });

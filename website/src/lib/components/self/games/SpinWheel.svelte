@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -124,7 +125,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to place bet');
+				throw new Error(errorData.error || m.failed_to_place_bet());
 			}
 
 			const resultData: SpinResult = await response.json();
@@ -153,8 +154,8 @@
 		} catch (error) {
 			console.error('SpinWheel error:', error);
 			haptic.trigger('error');
-			toast.error('Spin failed', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.spin_failed(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 			isSpinning = false;
 		}
@@ -176,26 +177,22 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Spin Wheel</CardTitle>
-		<CardDescription>Spin and win up to 25x your bet! Jackpot is rare but huge.</CardDescription>
+		<CardTitle>{m.spin_wheel()}</CardTitle>
+		<CardDescription>{m.spin_and_win_up_to_25x()}</CardDescription>
 	</CardHeader>
 	<CardContent>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<!-- Left: Wheel + Result -->
-			<div class="flex flex-col items-center space-y-4">
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+		<div class="grid-box-3">
+			<div class="spin-wheel-column">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
-				<!-- Wheel -->
-				<div class="relative flex items-center justify-center" style="width:240px;height:240px;">
-					<!-- Pointer -->
-					<div class="absolute top-0 left-1/2 z-20" style="transform:translateX(-50%) translateY(-4px);">
-						<div class="w-0 h-0" style="border-left:8px solid transparent;border-right:8px solid transparent;border-top:18px solid #fbbf24;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));"></div>
+				<div class="center-3" style="width:240px;height:240px;">
+					<div class="overlay" style="transform:translateX(-50%) translateY(-4px);">
+						<div class="sized-3" style="border-left:8px solid transparent;border-right:8px solid transparent;border-top:18px solid #fbbf24;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));"></div>
 					</div>
 
-					<!-- Spinning wheel -->
 					<div style="width:230px;height:230px;transition:transform 4.5s cubic-bezier(0.17,0.67,0.12,0.99);transform:rotate({wheelRotation}deg);">
 						<svg viewBox="0 0 200 200" width="230" height="230">
 							{#each segmentAngles as seg}
@@ -222,79 +219,220 @@
 						</svg>
 					</div>
 
-					<!-- Outer ring -->
-					<div class="absolute inset-0 rounded-full border-4 border-yellow-600 pointer-events-none"></div>
+					<div class="overlay-2"></div>
 				</div>
 
-				<!-- Odds table -->
-				<div class="w-full">
-					<p class="text-muted-foreground text-xs text-center mb-2">Odds</p>
-					<div class="grid grid-cols-4 gap-1 text-xs text-center">
+				<div class="button">
+					<p class="fine-print-6">{m.odds()}</p>
+					<div class="grid-box-5">
 						{#each [{ label: '2x', color: '#3b82f6', chance: 30 }, { label: 'LOSE', color: '#ef4444', chance: 35 }, { label: '1.5x', color: '#8b5cf6', chance: 20 }, { label: '3x', color: '#f59e0b', chance: 10 }, { label: '5x', color: '#10b981', chance: 4 }, { label: '25x', color: '#f97316', chance: 1 }] as item}
-							<div class="rounded p-1" style="background:{item.color}20;border:1px solid {item.color}40;">
-								<div class="font-bold" style="color:{item.color}">{item.label}</div>
-								<div class="text-muted-foreground">{item.chance}%</div>
+							<div class="spaced-5" style="background:{item.color}20;border:1px solid {item.color}40;">
+								<div class="copy-4" style="color:{item.color}">{item.label}</div>
+								<div class="tone-muted">{item.chance}%</div>
 							</div>
 						{/each}
 					</div>
 				</div>
 
-				<!-- Result -->
-				<div class="w-full text-center min-h-[56px] flex items-center justify-center">
+				<div class="center-4">
 					{#if lastResult && !isSpinning}
-						<div class="w-full rounded-lg p-3 border" style="background:{lastResult.segment.color}20;border-color:{lastResult.segment.color}40;">
-							<p class="font-bold text-lg" style="color:{lastResult.segment.color}">{lastResult.segment.label}</p>
+						<div class="box" style="background:{lastResult.segment.color}20;border-color:{lastResult.segment.color}40;">
+							<p class="figure-3" style="color:{lastResult.segment.color}">{lastResult.segment.label}</p>
 							{#if lastResult.won}
-								<p class="text-green-500 text-sm">+{formatValue(lastResult.payout - lastResult.amountWagered)}</p>
+								<p class="copy-11">+{formatValue(lastResult.payout - lastResult.amountWagered)}</p>
 							{:else}
-								<p class="text-red-500 text-sm">-{formatValue(lastResult.amountWagered)}</p>
+								<p class="copy-12">-{formatValue(lastResult.amountWagered)}</p>
 							{/if}
 						</div>
 					{/if}
 				</div>
 			</div>
 
-			<!-- Right: Controls -->
-			<div class="space-y-4 flex flex-col justify-center">
+			<div class="spin-wheel-column-2">
 				<div>
-					<label class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label class="label">{m.bet_amount()}</label>
 					<Input
 						type="text"
 						value={betAmountDisplay}
 						oninput={handleBetAmountInput}
 						onblur={handleBetAmountBlur}
 						disabled={isSpinning}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">Max bet: {MAX_BET_AMOUNT.toLocaleString()}</p>
+					<p class="fine-print-3">{m.max_bet_max_bet_amount({ MAX_BET_AMOUNT: MAX_BET_AMOUNT.toLocaleString() })}</p>
 				</div>
 
-				<div class="grid grid-cols-4 gap-2">
+				<div class="grid-box">
 					{#each [0.25, 0.5, 0.75, 1] as pct}
 						<Button size="sm" variant="outline" disabled={isSpinning} onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT) * pct))}>
-							{pct === 1 ? 'Max' : `${pct * 100}%`}
+							{pct === 1 ? m.max() : `${pct * 100}%`}
 						</Button>
 					{/each}
 				</div>
 
-				<!-- Payout info -->
-				<div class="bg-muted/30 rounded-lg p-3 space-y-1">
-					<p class="text-sm font-medium mb-2">Payouts</p>
+				<div class="spin-wheel-stack">
+					<p class="copy-13">{m.payouts()}</p>
 					{#each [{ label: '2x', color: '#3b82f6', chance: 30 }, { label: '1.5x', color: '#8b5cf6', chance: 20 }, { label: '3x', color: '#f59e0b', chance: 10 }, { label: '5x', color: '#10b981', chance: 4 }, { label: '25x', color: '#f97316', chance: 1 }, { label: 'LOSE', color: '#ef4444', chance: 35 }] as item}
-						<div class="flex justify-between text-xs">
-							<span class="flex items-center gap-1.5">
-								<span class="w-2 h-2 rounded-full inline-block" style="background:{item.color}"></span>
+						<div class="bar-7">
+							<span class="inline-box-9">
+								<span class="dot-2" style="background:{item.color}"></span>
 								{item.label}
 							</span>
-							<span class="text-muted-foreground">{item.chance}% chance</span>
+							<span class="tone-muted">{m.chance_chance({ chance: item.chance })}</span>
 						</div>
 					{/each}
 				</div>
 
-				<Button class="h-14 w-full text-xl" onclick={spin} disabled={!canBet}>
-					{isSpinning ? 'Spinning...' : 'Spin!'}
+				<Button class="spin-wheel-button" onclick={spin} disabled={!canBet}>
+					{isSpinning ? m.spinning_2() : m.spin_2()}
 				</Button>
 			</div>
 		</div>
 	</CardContent>
 </Card>
+
+<style>
+	:global(.spin-wheel-column) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	:global(:where(.spin-wheel-column > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	.center-3 {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.overlay {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		z-index: 20;
+	}
+
+	.sized-3 {
+		height: 0;
+		width: 0;
+	}
+
+	.overlay-2 {
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		border-radius: 9999px;
+		border-style: solid;
+		border-width: 4px;
+		border-color: oklch(68.1% 0.162 75.834);
+	}
+
+	.fine-print-6 {
+		margin-bottom: 0.5rem;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.25rem;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.spaced-5 {
+		border-radius: 0.25rem;
+		padding: 0.25rem;
+	}
+
+	.center-4 {
+		display: flex;
+		min-height: 56px;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.box {
+		width: 100%;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: oklch(72.3% 0.219 149.579);
+	}
+
+	.copy-12 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: oklch(63.7% 0.237 25.331);
+	}
+
+	:global(.spin-wheel-column-2) {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
+
+	:global(:where(.spin-wheel-column-2 > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	:global(.spin-wheel-stack) {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.spin-wheel-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.copy-13 {
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	.bar-7 {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.dot-2 {
+		display: inline-block;
+		height: 0.5rem;
+		width: 0.5rem;
+		border-radius: 9999px;
+	}
+
+	:global(.spin-wheel-button) {
+		height: 3.5rem;
+		width: 100%;
+		font-size: 1.25rem;
+		line-height: 1.4;
+	}
+</style>

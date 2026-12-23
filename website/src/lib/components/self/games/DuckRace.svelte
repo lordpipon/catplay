@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '$lib/components/ui/card';
@@ -91,7 +93,7 @@
 			});
 			const data: DuckRaceResult & { error?: string } = await res.json();
 			if (!res.ok) {
-				toast.error(data.error || 'Failed to start race');
+				toast.error(translateText(data.error || m.failed_to_start_race()));
 				isRacing = false;
 				racePhase = 'pick';
 				return;
@@ -107,17 +109,17 @@
 			if (data.won) {
 				playSound('win', $volumeSettings);
 				haptic.trigger('success');
-				toast.success(`Your duck ${DUCKS[data.chosenDuck].name} won! +${formatValue(data.payout)}`);
+				toast.success(m.your_duck_name_won_payout({ name: DUCKS[data.chosenDuck].name, payout: formatValue(data.payout) }));
 			} else {
 				playSound('lose', $volumeSettings);
 				haptic.trigger('error');
 				const winnerName = DUCKS[data.winnerDuck].name;
-				toast.error(`${winnerName} wins! You lost ${formatValue(betAmount)}`);
+				toast.error(m.winnername_wins_you_lost_betamount({ winnerName, betAmount: formatValue(betAmount) }));
 			}
 
 			racePhase = 'result';
 		} catch {
-			toast.error('Failed to start race');
+			toast.error(m.failed_to_start_race());
 			racePhase = 'pick';
 		} finally {
 			isRacing = false;
@@ -176,19 +178,17 @@
 </script>
 
 <Card>
-	<CardHeader class="pb-4">
-		<CardTitle class="flex items-center gap-2 text-base tracking-tight">
-			<HugeiconsIcon icon={RubberDuckIcon} class="text-muted-foreground h-4 w-4" />
-			Duck Race
+	<CardHeader class="card-header">
+		<CardTitle class="duck-race-card-title">
+			{m.duck_race()}
 		</CardTitle>
-		<CardDescription>Pick a duck — the longer the odds, the bigger the payout.</CardDescription>
+		<CardDescription>{m.pick_a_duck_the_longer_the()}</CardDescription>
 	</CardHeader>
-	<CardContent class="space-y-4 pt-0">
-		<!-- Track -->
-		<div class="track rounded-lg border border-border/70 bg-muted/25 px-3 py-2.5">
-			<div class="mb-2 flex justify-between pl-16 pr-9 text-[9px] uppercase tracking-[0.16em] text-muted-foreground/70">
-				<span>Start</span>
-				<span>Finish</span>
+	<CardContent class="duck-race-card-content">
+		<div class="track box">
+			<div class="bar-7">
+				<span>{m.start()}</span>
+				<span>{m.finish()}</span>
 			</div>
 
 			{#each DUCKS as duck, i}
@@ -198,27 +198,27 @@
 				{@const isLoser = racePhase === 'result' && result !== null && result.winnerDuck !== duck.id}
 				{@const progress = duckProgress(pos)}
 				<div
-					class="duck-lane relative mb-1 flex h-8 items-center last:mb-0"
+					class="duck-lane inline-box-9"
 					class:lane-selected={isSelected && racePhase === 'pick'}
 					class:lane-winner={isWinner}
 					class:lane-dim={isLoser}
 				>
-					<div class="z-10 flex w-16 shrink-0 items-center gap-1.5 pl-1">
-						<span class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10" style="background:{duck.color};"></span>
-						<span class="text-[11px] font-medium tabular-nums {isWinner ? 'text-success' : ''}">{duck.name}</span>
+					<div class="inline-box-10">
+						<span class="dot-2" style="background:{duck.color};"></span>
+						<span class="duck-race-copy {isWinner ? 'duck-race-tone-up' : ''}">{duck.name}</span>
 					</div>
 
-					<div class="relative h-full flex-1">
-						<div class="lane-guide absolute inset-x-2 top-1/2"></div>
-						<div class="finish-line absolute bottom-1 right-1 top-1 w-[3px]"></div>
+					<div class="sized-3">
+						<div class="lane-guide overlay"></div>
+						<div class="finish-line overlay-2"></div>
 						{#if pos > 0}
 							<div
-								class="absolute top-1/2 h-[2px] -translate-y-1/2 rounded-full opacity-25"
+								class="overlay-3"
 								style="left:2%;width:{progress * 0.94}%;background:{duck.color};"
 							></div>
 						{/if}
 						<div
-							class="duck absolute top-1/2 z-20 -translate-y-1/2"
+							class="duck overlay-4"
 							class:resting={racePhase !== 'racing'}
 							style="left:{2 + progress * 0.94}%;"
 						>
@@ -228,9 +228,9 @@
 								class:duck-winner={isWinner}
 							>
 								{#if isWinner && result}
-									<HugeiconsIcon icon={Award05Icon} class="h-4 w-4 text-[#a3833c]" />
+									<HugeiconsIcon icon={Award05Icon} class="duck-race-icon" />
 								{:else}
-									<HugeiconsIcon icon={RubberDuckIcon} class="h-4 w-4" style="color:{duck.color};" />
+									<HugeiconsIcon icon={RubberDuckIcon} class="icon-16" style="color:{duck.color};" />
 								{/if}
 							</div>
 						</div>
@@ -242,28 +242,27 @@
 		<!-- Result: held back until the finish is visible -->
 		{#if result && racePhase === 'result'}
 			<div class="result-banner {result.won ? 'result-win' : 'result-loss'}" aria-live="polite">
-				<div class="flex items-baseline justify-between gap-3">
-					<span class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-						{result.won ? 'Photo finish' : 'Race complete'}
+				<div class="bar-8">
+					<span class="note-8">
+						{result.won ? m.photo_finish() : m.race_complete()}
 					</span>
-					<span class="font-mono text-sm font-semibold tabular-nums {result.won ? 'text-success' : 'text-destructive'}">
+					<span class="copy-8 {result.won ? 'duck-race-tone-up' : 'duck-race-tone-down'}">
 						{result.won ? '+' : '-'}{formatValue(result.won ? result.payout : result.amountWagered)}
 					</span>
 				</div>
-				<p class="mt-0.5 text-xs text-muted-foreground">
-					{DUCKS[result.winnerDuck].name} takes it at {DUCKS[result.winnerDuck].multiplier}x
+				<p class="fine-print-6">
+					{m.name_takes_it_at_multiplier_x({ name: DUCKS[result.winnerDuck].name, multiplier: DUCKS[result.winnerDuck].multiplier })}
 				</p>
 			</div>
 		{/if}
 
-		<!-- Picker -->
 		{#if racePhase !== 'result'}
 			<div>
-				<div class="mb-1.5 flex items-baseline justify-between">
-					<span class="text-xs font-medium">Pick your duck</span>
-					<span class="text-[10px] text-muted-foreground">Higher odds, bigger payout</span>
+				<div class="bar-9">
+					<span class="copy-11">{m.pick_your_duck()}</span>
+					<span class="note-9">{m.higher_odds_bigger_payout()}</span>
 				</div>
-				<div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+				<div class="grid-box-5">
 					{#each DUCKS as duck}
 						<button
 							type="button"
@@ -273,19 +272,18 @@
 							class:duck-pick-active={selectedDuck === duck.id}
 							onclick={() => selectDuck(duck.id)}
 						>
-							<HugeiconsIcon icon={RubberDuckIcon} class="h-5 w-5" style="color:{duck.color};" />
-							<span class="text-[11px] font-medium leading-tight">{duck.name}</span>
-							<span class="font-mono text-[10px] text-muted-foreground">{duck.multiplier}x</span>
+							<HugeiconsIcon icon={RubberDuckIcon} class="icon-20" style="color:{duck.color};" />
+							<span class="copy-12">{duck.name}</span>
+							<span class="odds note-10">{duck.multiplier}x</span>
 						</button>
 					{/each}
 				</div>
 			</div>
 		{/if}
 
-		<!-- Bet controls -->
 		{#if racePhase === 'pick'}
 			<div>
-				<label for="duck-bet" class="mb-1.5 block text-xs font-medium">Bet amount</label>
+				<label for="duck-bet" class="label-2">{m.bet_amount_2()}</label>
 				<Input
 					id="duck-bet"
 					type="text"
@@ -294,11 +292,11 @@
 					oninput={handleBetAmountInput}
 					onblur={handleBetAmountBlur}
 					disabled={racePhase !== 'pick'}
-					placeholder="Enter bet amount"
-					class="font-mono"
+					placeholder={m.enter_bet_amount()}
+					class="badge"
 				/>
-				<div class="mt-1.5 grid grid-cols-4 gap-1.5">
-					{#each [{ label: '25%', percent: 0.25 }, { label: '50%', percent: 0.5 }, { label: '75%', percent: 0.75 }, { label: 'Max', percent: 1 }] as preset}
+				<div class="grid-box-6">
+					{#each [{ label: '25%', percent: 0.25 }, { label: '50%', percent: 0.5 }, { label: '75%', percent: 0.75 }, { label: m.max(), percent: 1 }] as preset}
 						<button
 							type="button"
 							class="quick-bet"
@@ -311,16 +309,227 @@
 				</div>
 			</div>
 
-			<Button class="h-10 w-full text-sm font-semibold" onclick={startRace} disabled={!canBet || isRacing} aria-busy={isRacing}>
-				{isRacing ? 'Racing…' : selectedDuck !== null ? `Bet on ${DUCKS[selectedDuck].name}` : 'Pick a duck first'}
+			<Button class="duck-race-button" onclick={startRace} disabled={!canBet || isRacing} aria-busy={isRacing}>
+				{isRacing ? m.racing() : selectedDuck !== null ? m.bet_on_name({ name: DUCKS[selectedDuck].name }) : m.pick_a_duck_first()}
 			</Button>
 		{:else if racePhase === 'result'}
-			<Button class="h-10 w-full text-sm font-semibold" onclick={newRace}>Race again</Button>
+			<Button class="duck-race-button" onclick={newRace}>{m.race_again()}</Button>
 		{/if}
 	</CardContent>
 </Card>
 
 <style>
+	:global(.duck-race-card-title) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 1rem;
+		line-height: 1.5;
+		letter-spacing: -0.025em;
+	}
+
+	:global(.duck-race-card-content) {
+		padding-top: 0;
+	}
+
+	:global(:where(.duck-race-card-content > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	.box {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--border) 70%, transparent);
+		background-color: color-mix(in oklab, var(--muted) 25%, transparent);
+		padding-inline: 0.75rem;
+		padding-block: 0.625rem;
+	}
+
+	.bar-7 {
+		margin-bottom: 0.5rem;
+		display: flex;
+		justify-content: space-between;
+		padding-right: 2.25rem;
+		padding-left: 4rem;
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.inline-box-9 {
+		position: relative;
+		margin-bottom: 0.25rem;
+		display: flex;
+		height: 2rem;
+		align-items: center;
+	}
+
+	.inline-box-9:last-child {
+		margin-bottom: 0;
+	}
+
+	.inline-box-10 {
+		z-index: 10;
+		display: flex;
+		width: 4rem;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.375rem;
+		padding-left: 0.25rem;
+	}
+
+	.dot-2 {
+		height: 0.625rem;
+		width: 0.625rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+		box-shadow: 0 0 0 1px color-mix(in oklab, #000 10%, transparent);
+	}
+
+	:global(.duck-race-copy) {
+		font-size: 11px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sized-3 {
+		position: relative;
+		height: 100%;
+		flex: 1;
+	}
+
+	.overlay {
+		position: absolute;
+		inset-inline: 0.5rem;
+		top: 50%;
+	}
+
+	.overlay-2 {
+		position: absolute;
+		top: 0.25rem;
+		right: 0.25rem;
+		bottom: 0.25rem;
+		width: 3px;
+	}
+
+	.overlay-3 {
+		position: absolute;
+		top: 50%;
+		height: 2px;
+		translate: 0 -50%;
+		border-radius: 9999px;
+		opacity: 25%;
+	}
+
+	.overlay-4 {
+		position: absolute;
+		top: 50%;
+		z-index: 20;
+		translate: 0 -50%;
+	}
+
+	:global(.duck-race-icon) {
+		height: 1rem;
+		width: 1rem;
+		color: #a3833c;
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.note-8 {
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.fine-print-6 {
+		margin-top: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.bar-9 {
+		margin-bottom: 0.375rem;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.note-9 {
+		font-size: 10px;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+
+	.copy-12 {
+		font-size: 11px;
+		line-height: 1.25;
+		font-weight: 500;
+	}
+
+	.note-10 {
+		font-size: 10px;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.label-2 {
+		margin-bottom: 0.375rem;
+		display: block;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.grid-box-6 {
+		margin-top: 0.375rem;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	:global(.duck-race-button) {
+		height: 2.5rem;
+		width: 100%;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	:global(.duck-race-tone-up) {
+		color: var(--success);
+	}
+
+	:global(.duck-race-tone-down) {
+		color: var(--destructive);
+	}
+
 	.duck-lane {
 		border-radius: 0.25rem;
 		transition:
@@ -435,7 +644,7 @@
 		background: var(--primary);
 	}
 
-	.duck-pick-active .text-muted-foreground {
+	.duck-pick-active .odds {
 		color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
 	}
 

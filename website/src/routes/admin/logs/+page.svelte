@@ -13,7 +13,7 @@
 		Ticket01Icon,
 		Cancel01Icon
 	} from '@hugeicons/core-free-icons';
-	import { hasFlag, UserFlags } from '$lib/data/flags';
+	import { hasFlag } from '$lib/data/flags';
 
 	let historicalLogs = $state<AdminLogEntry[]>([]);
 	let isLoading = $state(true);
@@ -111,89 +111,80 @@
 </svelte:head>
 
 {#if !$USER_DATA || !hasFlag($USER_DATA?.flags, 'IS_ADMIN', 'IS_HEAD_ADMIN')}
-	<div class="flex h-[80vh] items-center justify-center">
-		<div class="text-center">
-			<h1 class="text-2xl font-bold">Access Denied</h1>
-			<p class="text-muted-foreground">You don't have permission to access this page.</p>
+	<div class="center-3">
+		<div class="part-2">
+			<h1>Access Denied</h1>
+			<p class="tone-muted">You don't have permission to access this page.</p>
 		</div>
 	</div>
 {:else}
-	<div class="container mx-auto max-w-4xl space-y-4 py-6">
-		<div class="flex items-center gap-3">
-			<div class="bg-primary/10 rounded-lg p-2">
-				<HugeiconsIcon icon={Shield01Icon} class="text-primary h-6 w-6" />
-			</div>
+	<div class="page page-narrow card-content-2">
+		<div class="inline-box-2">
 			<div>
-				<h1 class="text-2xl font-bold tracking-tight">Admin Logs</h1>
-				<p class="text-muted-foreground flex items-center gap-1 text-sm">
-					<span class="relative flex h-2 w-2">
-						<span
-							class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75"
-						></span>
-						<span class="relative inline-flex h-2 w-2 rounded-full bg-green-500"></span>
-					</span>
-					Live — new actions appear instantly
+				<h1>Admin Logs</h1>
+				<p class="inline-box-9">
+					New actions appear here as they happen
 				</p>
 			</div>
 		</div>
 
 		<Card.Root>
-			<Card.Content class="p-0">
+			<Card.Content>
 				{#if isLoading}
-					<div class="space-y-0 divide-y">
+					<div class="admin-logs-stack">
 						{#each Array(8) as _}
-							<div class="flex items-start gap-4 p-4">
-								<Skeleton class="h-8 w-8 flex-shrink-0 rounded-full" />
-								<div class="flex-1 space-y-2">
-									<Skeleton class="h-4 w-48" />
-									<Skeleton class="h-3 w-72" />
+							<div class="inline-box-10">
+								<Skeleton class="admin-logs-skeleton" />
+								<div class="stack-5">
+									<Skeleton class="admin-logs-skeleton-2" />
+									<Skeleton class="admin-logs-skeleton-3" />
 								</div>
-								<Skeleton class="h-3 w-28" />
+								<Skeleton class="admin-logs-skeleton-4" />
 							</div>
 						{/each}
 					</div>
 				{:else if allLogs.length === 0}
-					<div class="text-muted-foreground py-16 text-center">
-						<HugeiconsIcon icon={Shield01Icon} class="mx-auto mb-3 h-10 w-10 opacity-30" />
-						<p class="text-sm">No admin actions logged yet.</p>
+					<div class="note-8">
+						<HugeiconsIcon icon={Shield01Icon} class="admin-logs-icon-40" />
+						<p class="title">No admin actions logged yet.</p>
 					</div>
 				{:else}
-					<div class="divide-y">
+					<div class="part-8">
 						{#each allLogs as log (log.id)}
-							<div class="hover:bg-muted/30 flex items-start gap-4 p-4 transition-colors">
+							<div class="inline-box-11">
 								<div
-									class="bg-muted flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
+									class="center-4"
 								>
-									<HugeiconsIcon icon={actionIcon(log.action)} class="h-4 w-4" />
+									<HugeiconsIcon icon={actionIcon(log.action)} class="icon-16" />
 								</div>
-								<div class="min-w-0 flex-1 space-y-1">
-									<div class="flex flex-wrap items-center gap-2">
-										<Badge variant={actionVariant(log.action)} class="text-xs">
+								<div class="stack-4">
+									<div class="inline-box-12">
+										<Badge variant={actionVariant(log.action)} class="copy-3">
 											{actionLabel(log.action)}
 										</Badge>
-										<span class="text-sm">
+										<span class="title">
 											by
 											<a
 												href="/user/{log.adminId}"
-												class="text-primary font-medium hover:underline"
+												class="link-2"
 											>
 												@{log.adminUsername}
 											</a>
 										</span>
 										{#if log.targetUserId && log.targetUsername}
-											<span class="text-muted-foreground text-sm">
+											<span class="note">
 												→
-												<a href="/user/{log.targetUserId}" class="font-medium hover:underline">
+												<a href="/user/{log.targetUserId}" class="link-3">
 													@{log.targetUsername}
 												</a>
 											</span>
 										{/if}
 									</div>
 									{#if log.details}
-										<p class="text-muted-foreground text-xs">{log.details}</p>
+										<p class="fine-print">{log.details}</p>
 									{/if}
 								</div>
-								<time class="text-muted-foreground flex-shrink-0 text-xs tabular-nums">
+								<time class="fine-print-6">
 									{formatTime(log.createdAt)}
 								</time>
 							</div>
@@ -201,8 +192,8 @@
 					</div>
 
 					{#if hasMore}
-						<div class="border-t p-4 text-center">
-							<button onclick={() => loadLogs()} class="text-primary text-sm hover:underline">
+						<div class="box">
+							<button onclick={() => loadLogs()} class="button-3">
 								Load more
 							</button>
 						</div>
@@ -212,3 +203,154 @@
 		</Card.Root>
 	</div>
 {/if}
+
+<style>
+	.center-3 {
+		display: flex;
+		height: 80vh;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(:where(.admin-logs-stack > :not(:last-child))) {
+		margin-bottom: 0;
+		border-bottom-style: solid;
+		border-top-style: solid;
+		border-top-width: 0;
+		border-bottom-width: 1px;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		padding: 1rem;
+	}
+
+	:global(.admin-logs-skeleton) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	:global(.admin-logs-skeleton-2) {
+		height: 1rem;
+		width: 12rem;
+	}
+
+	:global(.admin-logs-skeleton-3) {
+		height: 0.75rem;
+		width: 18rem;
+	}
+
+	:global(.admin-logs-skeleton-4) {
+		height: 0.75rem;
+		width: 7rem;
+	}
+
+	.note-8 {
+		padding-block: 4rem;
+		text-align: center;
+		color: var(--muted-foreground);
+	}
+
+	:global(.admin-logs-icon-40) {
+		margin-inline: auto;
+		margin-bottom: 0.75rem;
+		height: 2.5rem;
+		width: 2.5rem;
+		opacity: 30%;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		padding: 1rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.inline-box-11:hover {
+			background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		}
+	}
+
+	.center-4 {
+		display: flex;
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	.inline-box-12 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.link-2 {
+		font-weight: 500;
+		color: var(--primary);
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.link-3 {
+		font-weight: 500;
+	}
+
+	@media (hover: hover) {
+		.link-3:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.fine-print-6 {
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.box {
+		border-top-style: solid;
+		border-top-width: 1px;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.button-3 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--primary);
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			text-decoration-line: underline;
+		}
+	}
+</style>

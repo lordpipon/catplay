@@ -20,11 +20,76 @@
 	data-slot="dropdown-menu-sub-trigger"
 	data-inset={inset}
 	class={cn(
-		"data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		"dropdown-menu-sub-trigger",
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
-	<HugeiconsIcon icon={ArrowRight01Icon} class="ml-auto size-4" />
+	<HugeiconsIcon icon={ArrowRight01Icon} class="dropdown-menu-sub-trigger-icon-16" />
 </DropdownMenuPrimitive.SubTrigger>
+
+<style>
+	@layer ui {
+		:global(.dropdown-menu-sub-trigger) {
+			display: flex;
+			cursor: default;
+			align-items: center;
+			gap: 0.5rem;
+			border-radius: var(--radius-md);
+			padding-inline: 0.5rem;
+			padding-block: 0.375rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			outline-style: none;
+			-webkit-user-select: none;
+			user-select: none;
+		}
+
+		@media (forced-colors: active) {
+			:global(.dropdown-menu-sub-trigger) {
+				outline: 2px solid transparent;
+				outline-offset: 2px;
+			}
+		}
+
+		:global(.dropdown-menu-sub-trigger[data-highlighted]) {
+			background-color: var(--accent);
+			color: var(--accent-foreground);
+		}
+
+		:global(.dropdown-menu-sub-trigger[data-disabled]) {
+			pointer-events: none;
+			opacity: 50%;
+		}
+
+		:global(.dropdown-menu-sub-trigger[data-inset]) {
+			padding-left: 2rem;
+		}
+
+		:global(.dropdown-menu-sub-trigger[data-state="open"]) {
+			background-color: var(--accent);
+			color: var(--accent-foreground);
+		}
+
+		:global(.dropdown-menu-sub-trigger svg) {
+			pointer-events: none;
+			flex-shrink: 0;
+		}
+
+		:global(:where(.dropdown-menu-sub-trigger svg)) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		:global(.dropdown-menu-sub-trigger svg:not([class*='tone-'])) {
+			color: var(--muted-foreground);
+		}
+
+		:global(.dropdown-menu-sub-trigger-icon-16) {
+			margin-left: auto;
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+</style>

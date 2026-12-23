@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -134,7 +136,7 @@
 				}
 			}
 		} catch (err) {
-			toast.error('Failed', { description: err instanceof Error ? err.message : 'Unknown error' });
+			toast.error(m.failed(), { description: err instanceof Error ? err.message : m.unknown_error() });
 		} finally {
 			busy = false;
 		}
@@ -160,8 +162,8 @@
 			token = null;
 			if (!data.isAbort) gameResult = 'won';
 		} catch (err) {
-			toast.error('Failed to cash out', {
-				description: err instanceof Error ? err.message : 'Unknown error'
+			toast.error(m.failed_to_cash_out(), {
+				description: err instanceof Error ? err.message : m.unknown_error()
 			});
 		} finally {
 			busy = false;
@@ -193,8 +195,8 @@
 			bombFloor = null;
 			token = data.sessionToken;
 		} catch (err) {
-			toast.error('Failed to start', {
-				description: err instanceof Error ? err.message : 'Unknown error'
+			toast.error(m.failed_to_start(), {
+				description: err instanceof Error ? err.message : m.unknown_error()
 			});
 		}
 	}
@@ -213,14 +215,14 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Tower</CardTitle>
+		<CardTitle>{m.tower()}</CardTitle>
 		<CardDescription
-			>Climb the tower by picking safe tiles. Cash out before hitting a bomb!</CardDescription
+			>{m.climb_the_tower_by_picking_safe()}</CardDescription
 		>
 	</CardHeader>
 	<CardContent>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<div class="flex flex-col gap-0.75">
+		<div class="grid-box-3">
+			<div class="column-3">
 				{#each floorList as f}
 					{@const fs = floorStatus(f)}
 					{@const cfg = twr_difficulty_config[difficulty]}
@@ -245,36 +247,35 @@
 							class:mult-cleared={fs === 'cleared'}
 							>{calculateTowerMultiplier(f + 1, difficulty).toFixed(2)}x</span
 						>
-						<div class="flex flex-1 justify-center gap-2">
+						<div class="inline-box-9">
 							{#each Array(cfg.tiles) as _, t}
 								{@const ts = tileStatus(f, t, fs)}
 								{@const key = `${f}-${t}`}
 								<Button
-									class="border-border bg-card h-9 w-13 rounded-sm border p-0 transition-[background,border-color,transform] duration-120
-									{isActive
-										? 'border-primary/60! hover:bg-accent! hover:border-primary! animate-[tile-pulse_2s_ease-in-out_infinite] cursor-pointer'
-										: 'cursor-not-allowed'}
-									{ts === 'safe' ? 'cursor-default border-2! border-green-500! bg-green-500/20!' : ''}
+									class="tower-button {isActive
+										? 'tower-button-2'
+										: 'tower-button-3'}
+									{ts === 'safe' ? 'tower-button-4' : ''}
 									{ts === 'bomb'
-										? 'animate-[shake_0.4s_ease] cursor-default border-2! border-red-500! bg-red-500/30!'
+										? 'tower-button-5'
 										: ''}
-									{justRevealed === key ? 'animate-[pop_0.35s_ease_forwards]' : ''}"
+									{justRevealed === key ? 'tower-button-6' : ''}"
 									variant="ghost"
 									onclick={() => step(f, t)}
 									disabled={!isActive || busy}
-									aria-label="Tile {t + 1} floor {f + 1}"
+									aria-label={m.tile_t_floor_f({ t: t + 1, f: f + 1 })}
 								>
 									{#if ts === 'safe'}
 										<img
 											src="/facedev/avif/twoblade.avif"
-											alt="Safe"
-											class="h-5 w-5 object-contain"
+											alt={m.safe()}
+											class="image"
 										/>
 									{:else if ts === 'bomb'}
 										<img
 											src="/facedev/avif/bussin.avif"
-											alt="Bomb"
-											class="h-5 w-5 object-contain"
+											alt={m.bomb()}
+											class="image"
 										/>
 									{/if}
 								</Button>
@@ -284,15 +285,15 @@
 				{/each}
 			</div>
 
-			<div class="space-y-4">
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+			<div class="card-content-2">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
 				<div>
-					<label class="mb-2 block text-sm font-medium">Difficulty</label>
-					<div class="grid grid-cols-3 gap-2">
+					<label class="label">{m.difficulty()}</label>
+					<div class="grid-box-5">
 						{#each ['easy', 'medium', 'hard'] as TowerDifficulty[] as d}
 							<Button
 								variant={difficulty === d ? 'default' : 'outline'}
@@ -300,18 +301,17 @@
 								onclick={() => (difficulty = d)}
 								disabled={playing}
 							>
-								{twr_difficulty_config[d].label}
+								{translateText(twr_difficulty_config[d].label)}
 							</Button>
 						{/each}
 					</div>
-					<p class="text-muted-foreground mt-1 text-xs">
-						{twr_difficulty_config[difficulty].tiles - twr_difficulty_config[difficulty].bombs} safe /
-						{twr_difficulty_config[difficulty].tiles} tiles per floor
+					<p class="fine-print-3">
+						{m.tiles_safe_tiles2_tiles_per_floor({ tiles: twr_difficulty_config[difficulty].tiles - twr_difficulty_config[difficulty].bombs, tiles2: twr_difficulty_config[difficulty].tiles })}
 					</p>
 				</div>
 
 				<div>
-					<label for="tower-bet" class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label for="tower-bet" class="label">{m.bet_amount()}</label>
 					<Input
 						id="tower-bet"
 						type="text"
@@ -323,14 +323,14 @@
 						}}
 						onblur={() => (betDisplay = bet.toLocaleString())}
 						disabled={playing}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">
-						Max bet: {twr_difficulty_config[difficulty].maxBet.toLocaleString()}
+					<p class="fine-print-3">
+						{m.max_bet_maxbet({ maxBet: twr_difficulty_config[difficulty].maxBet.toLocaleString() })}
 					</p>
 				</div>
 
-				<div class="grid grid-cols-4 gap-2">
+				<div class="grid-box">
 					{#each [0.25, 0.5, 0.75, 1] as pct}
 						<Button
 							size="sm"
@@ -341,39 +341,39 @@
 								)}
 							disabled={playing}
 						>
-							{pct === 1 ? 'Max' : `${pct * 100}%`}
+							{pct === 1 ? m.max() : `${pct * 100}%`}
 						</Button>
 					{/each}
 				</div>
 
-				<div class="flex flex-col gap-2">
+				<div class="column-4">
 					{#if !playing}
-						<Button class="h-12 w-full text-lg" onclick={start} disabled={!canBet}>
-							Start Game
+						<Button class="button-2" onclick={start} disabled={!canBet}>
+							{m.start_game()}
 						</Button>
 					{:else}
-						<Button class="h-12 w-full text-lg" onclick={cashout} disabled={busy}>
-							{floor === 0 ? 'Abort Bet' : 'Cash Out'}
+						<Button class="button-2" onclick={cashout} disabled={busy}>
+							{floor === 0 ? m.abort_bet() : m.cash_out()}
 						</Button>
 					{/if}
 
 					{#if playing && floor > 0}
-						<div class="bg-muted/50 space-y-2 rounded-lg p-3">
-							<div class="flex justify-between">
-								<span class="text-sm">Profit:</span>
-								<span class="text-success text-sm font-medium"
+						<div class="tower-stack">
+							<div class="bar-2">
+								<span class="title">{m.profit()}</span>
+								<span class="copy-11"
 									>+{formatValue(bet * (multiplier - 1))}</span
 								>
 							</div>
-							<div class="flex justify-between">
-								<span class="text-sm">Next floor:</span>
-								<span class="text-sm"
+							<div class="bar-2">
+								<span class="title">{m.next_floor()}</span>
+								<span class="title"
 									>+{formatValue(bet * (calculateTowerMultiplier(floor + 1, difficulty) - 1))}</span
 								>
 							</div>
-							<div class="flex justify-between">
-								<span class="text-sm">Multiplier:</span>
-								<span class="text-sm font-medium">{multiplier.toFixed(2)}x</span>
+							<div class="bar-2">
+								<span class="title">{m.multiplier_2()}</span>
+								<span class="user-name">{multiplier.toFixed(2)}x</span>
 							</div>
 						</div>
 					{/if}
@@ -384,28 +384,104 @@
 </Card>
 
 <style>
-	.win-banner {
-		text-align: center;
-		font-weight: 700;
-		font-size: 13px;
-		padding: 6px 10px;
-		border-radius: calc(var(--radius) - 2px);
-		background: rgba(34, 197, 94, 0.15);
-		border: 1px solid rgba(34, 197, 94, 0.4);
-		color: rgb(34, 197, 94);
-		animation: fade-in 0.3s ease;
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1875rem;
 	}
 
-	.lose-banner {
-		text-align: center;
-		font-weight: 700;
-		font-size: 13px;
-		padding: 6px 10px;
-		border-radius: calc(var(--radius) - 2px);
-		background: rgba(239, 68, 68, 0.12);
-		border: 1px solid rgba(239, 68, 68, 0.35);
-		color: rgb(239, 68, 68);
-		animation: fade-in 0.3s ease;
+	.inline-box-9 {
+		display: flex;
+		flex: 1;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+
+	:global(.tower-button) {
+		height: 2.25rem;
+		width: 3.25rem;
+		border-radius: var(--radius-sm);
+		border-style: solid;
+		border-width: 1px;
+		border-color: var(--border);
+		background-color: var(--card);
+		padding: 0;
+		transition-property: background,border-color,transform;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 120ms;
+	}
+
+	.image {
+		height: 1.25rem;
+		width: 1.25rem;
+		object-fit: contain;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+
+	.column-4 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	:global(.tower-stack) {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.tower-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--success);
+	}
+
+	:global(.tower-button-2) {
+		animation: tile-pulse 2s ease-in-out infinite;
+		cursor: pointer;
+		border-color: color-mix(in oklab, var(--primary) 60%, transparent) !important;
+	}
+
+	@media (hover: hover) {
+		:global(.tower-button-2:hover) {
+			border-color: var(--primary) !important;
+			background-color: var(--accent) !important;
+		}
+	}
+
+	:global(.tower-button-3) {
+		cursor: not-allowed;
+	}
+
+	:global(.tower-button-4) {
+		cursor: default;
+		border-style: solid !important;
+		border-width: 2px !important;
+		border-color: oklch(72.3% 0.219 149.579) !important;
+		background-color: color-mix(in oklab, oklch(72.3% 0.219 149.579) 20%, transparent) !important;
+	}
+
+	:global(.tower-button-5) {
+		animation: shake 0.4s ease;
+		cursor: default;
+		border-style: solid !important;
+		border-width: 2px !important;
+		border-color: oklch(63.7% 0.237 25.331) !important;
+		background-color: color-mix(in oklab, oklch(63.7% 0.237 25.331) 30%, transparent) !important;
+	}
+
+	:global(.tower-button-6) {
+		animation: pop 0.35s ease forwards;
 	}
 
 	.tower-floor {

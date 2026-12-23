@@ -189,7 +189,8 @@ export async function GET({ params, url }) {
 					and(
 						eq(transaction.coinId, coinData.id),
 						gte(transaction.timestamp, sinceDate),
-						lt(transaction.timestamp, beforeDate)
+						lt(transaction.timestamp, beforeDate),
+						eq(transaction.viaPromo, false)
 					)
 				)
 				.orderBy(desc(transaction.timestamp))

@@ -2,6 +2,7 @@
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Avatar from '$lib/components/ui/avatar';
+	import { promoSentence } from '$lib/utils/promo';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -25,7 +26,6 @@
 		GiftIcon,
 		Shield01Icon,
 		Ticket01Icon,
-		PiggyBankIcon,
 		Analytics01Icon,
 		JusticeScale01Icon,
 		ShieldUserIcon,
@@ -70,33 +70,44 @@
 	import { ARCADE_STATS, fetchArcadeStats } from '$lib/stores/arcade-stats';
 	import { GEMS_BALANCE, fetchGemsBalance } from '$lib/stores/gems';
 	import { CHAT_UNREAD_COUNT } from '$lib/stores/chat';
-	import { _ } from 'svelte-i18n';
-	import { hasFlag, UserFlags } from '$lib/data/flags';
+	import { m } from '$lib/paraglide/messages';
+	import { hasFlag } from '$lib/data/flags';
 
 	const data = {
 		navMain: [
-			{ title: $_('page_names.home'), url: '/', icon: Home03Icon },
-			{ title: $_('page_names.market'), url: '/market', icon: Store01Icon },
-			{ title: $_('page_names.hopium'), url: '/hopium', icon: ArrowUpDownIcon },
-			{ title: $_('page_names.arcade'), url: '/arcade', icon: Joystick04Icon },
-			{ title: $_('page_names.lottery'), url: '/lottery', icon: Money01Icon },
-			{ title: $_('page_names.leaderboard'), url: '/leaderboard', icon: ChampionIcon },
-			{ title: $_('page_names.season'), url: '/season', icon: PodiumIcon },
-			{ title: $_('page_names.shop'), url: '/shop', icon: ShoppingBasket01Icon },
-			{ title: $_('page_names.achievements'), url: '/achievements', icon: Award05Icon },
-			{ title: $_('page_names.groups'), url: '/groups', icon: UserGroupIcon },
-			{ title: $_('page_names.portfolio'), url: '/portfolio', icon: Briefcase01Icon },
-			{ title: $_('page_names.treemap'), url: '/treemap', icon: Analytics01Icon },
-			{ title: $_('page_names.create_coin'), url: '/coin/create', icon: Coins02Icon },
-			{ title: $_('page_names.notifications'), url: '/notifications', icon: Notification01Icon },
-			{ title: 'Messages', url: '/chat', icon: Message01Icon },
-			{ title: 'VIP', url: '/vip', icon: CrownIcon },
-			{ title: 'Battlepass', url: '/battlepass', icon: Award05Icon },
-			{ title: 'Quests', url: '/quests', icon: File01Icon },
-			{ title: 'Updates', url: '/updates', icon: News01Icon },
-			{ title: $_('page_names.about'), url: '/about', icon: InformationCircleIcon },
+			{ title: m.home(), url: '/', icon: Home03Icon },
+			{ title: m.market(), url: '/market', icon: Store01Icon },
+			{ title: m.hopium(), url: '/hopium', icon: ArrowUpDownIcon },
+			{ title: m.arcade(), url: '/arcade', icon: Joystick04Icon },
+			{ title: m.lottery(), url: '/lottery', icon: Money01Icon },
+			{ title: m.leaderboard(), url: '/leaderboard', icon: ChampionIcon },
+			{ title: m.season(), url: '/season', icon: PodiumIcon },
+			{ title: m.shop(), url: '/shop', icon: ShoppingBasket01Icon },
+			{ title: m.achievements(), url: '/achievements', icon: Award05Icon },
+			{ title: m.groups(), url: '/groups', icon: UserGroupIcon },
+			{ title: m.portfolio(), url: '/portfolio', icon: Briefcase01Icon },
+			{ title: m.treemap(), url: '/treemap', icon: Analytics01Icon },
+			{ title: m.create_coin(), url: '/coin/create', icon: Coins02Icon },
+			{ title: m.notifications(), url: '/notifications', icon: Notification01Icon },
+			{ title: m.messages(), url: '/chat', icon: Message01Icon },
+			{ title: m.vip(), url: '/vip', icon: CrownIcon },
+			{ title: m.battlepass(), url: '/battlepass', icon: Award05Icon },
+			{ title: m.quests(), url: '/quests', icon: File01Icon },
+			{ title: m.updates(), url: '/updates', icon: News01Icon },
+			{ title: m.about(), url: '/about', icon: InformationCircleIcon },
 		]
 	};
+
+	const groupDefs = [
+		{ label: m.trade(), urls: ['/', '/market', '/portfolio', '/coin/create', '/treemap'] },
+		{ label: m.play(), urls: ['/arcade', '/hopium', '/lottery', '/shop', '/vip'] },
+		{ label: m.progress(), urls: ['/leaderboard', '/season', '/battlepass', '/quests', '/achievements'] },
+		{ label: m.community(), urls: ['/notifications', '/chat', '/groups', '/updates', '/about'] }
+	];
+	const navGroups = groupDefs.map((group) => ({
+		label: group.label,
+		items: group.urls.map((url) => data.navMain.find((item) => item.url === url)!)
+	}));
 
 	type MenuButtonProps = HTMLAttributes<HTMLAnchorElement | HTMLButtonElement>;
 
@@ -176,26 +187,102 @@
 <PromoCodeDialog bind:open={showPromoCode} />
 <UserManualModal bind:open={showUserManual} />
 <SendMoneyModal bind:open={showSendMoney} />
-<Sidebar.Root collapsible="offcanvas">
+<Sidebar.Root collapsible="offcanvas" role="navigation" aria-label={m.main_menu()}>
 	<Sidebar.Header>
-		<div class="flex items-center gap-2 px-2 py-2">
-			<img src="/catplay.png" class="h-5 w-5" alt={SITE_NAME} />
-			<div class="flex items-center gap-2">
-				<span class="text-base font-semibold">{SITE_NAME}</span>
+		<a href="/" onclick={() => setOpenMobile(false)} class="group/logo link-2">
+			<span class="cat-ears copy-11">
+				<img src="/catplay.png" class="image" alt="" />
+			</span>
+			<span class="column-3">
+				<span class="font-display figure-4">{SITE_NAME}</span>
 				{#if hasFlag($USER_DATA?.flags, 'IS_HEAD_ADMIN')}
-					<span class="text-muted-foreground text-xs">| HeadAdmin</span>
+					<span class="fine-print">{m.headadmin()}</span>
 				{:else if hasFlag($USER_DATA?.flags, 'IS_ADMIN')}
-					<span class="text-muted-foreground text-xs">| Admin</span>
+					<span class="fine-print">{m.admin()}</span>
 				{/if}
-			</div>
-		</div>
+			</span>
+		</a>
 	</Sidebar.Header>
 
 	<Sidebar.Content>
-		<Sidebar.Group>
+		{#if $USER_DATA}
+			<Sidebar.Group>
+				<Sidebar.GroupContent>
+					<div class="app-sidebar-stack">
+						{#if !$PORTFOLIO_SUMMARY}
+							<div class="bar">
+								<div class="inline-box"><Skeleton class="app-sidebar-skeleton" /><Skeleton class="skeleton" /></div>
+								<Skeleton class="app-sidebar-skeleton-2" />
+							</div>
+							<div class="stack-2">
+								<div class="bar-2"><Skeleton class="app-sidebar-skeleton-3" /><Skeleton class="skeleton-6" /></div>
+								<div class="bar-2"><Skeleton class="app-sidebar-skeleton-4" /><Skeleton class="skeleton-6" /></div>
+							</div>
+						{:else}
+							<div class="bar-7">
+								<div class="inline-box">
+									<HugeiconsIcon icon={Wallet01Icon} class="icon-16-2" />
+									<span class="copy-12">{m.total_value()}</span>
+								</div>
+								<Badge variant="secondary" class="badge">${formatCurrency($PORTFOLIO_SUMMARY.totalValue)}</Badge>
+							</div>
+							<div class="app-sidebar-stack-2">
+								<div class="bar">
+									<span>{m.cash_2()}</span>
+									<span class="inline-box-4">
+										<span class="copy-13">${formatCurrency($PORTFOLIO_SUMMARY.baseCurrencyBalance)}</span>
+										<button aria-label={m.send_money()}
+											type="button"
+											title={m.send_money()}
+											onclick={handleSendMoneyClick}
+											class="button-3"
+										>
+											<HugeiconsIcon icon={SentIcon} size={12} strokeWidth={2} />
+										</button>
+									</span>
+								</div>
+								<div class="bar-2">
+									<span>{m.coins_2()}</span>
+									<span class="copy-13">${formatCurrency($PORTFOLIO_SUMMARY.totalCoinValue)}</span>
+								</div>
+								{#if $GEMS_BALANCE !== null}
+									<div class="bar-2">
+										<span>{m.gems()}</span>
+										<span class="badge" style="color: var(--gems)">
+											<HugeiconsIcon icon={GemIcon} size={14} strokeWidth={2} style="display: inline; vertical-align: middle; color: var(--gems)" />
+											{$GEMS_BALANCE.toLocaleString()}
+										</span>
+									</div>
+								{/if}
+							</div>
+						{/if}
+					</div>
+				</Sidebar.GroupContent>
+			</Sidebar.Group>
+		{/if}
+
+		{#if $USER_DATA}
+			<Sidebar.Group>
+				<Sidebar.GroupContent>
+					<div class="spaced-5">
+						{#if !$PORTFOLIO_SUMMARY}
+							<div class="stack"><Skeleton class="app-sidebar-skeleton-5" /></div>
+						{:else}
+							<DailyRewards />
+						{/if}
+					</div>
+				</Sidebar.GroupContent>
+			</Sidebar.Group>
+		{/if}
+
+		{#each navGroups as group (group.label)}
+		<Sidebar.Group class="app-sidebar-sidebar-group">
+			<Sidebar.GroupLabel class="font-display app-sidebar-sidebar-group-label">
+				{group.label}
+			</Sidebar.GroupLabel>
 			<Sidebar.GroupContent>
 				<Sidebar.Menu>
-					{#each data.navMain as item}
+					{#each group.items as item (item.url)}
 						{@const active = isNavActive(item.url, page.url.pathname)}
 						<Sidebar.MenuItem>
 							<Sidebar.MenuButton isActive={active}>
@@ -205,22 +292,25 @@
 										aria-current={active ? 'page' : undefined}
 										data-active={active}
 										onclick={() => handleNavClick(item.title)}
-										class={`${props.class} h-7! ${(item.title === 'Notifications' || item.title === 'Messages') && !$USER_DATA ? 'pointer-events-none opacity-50' : ''}`}
+										class={`${props.class} app-sidebar-link ${(item.url === '/notifications' || item.url === '/chat') && !$USER_DATA ? 'app-sidebar-dimmed' : ''}`}
 									>
 										<HugeiconsIcon icon={item.icon} />
 										<span>{item.title}</span>
-										{#if item.title === 'Notifications' && $UNREAD_COUNT > 0 && $USER_DATA}
-											<Sidebar.MenuBadge class="bg-primary text-primary-foreground">
+										{#if active}
+											<span class="paw-icon copy-14" aria-hidden="true"></span>
+										{/if}
+										{#if item.url === '/notifications' && $UNREAD_COUNT > 0 && $USER_DATA}
+											<Sidebar.MenuBadge class="app-sidebar-sidebar-menu-badge">
 												{$UNREAD_COUNT > 99 ? '99+' : $UNREAD_COUNT}
 											</Sidebar.MenuBadge>
 										{/if}
-										{#if item.title === 'Achievements' && $NEW_ACHIEVEMENTS_COUNT > 0 && $USER_DATA}
-											<Sidebar.MenuBadge class="bg-yellow-500 text-black">
+										{#if item.url === '/achievements' && $NEW_ACHIEVEMENTS_COUNT > 0 && $USER_DATA}
+											<Sidebar.MenuBadge class="app-sidebar-sidebar-menu-badge-2">
 												{$NEW_ACHIEVEMENTS_COUNT > 99 ? '99+' : $NEW_ACHIEVEMENTS_COUNT}
 											</Sidebar.MenuBadge>
 										{/if}
-										{#if item.title === 'Messages' && $CHAT_UNREAD_COUNT > 0 && $USER_DATA}
-											<Sidebar.MenuBadge class="bg-primary text-primary-foreground">
+										{#if item.url === '/chat' && $CHAT_UNREAD_COUNT > 0 && $USER_DATA}
+											<Sidebar.MenuBadge class="app-sidebar-sidebar-menu-badge">
 												{$CHAT_UNREAD_COUNT > 99 ? '99+' : $CHAT_UNREAD_COUNT}
 											</Sidebar.MenuBadge>
 										{/if}
@@ -232,148 +322,82 @@
 				</Sidebar.Menu>
 			</Sidebar.GroupContent>
 		</Sidebar.Group>
-
-		{#if $USER_DATA}
-			<Sidebar.Group>
-				<Sidebar.GroupContent>
-					<div class="px-2 py-1">
-						{#if !$PORTFOLIO_SUMMARY}
-							<div class="space-y-2"><Skeleton class="h-8 w-full rounded" /></div>
-						{:else}
-							<DailyRewards />
-						{/if}
-					</div>
-				</Sidebar.GroupContent>
-			</Sidebar.Group>
-		{/if}
+		{/each}
 
 		<Sidebar.Group>
-			<Sidebar.GroupLabel class="flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<HugeiconsIcon icon={Activity01Icon} class="h-4 w-4" />
-					<span>Live Trades</span>
+			<Sidebar.GroupLabel class="bar">
+				<div class="inline-box">
+					<HugeiconsIcon icon={Activity01Icon} class="icon-16" />
+					<span>{m.live_trades()}</span>
 				</div>
-				<button onclick={handleLiveTradesClick} class="text-muted-foreground hover:text-foreground cursor-pointer text-xs transition-colors">
-					View All
+				<button onclick={handleLiveTradesClick} class="button-4">
+					{m.view_all()}
 				</button>
 			</Sidebar.GroupLabel>
 			<Sidebar.GroupContent>
-				<div class="space-y-1 px-2 py-1">
+				<div class="app-sidebar-stack-3">
 					{#if $isLoadingTrades}
 						{#each Array(5) as _, i}
-							<div class="flex items-center gap-2 py-1 text-xs">
-								<div class="flex items-center gap-1">
-									<Skeleton class="h-3 w-3 rounded-full" />
-									<Skeleton class="h-4 w-8" />
+							<div class="inline-box-9">
+								<div class="inline-box-4">
+									<Skeleton class="app-sidebar-skeleton-6" />
+									<Skeleton class="app-sidebar-skeleton-7" />
 								</div>
-								<div class="flex-1"><div class="flex items-center gap-1"><Skeleton class="h-3 w-12" /><Skeleton class="h-3 w-28" /></div></div>
+								<div class="part"><div class="inline-box-4"><Skeleton class="skeleton-6" /><Skeleton class="app-sidebar-skeleton-8" /></div></div>
 							</div>
 						{/each}
 					{:else if $liveTradesStore.length === 0}
-						<div class="text-muted-foreground py-2 text-center text-xs">No big trades yet...</div>
+						<div class="fine-print-6">{m.no_big_trades_yet()}</div>
 					{:else}
 						{#each $liveTradesStore.slice(0, 5) as trade, index (`${trade.timestamp}-${trade.username}-${trade.coinSymbol}-${index}`)}
 							<button
 								onclick={() => handleTradeClick(trade.coinSymbol, trade)}
-								class="hover:bg-muted/50 flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1 text-left text-xs transition-colors"
+								class="button-5"
 							>
-								<div class="flex items-center gap-1">
+								{#if trade.viaPromo}
+									<span class="tone-muted">{promoSentence(trade.username, trade.promoCreator, trade.totalValue, trade.amount, trade.coinSymbol)}</span>
+								{:else}
+								<div class="inline-box-4">
 									{#if trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT'}
-										<HugeiconsIcon icon={Activity01Icon} class="h-3 w-3 text-blue-500" />
-										<Badge variant="outline" class="h-4 border-blue-500 px-1 py-0 text-[10px] text-blue-500">
-											{trade.type === 'TRANSFER_IN' ? 'REC' : 'SENT'}
+										<HugeiconsIcon icon={Activity01Icon} class="app-sidebar-icon-12" />
+										<Badge variant="outline" class="app-sidebar-badge">
+											{trade.type === 'TRANSFER_IN' ? m.rec() : m.sent()}
 										</Badge>
 									{:else if trade.type === 'BUY'}
-										<HugeiconsIcon icon={TradeUpIcon} class="h-3 w-3 text-green-500" />
-										<Badge variant="outline" class="h-4 border-green-500 px-1 py-0 text-[10px] text-green-500">BUY</Badge>
+										<HugeiconsIcon icon={TradeUpIcon} class="app-sidebar-icon-12-2" />
+										<Badge variant="outline" class="app-sidebar-badge-2">{m.buy()}</Badge>
 									{:else}
-										<HugeiconsIcon icon={TradeDownIcon} class="h-3 w-3 text-red-500" />
-										<Badge variant="outline" class="h-4 border-red-500 px-1 py-0 text-[10px] text-red-500">SELL</Badge>
+										<HugeiconsIcon icon={TradeDownIcon} class="app-sidebar-icon-12-3" />
+										<Badge variant="outline" class="app-sidebar-badge-3">{m.sell()}</Badge>
 									{/if}
 								</div>
-								<div class="flex-1 truncate">
-									<div class="flex items-center gap-1">
+								<div class="part-9">
+									<div class="inline-box-4">
 										{#if trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT'}
-											<span class="text-foreground font-medium">
+											<span class="copy-15">
 												{#if trade.coinSymbol === 'gems'}
-													{trade.totalValue} gems
+													{m.totalvalue_gems({ totalValue: trade.totalValue })}
 												{:else}
 													{formatValue(trade.totalValue)}
 												{/if}
 											</span>
-											{#if trade.amount > 0 && trade.coinSymbol !== 'gems'}<span class="text-muted-foreground">*{trade.coinSymbol}</span>{/if}
-											<span class="text-muted-foreground">{trade.type === 'TRANSFER_IN' ? 'to' : 'from'}</span>
+											{#if trade.amount > 0 && trade.coinSymbol !== 'gems'}<span class="tone-muted">*{trade.coinSymbol}</span>{/if}
+											<span class="tone-muted">{trade.type === 'TRANSFER_IN' ? m.to_2() : m.from()}</span>
 										{:else}
-											<span class="text-foreground font-medium">{formatValue(trade.totalValue)}</span>
-											<span class="text-muted-foreground">*{trade.coinSymbol}</span>
-											<span class="text-muted-foreground">by</span>
+											<span class="copy-15">{formatValue(trade.totalValue)}</span>
+											<span class="tone-muted">*{trade.coinSymbol}</span>
+											<span class="tone-muted">{m.by()}</span>
 										{/if}
-										<span class="text-muted-foreground">@{trade.username}</span>
+										<span class="tone-muted">@{trade.username}</span>
 									</div>
 								</div>
+								{/if}
 							</button>
 						{/each}
 					{/if}
 				</div>
 			</Sidebar.GroupContent>
 		</Sidebar.Group>
-
-		{#if $USER_DATA}
-			<Sidebar.Group>
-				<Sidebar.GroupLabel>Portfolio</Sidebar.GroupLabel>
-				<Sidebar.GroupContent>
-					<div class="space-y-2 px-2 py-1">
-						{#if !$PORTFOLIO_SUMMARY}
-							<div class="flex items-center justify-between">
-								<div class="flex items-center gap-2"><Skeleton class="h-4 w-4 rounded" /><Skeleton class="h-4 w-16" /></div>
-								<Skeleton class="h-5 w-16 rounded" />
-							</div>
-							<div class="space-y-1">
-								<div class="flex justify-between"><Skeleton class="h-3 w-8" /><Skeleton class="h-3 w-12" /></div>
-								<div class="flex justify-between"><Skeleton class="h-3 w-10" /><Skeleton class="h-3 w-12" /></div>
-							</div>
-						{:else}
-							<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-								<div class="flex items-center gap-2">
-									<HugeiconsIcon icon={Wallet01Icon} class="text-muted-foreground h-4 w-4" />
-									<span class="whitespace-nowrap text-sm font-medium">Total Value</span>
-								</div>
-								<Badge variant="secondary" class="font-mono">${formatCurrency($PORTFOLIO_SUMMARY.totalValue)}</Badge>
-							</div>
-							<div class="text-muted-foreground space-y-1 text-xs">
-								<div class="flex items-center justify-between">
-									<span>Cash:</span>
-									<span class="flex items-center gap-1">
-										<span class="font-mono" style="color: #00ff0d">${formatCurrency($PORTFOLIO_SUMMARY.baseCurrencyBalance)}</span>
-										<button
-											type="button"
-											title="Send money"
-											onclick={handleSendMoneyClick}
-											class="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ml-0.5 flex size-4 cursor-pointer items-center justify-center rounded text-muted-foreground"
-										>
-											<HugeiconsIcon icon={SentIcon} size={12} strokeWidth={2} />
-										</button>
-									</span>
-								</div>
-								<div class="flex justify-between">
-									<span>Coins:</span>
-									<span class="font-mono" style="color: #00ff0d">${formatCurrency($PORTFOLIO_SUMMARY.totalCoinValue)}</span>
-								</div>
-								{#if $GEMS_BALANCE !== null}
-									<div class="flex justify-between">
-										<span>Gems:</span>
-										<span class="font-mono" style="color: #ca00ff">
-											<HugeiconsIcon icon={GemIcon} size={14} strokeWidth={2} style="display: inline; vertical-align: middle; color: #ca00ff" />
-											{$GEMS_BALANCE.toLocaleString()}
-										</span>
-									</div>
-								{/if}
-							</div>
-						{/if}
-					</div>
-				</Sidebar.GroupContent>
-			</Sidebar.Group>
-		{/if}
 	</Sidebar.Content>
 
 	{#if $USER_DATA}
@@ -383,71 +407,71 @@
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
-								<Sidebar.MenuButton size="lg" class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" {...props}>
-									<Avatar.Root class="size-8 rounded-lg">
+								<Sidebar.MenuButton size="lg" class="app-sidebar-sidebar-menu-button" {...props}>
+									<Avatar.Root class="app-sidebar-avatar">
 										<Avatar.Image src={getPublicUrl($USER_DATA.image)} alt={$USER_DATA.name} />
-										<Avatar.Fallback class="rounded-lg">?</Avatar.Fallback>
+										<Avatar.Fallback class="app-sidebar-avatar-fallback">?</Avatar.Fallback>
 									</Avatar.Root>
-									<div class="grid flex-1 text-left text-sm leading-tight">
-										<span class="truncate font-medium">{$USER_DATA.name}</span>
-										<span class="truncate text-xs">@{$USER_DATA.username}</span>
+									<div class="grid-box-5">
+										<span class="ellipsis-5">{$USER_DATA.name}</span>
+										<span class="ellipsis-6">@{$USER_DATA.username}</span>
 									</div>
-									<HugeiconsIcon icon={ArrowDown01Icon} class="ml-auto size-4" />
+									<HugeiconsIcon icon={ArrowDown01Icon} class="app-sidebar-icon-16" />
 								</Sidebar.MenuButton>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content class="w-(--bits-dropdown-menu-anchor-width) min-w-56 rounded-lg p-2" side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={12}>
-							<DropdownMenu.Label class="p-0 font-normal">
-								<div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-									<Avatar.Root class="size-8 rounded-lg">
+						<DropdownMenu.Content class="app-sidebar-dropdown-menu-content" side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={12}>
+							<DropdownMenu.Label class="app-sidebar-dropdown-menu-label">
+								<div class="inline-box-10">
+									<Avatar.Root class="app-sidebar-avatar">
 										<Avatar.Image src={getPublicUrl($USER_DATA.image)} alt={$USER_DATA.name} />
-										<Avatar.Fallback class="rounded-lg">?</Avatar.Fallback>
+										<Avatar.Fallback class="app-sidebar-avatar-fallback">?</Avatar.Fallback>
 									</Avatar.Root>
-									<div class="grid flex-1 text-left text-sm leading-tight">
-										<span class="truncate font-medium">{$USER_DATA.name}</span>
-										<span class="truncate text-xs">@{$USER_DATA.username}</span>
+									<div class="grid-box-5">
+										<span class="ellipsis-5">{$USER_DATA.name}</span>
+										<span class="ellipsis-6">@{$USER_DATA.username}</span>
 									</div>
 								</div>
 							</DropdownMenu.Label>
 							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
-								<DropdownMenu.Item onclick={handleAccountClick}><HugeiconsIcon icon={UserIcon} />Account</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={handleSettingsClick}><HugeiconsIcon icon={Settings01Icon} />Settings</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={handlePrestigeClick}><HugeiconsIcon icon={CrownIcon} />Prestige</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handleAccountClick}><HugeiconsIcon icon={UserIcon} />{m.account()}</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handleSettingsClick}><HugeiconsIcon icon={Settings01Icon} />{m.settings()}</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handlePrestigeClick}><HugeiconsIcon icon={CrownIcon} />{m.prestige()}</DropdownMenu.Item>
 							</DropdownMenu.Group>
 							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
-								<DropdownMenu.Item onclick={handleAPIClick}><HugeiconsIcon icon={Key01Icon} />API</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={() => { showPromoCode = true; setOpenMobile(false); }}><HugeiconsIcon icon={GiftIcon} />Promo code</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={handleUserManualClick}><HugeiconsIcon icon={BookOpen01Icon} />User Manual</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handleAPIClick}><HugeiconsIcon icon={Key01Icon} />{m.api()}</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={() => { showPromoCode = true; setOpenMobile(false); }}><HugeiconsIcon icon={GiftIcon} />{m.promo_code()}</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handleUserManualClick}><HugeiconsIcon icon={BookOpen01Icon} />{m.user_manual()}</DropdownMenu.Item>
 								<DropdownMenu.Item onclick={handleModeToggle}>
-									{#if mode.current === 'light'}<HugeiconsIcon icon={Moon01Icon} />Dark Mode{:else}<HugeiconsIcon icon={Sun01Icon} />Light Mode{/if}
+									{#if mode.current === 'light'}<HugeiconsIcon icon={Moon01Icon} />{m.dark_mode()}{:else}<HugeiconsIcon icon={Sun01Icon} />{m.light_mode()}{/if}
 								</DropdownMenu.Item>
 							</DropdownMenu.Group>
 							{#if hasFlag($USER_DATA?.flags, 'IS_ADMIN', 'IS_HEAD_ADMIN')}
 								<DropdownMenu.Separator />
 								<DropdownMenu.Group>
 									{#if hasFlag($USER_DATA?.flags, 'IS_HEAD_ADMIN')}
-										<DropdownMenu.Item onclick={handleHeadAdminClick} class="text-orange-500 focus:bg-orange-500/10 focus:text-orange-500!">
-											<HugeiconsIcon icon={Shield01Icon} class="text-orange-500" />Head Admin Panel
+										<DropdownMenu.Item onclick={handleHeadAdminClick} class="app-sidebar-dropdown-menu-item">
+											<HugeiconsIcon icon={Shield01Icon} class="app-sidebar-icon" />{m.head_admin_panel()}
 										</DropdownMenu.Item>
 									{/if}
 									{#if hasFlag($USER_DATA.flags, 'IS_ADMIN', 'IS_HEAD_ADMIN')}
-										<DropdownMenu.Item onclick={handleAdminClick} class="text-primary hover:text-primary!"><HugeiconsIcon icon={Shield01Icon} class="text-primary" />Admin Panel</DropdownMenu.Item>
-										<DropdownMenu.Item onclick={handleUserManagementClick} class="text-primary hover:text-primary!"><HugeiconsIcon icon={LegalHammerIcon} class="text-primary" />User Management</DropdownMenu.Item>
-										<DropdownMenu.Item onclick={handlePromoCodesClick} class="text-primary hover:text-primary!"><HugeiconsIcon icon={Ticket01Icon} class="text-primary" />Manage codes</DropdownMenu.Item>
-										<DropdownMenu.Item onclick={handleAdminLogsClick} class="text-primary hover:text-primary!"><HugeiconsIcon icon={Shield01Icon} class="text-primary" />Admin Logs</DropdownMenu.Item>
+										<DropdownMenu.Item onclick={handleAdminClick} class="app-sidebar-dropdown-menu-item-2"><HugeiconsIcon icon={Shield01Icon} class="app-sidebar-tone-primary" />{m.admin_panel()}</DropdownMenu.Item>
+										<DropdownMenu.Item onclick={handleUserManagementClick} class="app-sidebar-dropdown-menu-item-2"><HugeiconsIcon icon={LegalHammerIcon} class="app-sidebar-tone-primary" />{m.user_management()}</DropdownMenu.Item>
+										<DropdownMenu.Item onclick={handlePromoCodesClick} class="app-sidebar-dropdown-menu-item-2"><HugeiconsIcon icon={Ticket01Icon} class="app-sidebar-tone-primary" />{m.manage_codes()}</DropdownMenu.Item>
+										<DropdownMenu.Item onclick={handleAdminLogsClick} class="app-sidebar-dropdown-menu-item-2"><HugeiconsIcon icon={Shield01Icon} class="app-sidebar-tone-primary" />{m.admin_logs()}</DropdownMenu.Item>
 									{/if}
 								</DropdownMenu.Group>
 							{/if}
 							<DropdownMenu.Separator />
 							<DropdownMenu.Group>
-								<DropdownMenu.Item onclick={handleTermsClick}><HugeiconsIcon icon={JusticeScale01Icon} />Terms of Service</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={handlePrivacyClick}><HugeiconsIcon icon={ShieldUserIcon} />Privacy Policy</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handleTermsClick}><HugeiconsIcon icon={JusticeScale01Icon} />{m.terms_of_service()}</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={handlePrivacyClick}><HugeiconsIcon icon={ShieldUserIcon} />{m.privacy_policy()}</DropdownMenu.Item>
 							</DropdownMenu.Group>
 							<DropdownMenu.Separator />
 							<DropdownMenu.Item onclick={() => { USER_DATA.set(null); signOut().finally(() => { window.location.reload(); }); }}>
-								<HugeiconsIcon icon={Logout01Icon} />Log out
+								<HugeiconsIcon icon={Logout01Icon} />{m.log_out()}
 							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
@@ -458,15 +482,15 @@
 		<Sidebar.Footer>
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
-					<Button class="w-full" onclick={() => { shouldSignIn = true; setOpenMobile(false); }}>
-						Sign In
+					<Button class="button" onclick={() => { shouldSignIn = true; setOpenMobile(false); }}>
+						{m.sign_in()}
 					</Button>
 				</Sidebar.MenuItem>
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton>
 						{#snippet child({ props }: { props: MenuButtonProps })}
 							<a href="/legal/terms" onclick={handleTermsClick} class={`${props.class}`}>
-								<HugeiconsIcon icon={JusticeScale01Icon} /><span>Terms of Service</span>
+								<HugeiconsIcon icon={JusticeScale01Icon} /><span>{m.terms_of_service()}</span>
 							</a>
 						{/snippet}
 					</Sidebar.MenuButton>
@@ -475,7 +499,7 @@
 					<Sidebar.MenuButton>
 						{#snippet child({ props }: { props: MenuButtonProps })}
 							<a href="/legal/privacy" onclick={handlePrivacyClick} class={`${props.class}`}>
-								<HugeiconsIcon icon={ShieldUserIcon} /><span>Privacy Policy</span>
+								<HugeiconsIcon icon={ShieldUserIcon} /><span>{m.privacy_policy()}</span>
 							</a>
 						{/snippet}
 					</Sidebar.MenuButton>
@@ -484,3 +508,424 @@
 		</Sidebar.Footer>
 	{/if}
 </Sidebar.Root>
+
+<style>
+	.link-2 {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding-inline: 0.25rem;
+		padding-top: 0.75rem;
+		padding-bottom: 0.25rem;
+	}
+
+	.copy-11 {
+		display: block;
+		flex-shrink: 0;
+		--ear-color: var(--primary);
+	}
+
+	.copy-11::before {
+		left: 0.25rem !important;
+		height: 0.75rem !important;
+		content: "";
+		width: 0.875rem !important;
+	}
+
+	.copy-11::after {
+		left: 22px !important;
+		height: 0.75rem !important;
+		content: "";
+		width: 0.875rem !important;
+	}
+
+	.image {
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--radius-2xl);
+		box-shadow: 0 0 0 2px var(--primary);
+	}
+
+	.column-3 {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		line-height: 1.25;
+	}
+
+	.figure-4 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	:global(.app-sidebar-stack) {
+		border-radius: var(--radius-2xl);
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--card);
+		padding: 0.75rem;
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	}
+
+	:global(:where(.app-sidebar-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+		box-shadow: none;
+	}
+
+	:global(.app-sidebar-skeleton) {
+		height: 1rem;
+		width: 1rem;
+		border-radius: 0.25rem;
+	}
+
+	:global(.app-sidebar-skeleton-2) {
+		height: 1.25rem;
+		width: 4rem;
+		border-radius: 0.25rem;
+	}
+
+	:global(.app-sidebar-skeleton-3) {
+		height: 0.75rem;
+		width: 2rem;
+	}
+
+	:global(.app-sidebar-skeleton-4) {
+		height: 0.75rem;
+		width: 2.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: 0.5rem;
+		row-gap: 0.25rem;
+	}
+
+	.copy-12 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	:global(.app-sidebar-stack-2) {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(:where(.app-sidebar-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.copy-13 {
+		font-weight: 700;
+		color: var(--success);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.button-3 {
+		margin-left: 0.125rem;
+		display: flex;
+		width: 1rem;
+		height: 1rem;
+		cursor: pointer;
+		align-items: center;
+		justify-content: center;
+		border-radius: 0.25rem;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			background-color: var(--sidebar-accent);
+			color: var(--sidebar-accent-foreground);
+		}
+	}
+
+	.spaced-5 {
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+	}
+
+	:global(.app-sidebar-skeleton-5) {
+		height: 2rem;
+		width: 100%;
+		border-radius: 0.25rem;
+	}
+
+	:global(.app-sidebar-sidebar-group) {
+		padding-block: 0.25rem;
+	}
+
+	:global(.app-sidebar-sidebar-group-label) {
+		font-size: 11px;
+		line-height: 1.5;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	:global(.app-sidebar-link) {
+		height: 2rem !important;
+	}
+
+	.copy-14 {
+		margin-left: auto;
+		width: 0.875rem;
+		height: 0.875rem;
+		rotate: 12deg;
+	}
+
+	:global(.app-sidebar-sidebar-menu-badge) {
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	:global(.app-sidebar-sidebar-menu-badge-2) {
+		background-color: oklch(79.5% 0.184 86.047);
+		color: #000;
+	}
+
+	.button-4 {
+		cursor: pointer;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-4:hover {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.app-sidebar-stack-3) {
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+	}
+
+	:global(:where(.app-sidebar-stack-3 > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-block: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.app-sidebar-skeleton-6) {
+		height: 0.75rem;
+		width: 0.75rem;
+		border-radius: 9999px;
+	}
+
+	:global(.app-sidebar-skeleton-7) {
+		height: 1rem;
+		width: 2rem;
+	}
+
+	:global(.app-sidebar-skeleton-8) {
+		height: 0.75rem;
+		width: 7rem;
+	}
+
+	.fine-print-6 {
+		padding-block: 0.5rem;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.button-5 {
+		display: flex;
+		width: 100%;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: 0.25rem;
+		padding-inline: 0.25rem;
+		padding-block: 0.25rem;
+		text-align: left;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-5:hover {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	:global(.app-sidebar-icon-12) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: oklch(62.3% 0.214 259.815);
+	}
+
+	:global(.app-sidebar-badge) {
+		height: 1rem;
+		border-color: oklch(62.3% 0.214 259.815);
+		padding-inline: 0.25rem;
+		padding-block: 0;
+		font-size: 10px;
+		color: oklch(62.3% 0.214 259.815);
+	}
+
+	:global(.app-sidebar-icon-12-2) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: oklch(72.3% 0.219 149.579);
+	}
+
+	:global(.app-sidebar-badge-2) {
+		height: 1rem;
+		border-color: oklch(72.3% 0.219 149.579);
+		padding-inline: 0.25rem;
+		padding-block: 0;
+		font-size: 10px;
+		color: oklch(72.3% 0.219 149.579);
+	}
+
+	:global(.app-sidebar-icon-12-3) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: oklch(63.7% 0.237 25.331);
+	}
+
+	:global(.app-sidebar-badge-3) {
+		height: 1rem;
+		border-color: oklch(63.7% 0.237 25.331);
+		padding-inline: 0.25rem;
+		padding-block: 0;
+		font-size: 10px;
+		color: oklch(63.7% 0.237 25.331);
+	}
+
+	.part-9 {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.copy-15 {
+		font-weight: 500;
+		color: var(--foreground);
+	}
+
+	:global(.app-sidebar-sidebar-menu-button[data-state="open"]) {
+		background-color: var(--sidebar-accent);
+		color: var(--sidebar-accent-foreground);
+	}
+
+	:global(.app-sidebar-avatar) {
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--radius);
+	}
+
+	:global(.app-sidebar-avatar-fallback) {
+		border-radius: var(--radius);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		flex: 1;
+		text-align: left;
+		font-size: 0.875rem;
+		line-height: 1.25;
+	}
+
+	.ellipsis-5 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+
+	.ellipsis-6 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.app-sidebar-icon-16) {
+		margin-left: auto;
+		width: 1rem;
+		height: 1rem;
+	}
+
+	:global(.app-sidebar-dropdown-menu-content) {
+		width: var(--bits-dropdown-menu-anchor-width);
+		min-width: 14rem;
+		border-radius: var(--radius);
+		padding: 0.5rem;
+	}
+
+	:global(.app-sidebar-dropdown-menu-label) {
+		padding: 0;
+		font-weight: 400;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 0.25rem;
+		padding-block: 0.375rem;
+		text-align: left;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.app-sidebar-dropdown-menu-item) {
+		color: oklch(70.5% 0.213 47.604);
+	}
+
+	:global(.app-sidebar-dropdown-menu-item:focus) {
+		background-color: color-mix(in oklab, oklch(70.5% 0.213 47.604) 10%, transparent);
+		color: oklch(70.5% 0.213 47.604) !important;
+	}
+
+	:global(.app-sidebar-icon) {
+		color: oklch(70.5% 0.213 47.604);
+	}
+
+	:global(.app-sidebar-dropdown-menu-item-2) {
+		color: var(--primary);
+	}
+
+	@media (hover: hover) {
+		:global(.app-sidebar-dropdown-menu-item-2:hover) {
+			color: var(--primary) !important;
+		}
+	}
+
+	:global(.app-sidebar-tone-primary) {
+		color: var(--primary);
+	}
+
+	:global(.app-sidebar-dimmed) {
+		pointer-events: none;
+		opacity: 50%;
+	}
+</style>

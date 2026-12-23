@@ -25,14 +25,14 @@
 		<style>
 			html,
 			body {
-				background: #ffffff;
-				color: #1e1e24;
+				background: #fbf6ee;
+				color: #2c1d13;
 			}
 
 			html[data-initial-mode='dark'],
 			html[data-initial-mode='dark'] body {
-				background: #1e1e24;
-				color: #fafafa;
+				background: #14100c;
+				color: #f5f0e9;
 			}
 		</style>
 
@@ -65,16 +65,16 @@
 		<meta name="twitter:image" content="https://catplay.org/apple-touch-icon.png" />
 		<!-- Global Meta Tags -->
 		<meta name="application-name" content="Catplay" />
-		<meta name="theme-color" content="#ffffff" />
+		<meta name="theme-color" content="#fbf6ee" />
 		<meta name="apple-mobile-web-app-title" content="Catplay" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<meta name="format-detection" content="telephone=no" />
 
-		<!-- Preconnect to external domains for performance -->
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="preload" href="%sveltekit.assets%/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="%sveltekit.assets%/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin />
 
+		<style>@layer base, ui, components;</style>
 		%sveltekit.head%
 	</head>
 

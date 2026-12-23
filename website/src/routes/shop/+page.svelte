@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { modal } from '$lib/utils/modal';
+	import { m as i18n } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import { toast } from 'svelte-sonner';
@@ -6,10 +9,9 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { Button } from '$lib/components/ui/button';
-	import { Badge } from '$lib/components/ui/badge';
 	import SEO from '$lib/components/self/SEO.svelte';
 	import { USER_DATA } from '$lib/stores/user-data';
-	import { GEMS_BALANCE, fetchGemsBalance } from '$lib/stores/gems';
+	import { GEMS_BALANCE } from '$lib/stores/gems';
 	import {
 		NAME_COLOR_CATALOG,
 		CRATE_TIERS,
@@ -21,12 +23,7 @@
 	import { playSound, showConfetti, showSchoolPrideCannons } from '$lib/utils';
 	import { volumeSettings } from '$lib/stores/volume-settings';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		GemIcon,
-		ShoppingBasket01Icon,
-		Loading02Icon,
-		InformationCircleIcon
-	} from '@hugeicons/core-free-icons';
+	import { GemIcon, InformationCircleIcon } from '@hugeicons/core-free-icons';
 	import { haptic } from '$lib/stores/haptics';
 
 	let loadingPackage = $state<string | null>(null);
@@ -61,12 +58,31 @@
 		rare: '#3b82f6',
 		epic: '#a855f7',
 		legendary: '#eab308',
-		mythic: 'var(--color-red-500)'
+		mythic: '#e5484d'
 	};
 
 	// Inventory state
 	let ownedColors = $state<string[]>([]);
+	let isVip = $state(false);
 	let equippedColor = $state<string | null>(null);
+
+	// Crates never drop VIP colors for other players, so the reel should not tease them
+	let droppableColors = $derived(NAME_COLOR_CATALOG.filter((c) => isVip || !c.vip));
+
+	const COLOR_GROUPS = [
+		...(['uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const).map((rarity) => ({
+			id: rarity as string,
+			label: RARITY_LABEL[rarity],
+			accent: RARITY_RAY_COLOR[rarity],
+			colors: NAME_COLOR_CATALOG.filter((c) => c.rarity === rarity && !c.vip)
+		})),
+		{
+			id: 'vip',
+			label: i18n.vip(),
+			accent: 'var(--primary)',
+			colors: NAME_COLOR_CATALOG.filter((c) => c.vip)
+		}
+	];
 
 	const CRATE_LIST: CrateTier[] = [
 		CRATE_TIERS.standard,
@@ -95,6 +111,7 @@
 		if (res.ok) {
 			const data = await res.json();
 			ownedColors = data.nameColors ?? [];
+			isVip = data.isVip;
 			GEMS_BALANCE.set(data.gems ?? 0);
 			equippedColor = $USER_DATA?.nameColor ?? null;
 		}
@@ -109,10 +126,10 @@
 		if (res.ok) {
 			equippedColor = key;
 			haptic.trigger('light');
-			toast.success(key ? 'Color equipped!' : 'Color unequipped');
+			toast.success(translateText(key ? i18n.color_equipped() : i18n.color_unequipped()));
 		} else {
 			const data = await res.json();
-			toast.error(data.error ?? 'Failed to equip');
+			toast.error(translateText(data.error ?? i18n.failed_to_equip()));
 		}
 	}
 
@@ -133,15 +150,33 @@
 	}
 
 	type DescriptionPart = { text: string; rarity?: Rarity };
+	/** Escape does what the button on screen does: skip the animation, then close. */
+	function leaveLootbox() {
+		if (lootboxPhase === 'cycling') skipToReveal();
+		else if (lootboxPhase === 'reveal') resetLootbox();
+	}
+
+	const focusNow = (element: HTMLElement) => element.focus();
+
 	function parseDescription(text: string): DescriptionPart[] {
-		const pattern = /\b(uncommon|rare|epic|legendary|mythic)\b/gi;
+		// Rarity names come from the current language, longest first so that
+		// "uncommon" is not read as another, shorter name inside it.
+		const names = (Object.keys(RARITY_LABEL) as Rarity[])
+			.map((rarity) => ({ rarity, name: translateText(RARITY_LABEL[rarity]).toLowerCase() }))
+			.sort((a, b) => b.name.length - a.name.length);
+		const pattern = new RegExp(
+			names.map(({ name }) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+			'giu'
+		);
 		const parts: DescriptionPart[] = [];
 		let lastIndex = 0;
-		let m: RegExpExecArray | null;
-		while ((m = pattern.exec(text)) !== null) {
-			if (m.index > lastIndex) parts.push({ text: text.slice(lastIndex, m.index) });
-			parts.push({ text: m[0], rarity: m[0].toLowerCase() as Rarity });
-			lastIndex = pattern.lastIndex;
+		for (const match of text.matchAll(pattern)) {
+			if (match.index > lastIndex) parts.push({ text: text.slice(lastIndex, match.index) });
+			parts.push({
+				text: match[0],
+				rarity: names.find(({ name }) => name === match[0].toLowerCase())?.rarity
+			});
+			lastIndex = match.index + match[0].length;
 		}
 		if (lastIndex < text.length) parts.push({ text: text.slice(lastIndex) });
 		return parts;
@@ -195,10 +230,10 @@
 			if (reward.type === 'buss') {
 				for (let i = 0; i < 2; i++) {
 					const amt = Math.floor(Math.random() * (reward.max - reward.min) + reward.min);
-					pool.push({ label: `$${amt.toLocaleString()}`, classes: 'text-green-500' });
+					pool.push({ label: `$${amt.toLocaleString()}`, classes: 'tone-up' });
 				}
 			} else if (reward.rarity) {
-				for (const color of NAME_COLOR_CATALOG.filter((c) => c.rarity === reward.rarity)) {
+				for (const color of droppableColors.filter((c) => c.rarity === reward.rarity)) {
 					pool.push({ label: color.label, classes: color.classes, style: color.style });
 				}
 			}
@@ -208,11 +243,11 @@
 
 	function rewardToCycleItem(reward: any): CycleItem {
 		if (reward.type === 'buss') {
-			return { label: `$${reward.bussAmount.toFixed(2)}`, classes: 'text-green-500' };
+			return { label: `$${reward.bussAmount.toFixed(2)}`, classes: 'tone-up' };
 		}
 		const c = reward.colorKey ? NAME_COLOR_CATALOG.find((x) => x.key === reward.colorKey) : null;
 		if (c) return { label: c.label, classes: c.classes, style: c.style };
-		return { label: `$${(reward.bussAmount ?? 0).toFixed(2)}`, classes: 'text-green-500' };
+		return { label: `$${(reward.bussAmount ?? 0).toFixed(2)}`, classes: 'tone-up' };
 	}
 
 	function shuffleArray<T>(arr: T[]): T[] {
@@ -230,7 +265,7 @@
 	const CYCLE_PITCHES = [1.0, 1.15, 1.3, 1.5, 1.75];
 
 	function getRarityStagePool(rarityIdx: number): CycleItem[] {
-		return NAME_COLOR_CATALOG.filter((c) => c.rarity === RARITY_ORDER[rarityIdx]).map((c) => ({
+		return droppableColors.filter((c) => c.rarity === RARITY_ORDER[rarityIdx]).map((c) => ({
 			label: c.label,
 			classes: c.classes,
 			style: c.style
@@ -385,7 +420,7 @@
 			spotlightColor = tier.accent;
 			startCycling(tier, data.reward);
 		} else {
-			toast.error(data.error ?? 'Failed to open lootbox');
+			toast.error(translateText(data.error ?? i18n.failed_to_open_lootbox()));
 			haptic.trigger('error');
 			lootboxPhase = 'idle';
 		}
@@ -409,103 +444,110 @@
 </script>
 
 <SEO
-	title="Shop - Catplay"
+	title={i18n.shop_catplay()}
 	description="Buy Gems to unlock name colors and cosmetics in Catplay. Open crates for random rewards."
 	keywords="catplay shop, gems, name colors, cosmetics, crates"
 />
 
-<!-- Success modal -->
 {#if showSuccessModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-		<Card.Root class="w-full max-w-md">
-			<Card.Header class="text-center">
-				<div class="mb-3 flex justify-center">
-					<HugeiconsIcon icon={GemIcon} size={56} color="#ca00ff" strokeWidth={1.5} />
+	<div
+		class="overlay"
+		aria-label={i18n.thanks_for_the_purchase()}
+		{@attach modal(() => (showSuccessModal = false))}
+	>
+		<Card.Root class="shop-card">
+			<Card.Header class="part-2">
+				<div class="inline-box-9">
+					<HugeiconsIcon icon={GemIcon} size={56} color="var(--gems)" strokeWidth={1.5} />
 				</div>
-				<Card.Title class="text-2xl">Thanks for the purchase!</Card.Title>
-				<Card.Description>Your Gems will appear in your balance shortly.</Card.Description>
+				<Card.Title>{i18n.thanks_for_the_purchase()}</Card.Title>
+				<Card.Description>{i18n.your_gems_will_appear_in_your()}</Card.Description>
 			</Card.Header>
-			<Card.Footer class="flex gap-3">
-				<Button variant="outline" class="flex-1" onclick={() => (showSuccessModal = false)}>
-					Continue
+			<Card.Footer class="inline-box-5">
+				<Button variant="outline" class="part" onclick={() => (showSuccessModal = false)}>
+					{i18n.continue()}
 				</Button>
 			</Card.Footer>
 		</Card.Root>
 	</div>
 {/if}
 
-<!-- Not enough gems dialog -->
 {#if gemsNeededDialog}
 	{@const { needed } = gemsNeededDialog}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-		<Card.Root class="w-full max-w-sm text-center">
+	<div
+		class="overlay"
+		aria-label={i18n.not_enough_gems()}
+		{@attach modal(() => (gemsNeededDialog = null))}
+	>
+		<Card.Root class="shop-card-2">
 			<Card.Header>
-				<div class="mb-2 flex justify-center">
-					<HugeiconsIcon icon={GemIcon} size={40} color="#ca00ff" strokeWidth={1.5} />
+				<div class="inline-box-10">
+					<HugeiconsIcon icon={GemIcon} size={40} color="var(--gems)" strokeWidth={1.5} />
 				</div>
-				<Card.Title class="text-lg">Not enough Gems</Card.Title>
-				<Card.Description class="mt-1">
-					You need
-					<span class="font-bold" style="color: #ca00ff">{needed.toLocaleString()}</span>
-					more Gems to open this crate.
+				<Card.Title>{i18n.not_enough_gems()}</Card.Title>
+				<Card.Description class="card-description">
+					{i18n.you_need()}
+					<span class="copy-4" style="color: var(--gems)">{needed.toLocaleString()}</span>
+					{i18n.more_gems_to_open_this_crate()}
 				</Card.Description>
 			</Card.Header>
-			<Card.Footer class="flex gap-3">
-				<Button variant="outline" class="flex-1" onclick={() => (gemsNeededDialog = null)}>
-					No, thanks
+			<Card.Footer class="inline-box-5">
+				<Button variant="outline" class="part" onclick={() => (gemsNeededDialog = null)}>
+					{i18n.no_thanks()}
 				</Button>
 			</Card.Footer>
 		</Card.Root>
 	</div>
 {/if}
 
-<!-- Purchase confirmation -->
 {#if confirmTier}
 	{@const tier = CRATE_TIERS[confirmTier]}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-		<Card.Root class="w-full max-w-xs text-center">
+	<div
+		class="overlay"
+		aria-label={i18n.open_label({ label: tier.label })}
+		{@attach modal(() => (confirmTier = null))}
+	>
+		<Card.Root class="shop-card-3">
 			<Card.Header>
-				<div class="mx-auto">
+				<div class="spaced-5">
 					<div
-						class="chest-sprite chest-idle mx-auto"
+						class="chest-sprite chest-idle spaced-5"
 						style="background-image: url('{tier.sprite.idle}');"
 					></div>
 				</div>
-				<Card.Title class="text-lg">Open {tier.label}?</Card.Title>
+				<Card.Title>{i18n.open_label({ label: tier.label })}</Card.Title>
 				<Card.Description>
-					<span class="flex items-center justify-center gap-1.5">
-						This will cost
-						<HugeiconsIcon icon={GemIcon} size={14} color="#ca00ff" strokeWidth={2} />
-						<span class="font-mono font-bold" style="color: #ca00ff">{tier.cost}</span>
-						Gems
+					<span class="center-3">
+						{i18n.this_will_cost()}
+						<HugeiconsIcon icon={GemIcon} size={14} color="var(--gems)" strokeWidth={2} />
+						<span class="copy-11" style="color: var(--gems)">{tier.cost}</span>
+						{i18n.gems_2()}
 					</span>
 				</Card.Description>
 			</Card.Header>
-			<Card.Footer class="flex gap-3">
-				<Button variant="outline" class="flex-1" onclick={() => (confirmTier = null)}>
-					Cancel
+			<Card.Footer class="inline-box-5">
+				<Button variant="outline" class="part" onclick={() => (confirmTier = null)}>
+					{i18n.cancel()}
 				</Button>
-				<Button class="flex-1" onclick={confirmAndOpen}>Open</Button>
+				<Button class="part" onclick={confirmAndOpen}>{i18n.open()}</Button>
 			</Card.Footer>
 		</Card.Root>
 	</div>
 {/if}
 
-<!-- Crate opening overlay -->
 {#if activeLootbox}
 	{@const tier = CRATE_TIERS[activeLootbox]}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-		<Card.Root class="w-full max-w-sm overflow-hidden text-center {shaking ? 'crate-shake' : ''}">
+	<div class="overlay-2" aria-label={tier.label} {@attach modal(leaveLootbox)}>
+		<Card.Root class="shop-card-4 {shaking ? 'crate-shake' : ''}">
 			<Card.Header>
-				<Card.Title class="text-xl">{tier.label}</Card.Title>
+				<Card.Title>{tier.label}</Card.Title>
 			</Card.Header>
 			<Card.Content>
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div onclick={skipToReveal} class={lootboxPhase === 'cycling' ? 'cursor-pointer' : ''}>
+				<div onclick={skipToReveal} class={lootboxPhase === 'cycling' ? 'shop-state' : ''}>
 					<div class="lootbox-stage">
 						{#if lootboxPhase === 'cycling' || lootboxPhase === 'reveal'}
-							<!-- Spotlight glow background -->
 							<div
 								class="spotlight"
 								style="--spotlight-color: {spotlightColor}; --spotlight-scale: {1 +
@@ -513,43 +555,42 @@
 									(0.4 + spotlightIntensity * 0.15) * 100
 								)}%;"
 							></div>
-							<!-- Content layer on top -->
 							<div class="lootbox-content">
 								{#if lootboxPhase === 'reveal' && lootboxResult}
 									{@const colorItem = lootboxResult.colorKey
 										? NAME_COLOR_CATALOG.find((c) => c.key === lootboxResult.colorKey)
 										: null}
-									<div class="reveal-item flex flex-col items-center gap-2">
+									<div class="reveal-item column-3">
 										{#if lootboxResult.type === 'buss'}
-											<div class="rounded-lg bg-black/40 px-5 py-3">
-												<p class="text-4xl font-bold text-green-500">
+											<div class="spaced-6">
+												<p class="figure-4">
 													+${lootboxResult.bussAmount.toFixed(2)}
 												</p>
 											</div>
 										{:else if colorItem}
-											<div class="rounded-lg bg-black/40 px-5 py-3">
+											<div class="spaced-6">
 												<p
-													class="text-4xl font-bold {colorItem.classes}"
+													class="shop-figure {colorItem.classes}"
 													style={colorItem.style ?? ''}
 												>
 													{lootboxResult.colorLabel ?? lootboxResult.colorKey}
 												</p>
 											</div>
 											<p
-												class="text-sm capitalize {lootboxResult.colorRarity === 'legendary'
-													? 'font-semibold text-black dark:text-black'
-													: 'text-muted-foreground'}"
+												class="shop-copy {lootboxResult.colorRarity === 'legendary'
+													? 'shop-state-2'
+													: 'shop-tone-muted'}"
 											>
-												{lootboxResult.colorRarity} name color
+												{i18n.colorrarity_name_color({ colorRarity: lootboxResult.colorRarity })}
 											</p>
 											{#if lootboxResult.bussAmount > 0}
-												<p class="text-sm text-green-500">
+												<p class="copy-12">
 													+${lootboxResult.bussAmount.toFixed(2)}
 												</p>
 											{/if}
 										{:else}
-											<div class="rounded-lg bg-black/40 px-5 py-3">
-												<p class="text-4xl font-bold text-green-500">
+											<div class="spaced-6">
+												<p class="figure-4">
 													+${(lootboxResult.bussAmount ?? 0).toFixed(2)}
 												</p>
 											</div>
@@ -558,9 +599,9 @@
 								{:else if lootboxPhase === 'cycling' && cycleItems.length > 0}
 									{#key cycleIndex}
 										{@const item = cycleItems[cycleIndex]}
-										<div class="cycle-item flex flex-col items-center gap-1">
-											<div class="rounded-lg bg-black/30 px-4 py-2">
-												<p class="text-4xl font-bold {item.classes}" style={item.style ?? ''}>
+										<div class="cycle-item column-4">
+											<div class="spaced-7">
+												<p class="shop-figure {item.classes}" style={item.style ?? ''}>
 													{item.label}
 												</p>
 											</div>
@@ -581,163 +622,162 @@
 						{/if}
 					</div>
 					{#if lootboxPhase === 'cycling'}
-						<p class="text-muted-foreground mt-2 animate-pulse text-xs">Click to skip</p>
+						<div class="placeholder-2">
+							<Button variant="ghost" size="sm" onclick={skipToReveal} {@attach focusNow}
+								>{i18n.click_to_skip()}</Button
+							>
+						</div>
 					{/if}
 				</div>
 			</Card.Content>
-			<Card.Footer class="flex justify-center gap-3">
+			<Card.Footer class="shop-card-footer">
 				{#if lootboxPhase === 'reveal'}
-					<Button variant="outline" onclick={resetLootbox}>Close</Button>
+					<Button variant="outline" onclick={resetLootbox} {@attach focusNow}>{i18n.close()}</Button>
 				{/if}
 			</Card.Footer>
 		</Card.Root>
 	</div>
 {/if}
 
-<div class="container mx-auto max-w-5xl space-y-10 py-6 md:space-y-14 md:py-0">
-	<!-- Header -->
-	<div class="flex items-center justify-between gap-3">
+<div class="page shop-stack">
+	<div class="bar-7">
 		<div>
-			<h1 class="flex items-center gap-2 text-2xl font-bold">
-				<HugeiconsIcon icon={ShoppingBasket01Icon} class="h-7 w-7" />
-				Shop
+			<h1 class="inline-box">
+				{i18n.shop()}
 			</h1>
-			<p class="text-muted-foreground mt-1 text-sm">Unlock cosmetics with Gems</p>
+			<p class="note-6">{i18n.unlock_cosmetics_with_gems()}</p>
 		</div>
-		<div class="flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 sm:px-4">
-			<HugeiconsIcon icon={GemIcon} size={20} color="#ca00ff" strokeWidth={2} />
-			<span class="font-mono font-bold">
+		<div class="inline-box-11">
+			<HugeiconsIcon icon={GemIcon} size={20} color="var(--gems)" strokeWidth={2} />
+			<span class="copy-11">
 				{$GEMS_BALANCE !== null ? $GEMS_BALANCE.toLocaleString() : '—'}
 			</span>
-			<span class="text-muted-foreground text-sm">Gems</span>
+			<span class="note">{i18n.gems_2()}</span>
 		</div>
 	</div>
 
-	<!-- Crates -->
 	<section>
-		<div class="mb-5">
-			<h2 class="text-xl font-bold">Crates</h2>
-			<p class="text-muted-foreground text-sm">Open crates to win name colors and bonuses</p>
+		<div class="spaced-8">
+			<h2 class="title-3">{i18n.crates()}</h2>
+			<p class="note">{i18n.open_crates_to_win_name_colors()}</p>
 		</div>
 		{#if !$USER_DATA}
-			<div class="py-16 text-center">
-				<p class="text-muted-foreground mb-4">Sign in to open crates.</p>
-				<Button onclick={() => goto('/')}>Sign In</Button>
+			<div class="spaced-3">
+				<p class="note-8">{i18n.sign_in_to_open_crates()}</p>
+				<Button onclick={() => goto('/')}>{i18n.sign_in()}</Button>
 			</div>
 		{:else}
-			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div class="grid-box-5">
 				{#each CRATE_LIST as tier}
+					<div class="crate">
 					<button
-						class="lootbox-card group relative flex flex-col items-center rounded-xl border text-left transition-all
-						{!openingBox ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}"
+						class="lootbox-card group shop-button {!openingBox ? 'shop-state' : 'shop-dimmed'}"
 						style="--accent: {tier.accent}; border-color: color-mix(in srgb, {tier.accent} 40%, transparent);"
 						disabled={openingBox}
 						onclick={() => requestOpenLootbox(tier.id)}
 					>
-						<!-- Accent glow -->
 						<div
-							class="pointer-events-none absolute inset-0 rounded-xl opacity-60 transition-opacity group-hover:opacity-100"
+							class="shop-overlay"
 							style="background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, {tier.accent} 15%, transparent), transparent 70%);"
 						></div>
 
-						<!-- Top content -->
-						<div class="relative z-10 flex flex-1 flex-col items-center p-5 pb-3">
-							<!-- Chest sprite -->
+						<div class="column-5">
 							<div
 								class="chest-sprite chest-idle-card"
 								style="background-image: url('{tier.sprite.idle}');"
 							></div>
 
-							<div class="mt-2 flex flex-col items-center gap-1.5">
-								<h3 class="text-base font-bold" style="color: {tier.accent}">{tier.label}</h3>
-								<p class="text-muted-foreground text-center text-xs leading-tight">
-									{#each parseDescription(tier.description) as part}{#if part.rarity}<span
+							<div class="column-6">
+								<h3 class="title-4" style="color: {tier.accent}">{tier.label}</h3>
+								<p class="fine-print-6">
+									{#each parseDescription(translateText(tier.description)) as part}{#if part.rarity}<span
 												class={RARITY_CLASS[part.rarity]}>{part.text}</span
 											>{:else}{part.text}{/if}{/each}
 								</p>
 							</div>
 						</div>
 
-						<!-- Price footer -->
 						<div
-							class="bg-input/30 relative z-10 flex w-full items-center justify-center gap-1.5 rounded-b-xl border-t py-2.5"
+							class="center-4"
 						>
-							<HugeiconsIcon icon={GemIcon} size={14} color="#ca00ff" strokeWidth={2} />
-							<span class="font-mono text-lg font-bold" style="color: #ca00ff">{tier.cost}</span>
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									<HugeiconsIcon
-										icon={InformationCircleIcon}
-										class="text-muted-foreground h-3.5 w-3.5 cursor-help"
-									/>
-								</Tooltip.Trigger>
-								<Tooltip.Content
-									class="bg-popover text-popover-foreground max-w-xs border shadow-md"
-									arrowClasses="bg-popover"
-								>
-									<div class="space-y-1 text-xs">
-										{#each tier.rewards as reward}
-											<div class="flex justify-between gap-4">
-												<span
-													class={reward.rarity
-														? RARITY_CLASS[reward.rarity]
-														: 'text-muted-foreground'}>{reward.label}</span
-												>
-												<span class="font-mono">{reward.weight}%</span>
-											</div>
-										{/each}
-										<div class="text-muted-foreground border-t pt-1">
-											Duplicate colors award Catplay money instead.
-										</div>
-									</div>
-								</Tooltip.Content>
-							</Tooltip.Root>
+							<HugeiconsIcon icon={GemIcon} size={14} color="var(--gems)" strokeWidth={2} />
+							<span class="figure-5" style="color: var(--gems)">{tier.cost}</span>
 						</div>
 					</button>
+					<Tooltip.Root>
+						<Tooltip.Trigger class="crate-info" aria-label={i18n.show_details()}>
+							<HugeiconsIcon
+								icon={InformationCircleIcon}
+								class="shop-icon"
+							/>
+						</Tooltip.Trigger>
+						<Tooltip.Content
+							class="shop-tooltip-content"
+							arrowClasses="shop-tooltip-content-2"
+						>
+							<div class="shop-stack-2">
+								{#each tier.rewards as reward}
+									<div class="bar-8">
+										<span
+											class={reward.rarity
+												? RARITY_CLASS[reward.rarity]
+												: 'shop-tone-muted'}>{translateText(reward.label)}</span
+										>
+										<span class="badge">{reward.weight}%</span>
+									</div>
+								{/each}
+								<div class="note-9">
+									{i18n.duplicate_colors_award_catplay_money_instead()}
+								</div>
+							</div>
+						</Tooltip.Content>
+					</Tooltip.Root>
+					</div>
 				{/each}
 			</div>
 		{/if}
 	</section>
 
-	<!-- Inventory -->
 	<section>
-		<div class="mb-5">
-			<h2 class="text-xl font-bold">Inventory</h2>
-			<p class="text-muted-foreground text-sm">All unlockable name colors</p>
+		<div class="spaced-8">
+			<h2 class="title-3">{i18n.inventory()}</h2>
+			<p class="note">{i18n.all_unlockable_name_colors()}</p>
 		</div>
 		{#if $USER_DATA && equippedColor}
-			<div class="mb-4 flex items-center justify-between rounded-lg border px-4 py-3">
-				<span class="text-sm"
-					>Currently equipped: <strong
+			<div class="bar-9">
+				<span class="title"
+					>{i18n.currently_equipped()} <strong
 						class={NAME_COLOR_CATALOG.find((c) => c.key === equippedColor)?.classes ?? ''}
 						style={NAME_COLOR_CATALOG.find((c) => c.key === equippedColor)?.style ?? ''}
 						>{NAME_COLOR_CATALOG.find((c) => c.key === equippedColor)?.label ??
 							equippedColor}</strong
 					></span
 				>
-				<Button variant="outline" size="sm" onclick={() => handleEquipColor(null)}>Unequip</Button>
+				<Button variant="outline" size="sm" onclick={() => handleEquipColor(null)}>{i18n.unequip()}</Button>
 			</div>
 		{/if}
 		<Card.Root>
-			<Card.Content class="p-6">
-				{#each ['uncommon', 'rare', 'epic', 'legendary', 'mythic'] as const as rarity, i}
-					{@const rarityColors = NAME_COLOR_CATALOG.filter((c) => c.rarity === rarity)}
+			<Card.Content>
+				{#each COLOR_GROUPS as group, i (group.id)}
 					{#if i > 0}
-						<div class="my-4 border-t"></div>
+						<div class="spaced-9"></div>
 					{/if}
-					<h3 class="mb-3 text-sm font-semibold" style="color: {RARITY_RAY_COLOR[rarity] ?? ''}">
-						{RARITY_LABEL[rarity]}
-					</h3>
-					<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{#each rarityColors as color}
+					<h3 class="title-5" style="color: color-mix(in oklab, {group.accent} 45%, var(--foreground))">{translateText(group.label)}</h3>
+					{#if group.id === 'vip'}
+						<p class="note-2">
+							{i18n.crates_only_drop_these_for_vips()}
+							{#if !isVip}<a href="/vip" class="link-2">{i18n.get_vip()}</a>{/if}
+						</p>
+					{/if}
+					<div class="grid-box-6">
+						{#each group.colors as color (color.key)}
 							{@const owned = ownedColors.includes(color.key)}
 							{@const equipped = equippedColor === color.key}
 							<div
-								class="flex items-center justify-between rounded-lg border px-4 py-3 transition-opacity
-								{owned ? '' : 'opacity-40'}
-								{equipped ? 'border-primary' : ''}"
+								class="shop-bar {owned || color.vip ? '' : 'shop-dimmed-2'}
+								{equipped ? 'shop-highlighted' : ''}"
 							>
-								<span class="{color.classes} font-semibold" style={color.style ?? ''}
+								<span class="{color.classes} copy-5" style={color.style ?? ''}
 									>{color.label}</span
 								>
 								{#if owned && $USER_DATA}
@@ -746,10 +786,12 @@
 										size="sm"
 										onclick={() => handleEquipColor(equipped ? null : color.key)}
 									>
-										{equipped ? 'Equipped' : 'Equip'}
+										{equipped ? i18n.equipped() : i18n.equip()}
 									</Button>
 								{:else}
-									<span class="text-muted-foreground text-xs">Locked</span>
+									<span class="fine-print">
+										{color.vip ? i18n.vip_rarity_label({ RARITY_LABEL: translateText(RARITY_LABEL[color.rarity]) }) : i18n.locked()}
+									</span>
 								{/if}
 							</div>
 						{/each}
@@ -761,6 +803,446 @@
 </div>
 
 <style>
+	.overlay {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background-color: color-mix(in oklab, #000 70%, transparent);
+		padding: 1rem;
+	}
+
+	:global(.shop-card) {
+		width: 100%;
+		max-width: 28rem;
+	}
+
+	.inline-box-9 {
+		margin-bottom: 0.75rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(.shop-card-2) {
+		width: 100%;
+		max-width: 24rem;
+		text-align: center;
+	}
+
+	.inline-box-10 {
+		margin-bottom: 0.5rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(.shop-card-3) {
+		width: 100%;
+		max-width: 20rem;
+		text-align: center;
+	}
+
+	.spaced-5 {
+		margin-inline: auto;
+	}
+
+	.center-3 {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+	}
+
+	.copy-11 {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.overlay-2 {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background-color: color-mix(in oklab, #000 80%, transparent);
+		padding: 1rem;
+	}
+
+	:global(.shop-card-4) {
+		width: 100%;
+		max-width: 24rem;
+		overflow: hidden;
+		text-align: center;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.spaced-6 {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, #000 40%, transparent);
+		padding-inline: 1.25rem;
+		padding-block: 0.75rem;
+	}
+
+	.figure-4 {
+		font-size: 2.25rem;
+		line-height: 1.1111;
+		font-weight: 700;
+		color: var(--success);
+	}
+
+	:global(.shop-figure) {
+		font-size: 2.25rem;
+		line-height: 1.1111;
+		font-weight: 700;
+	}
+
+	:global(.shop-copy) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		text-transform: capitalize;
+	}
+
+	.copy-12 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--success);
+	}
+
+	.column-4 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.spaced-7 {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, #000 30%, transparent);
+		padding-inline: 1rem;
+		padding-block: 0.5rem;
+	}
+
+	.placeholder-2 {
+		margin-top: 0.5rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.shop-card-footer) {
+		display: flex;
+		justify-content: center;
+		gap: 0.75rem;
+	}
+
+	:global(:where(.shop-stack > :not(:last-child))) {
+		margin-bottom: 2.5rem;
+	}
+
+	@media (width >= 48rem) {
+		:global(:where(.shop-stack > :not(:last-child))) {
+			margin-bottom: 3.5rem;
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-11 {
+			padding-inline: 1rem;
+		}
+	}
+
+	.spaced-8 {
+		margin-bottom: 1.25rem;
+	}
+
+	.title-3 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.note-8 {
+		margin-bottom: 1rem;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	:global(.shop-button) {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		border-radius: var(--radius-xl);
+		border-style: solid;
+		border-width: 1px;
+		text-align: left;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.shop-overlay) {
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		border-radius: var(--radius-xl);
+		opacity: 60%;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.shop-overlay:is(:where(.group):hover *)) {
+			opacity: 100%;
+		}
+	}
+
+	.column-5 {
+		position: relative;
+		z-index: 10;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		padding: 1.25rem;
+		padding-bottom: 0.75rem;
+	}
+
+	.column-6 {
+		margin-top: 0.5rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.title-4 {
+		font-size: 1rem;
+		line-height: 1.5;
+		font-weight: 700;
+	}
+
+	.fine-print-6 {
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.25;
+		color: var(--muted-foreground);
+	}
+
+	.crate {
+		position: relative;
+		display: grid;
+	}
+
+	:global(.crate-info) {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		z-index: 10;
+		padding: 0.25rem;
+	}
+
+	.center-4 {
+		position: relative;
+		z-index: 10;
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		border-bottom-right-radius: var(--radius-xl);
+		border-bottom-left-radius: var(--radius-xl);
+		border-top-style: solid;
+		border-top-width: 1px;
+		background-color: color-mix(in oklab, var(--input) 30%, transparent);
+		padding-block: 0.625rem;
+	}
+
+	.figure-5 {
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.shop-icon) {
+		height: 0.875rem;
+		width: 0.875rem;
+		cursor: help;
+		color: var(--muted-foreground);
+	}
+
+	:global(.shop-tooltip-content) {
+		max-width: 20rem;
+		border-style: solid;
+		border-width: 1px;
+		background-color: var(--popover);
+		color: var(--popover-foreground);
+		box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	}
+
+	:global(.shop-tooltip-content-2) {
+		background-color: var(--popover);
+	}
+
+	:global(.shop-stack-2) {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(:where(.shop-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.bar-8 {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.note-9 {
+		border-top-style: solid;
+		border-top-width: 1px;
+		padding-top: 0.25rem;
+		color: var(--muted-foreground);
+	}
+
+	.bar-9 {
+		margin-bottom: 1rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 1rem;
+		padding-block: 0.75rem;
+	}
+
+	.spaced-9 {
+		margin-block: 1rem;
+		border-top-style: solid;
+		border-top-width: 1px;
+	}
+
+	.title-5 {
+		margin-bottom: 0.75rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	.link-2 {
+		text-decoration-line: underline;
+		text-underline-offset: 4px;
+	}
+
+	.grid-box-6 {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	:global(.shop-bar) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 1rem;
+		padding-block: 0.75rem;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.shop-state) {
+		cursor: pointer;
+	}
+
+	:global(.shop-state-2) {
+		font-weight: 700;
+		color: #000;
+	}
+
+	:global(.shop-state-2:is(.dark *)) {
+		color: #000;
+	}
+
+	:global(.shop-tone-muted) {
+		color: var(--muted-foreground);
+	}
+
+	:global(.shop-dimmed) {
+		cursor: not-allowed;
+		opacity: 50%;
+	}
+
+	:global(.shop-dimmed-2) {
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+	}
+
+	:global(.shop-highlighted) {
+		border-color: var(--primary);
+	}
+
 	/* Sprite frames: 5 frames, each 256×128 in a 1280×128 strip */
 	.chest-sprite {
 		width: 256px;
@@ -950,7 +1432,7 @@
 
 	.lootbox-card,
 	.gem-card {
-		background: hsl(var(--card));
+		background: var(--card);
 		overflow: hidden;
 		transition:
 			transform 0.15s ease,

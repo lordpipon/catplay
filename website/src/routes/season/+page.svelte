@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m as i18n } from '$lib/paraglide/messages';
+	import { currentLocale, translateText } from '$lib/i18n';
 	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Avatar from '$lib/components/ui/avatar';
@@ -49,11 +51,11 @@
 				data = await res.json();
 			} else {
 				data = null;
-				toast.error(archive !== null ? 'Season not found' : 'Failed to load season');
+				toast.error(translateText(archive !== null ? i18n.season_not_found() : i18n.failed_to_load_season()));
 			}
 		} catch (e) {
 			console.error('Failed to load season:', e);
-			toast.error('Failed to load season');
+			toast.error(i18n.failed_to_load_season());
 		} finally {
 			loading = false;
 		}
@@ -93,7 +95,7 @@
 
 	function formatDate(value: string | null | undefined) {
 		if (!value) return '';
-		return new Date(value).toLocaleDateString(undefined, {
+		return new Date(value).toLocaleDateString(currentLocale(), {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric'
@@ -105,18 +107,18 @@
 		try {
 			const res = await fetch('/api/season/join', { method: 'POST' });
 			const result = await res.json();
-			if (!res.ok) throw new Error(result.message || result.error || 'Failed to enter');
+			if (!res.ok) throw new Error(result.message || result.error || i18n.failed_to_enter());
 
 			haptic.trigger('success');
-			toast.success(`You're in ${result.seasonName}`, {
-				description: `Starting stake ${formatValue(result.startingStake)} · ${formatValue(result.sacrificed)} burned on entry`
+			toast.success(i18n.youre_in_seasonname({ seasonName: result.seasonName }), {
+				description: i18n.starting_stake_startingstake_sacrificed_burned_o({ startingStake: formatValue(result.startingStake), sacrificed: formatValue(result.sacrificed) })
 			});
 
 			confirmOpen = false;
 			await Promise.all([load(null), fetchPortfolioData()]);
 		} catch (e) {
 			haptic.trigger('error');
-			toast.error('Could not enter', { description: (e as Error).message });
+			toast.error(i18n.could_not_enter(), { description: translateText((e as Error).message) });
 		} finally {
 			joining = false;
 		}
@@ -132,178 +134,175 @@
 </script>
 
 <SEO
-	title={season ? `${season.name} — Catplay` : 'Season — Catplay'}
+	title={season ? i18n.name_catplay({ name: translateText(season.name) }) : i18n.season_catplay()}
 	description="Catplay season standings. Everyone starts from the same stake."
 />
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-5xl py-6 sm:px-4">
+<div class="page">
 	{#if loading}
 		<SeasonSkeleton />
 	{:else if !season}
-		<div class="py-16 text-center">
-			<h1 class="text-xl font-bold">
-				{archiveNumber !== null ? 'Season not found' : 'No active season'}
+		<div class="spaced-3">
+			<h1>
+				{archiveNumber !== null ? i18n.season_not_found() : i18n.no_active_season()}
 			</h1>
-			<p class="text-muted-foreground mt-2 text-sm">
-				{archiveNumber !== null ? 'That season has no archive.' : 'Check back shortly.'}
+			<p class="note-5">
+				{archiveNumber !== null ? i18n.that_season_has_no_archive() : i18n.check_back_shortly()}
 			</p>
 			{#if archiveNumber !== null}
-				<Button variant="outline" class="mt-4" href="/season">Back to current season</Button>
+				<Button variant="outline" class="season-button" href="/season">{i18n.back_to_current_season()}</Button>
 			{/if}
 		</div>
 	{:else}
-		<header class="mb-6">
+		<header class="card-2">
 			{#if archived}
 				<a
 					href="/season"
-					class="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1 text-sm transition-colors"
+					class="link-2"
 				>
-					<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-					Current season
+					<HugeiconsIcon icon={ArrowLeft01Icon} class="icon-16" />
+					{i18n.current_season()}
 				</a>
 			{/if}
-			<div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-				<h1 class="flex min-w-0 flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">
-					<span class="truncate">{season.name}</span>
+			<div class="column-3">
+				<h1 class="title-3">
+					<span class="ellipsis-2">{translateText(season.name)}</span>
 					{#if archived}
-						<Badge variant="secondary" class="shrink-0">Archived</Badge>
+						<Badge variant="secondary" class="avatar">{i18n.archived()}</Badge>
 					{:else}
-						<Badge variant="success" class="shrink-0">Live</Badge>
+						<Badge variant="success" class="avatar">{i18n.live()}</Badge>
 					{/if}
 				</h1>
-				<div class="flex shrink-0 items-baseline gap-2 sm:block sm:text-right">
+				<div class="inline-box-9">
 					{#if archived}
-						<div class="text-lg font-semibold sm:text-xl">{formatDate(season.endedAt)}</div>
-						<div class="text-muted-foreground text-xs">final standings</div>
+						<div class="figure-4">{formatDate(season.endedAt)}</div>
+						<div class="fine-print">{i18n.final_standings()}</div>
 					{:else}
-						<div class="font-mono text-xl font-bold tabular-nums sm:text-3xl">{countdown}</div>
-						<div class="text-muted-foreground text-xs">remaining</div>
+						<div class="figure-5">{countdown}</div>
+						<div class="fine-print">{i18n.remaining()}</div>
 					{/if}
 				</div>
 			</div>
-			<p class="text-muted-foreground mt-2 text-sm">
-				Everyone starts from the same stake. Whoever grows most before the clock runs out takes the
-				trophy.
+			<p class="note-5">
+				{i18n.everyone_starts_from_the_same_stake()}
 			</p>
 		</header>
 
 		{#if !archived && !me?.joined}
-			<Card.Root class="mb-6">
+			<Card.Root class="card-2">
 				<Card.Content>
-					<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<div class="min-w-0">
-							<h2 class="font-semibold">Hey!</h2>
-							<p class="text-muted-foreground mt-1 text-sm">
-								You aren't in yet. Entering sells your coins and sets your balance to
+					<div class="column-2">
+						<div class="sized-2">
+							<h2 class="copy-5">{i18n.hey()}</h2>
+							<p class="note-6">
+								{i18n.you_arent_in_yet_entering_sells()}
 								<b>{formatValue(season.rankedStake)}</b>.
-								<br />Every ranked
-								player starts from the same figure.
+								<br />{i18n.every_ranked_player_starts_from_the()}
 							</p>
 						</div>
-						<Button class="w-full shrink-0 sm:w-auto" onclick={onEnterClick}>Enter</Button>
+						<Button class="season-button-2" onclick={onEnterClick}>{i18n.enter()}</Button>
 					</div>
 				</Card.Content>
 			</Card.Root>
 		{/if}
 
-		<Card.Root class="relative isolate overflow-hidden">
-			<SeasonBackground backgroundImage={season.backgroundImage} height="h-64" hold="30%" fade="100%" />
-			<Card.Header class="relative -mt-6 pt-6 pb-4">
-				<div class="bg-card/40 pointer-events-none absolute -inset-x-6 -top-6 -z-[5] bottom-[-1.25rem] backdrop-blur-md" aria-hidden="true"></div>
-				<Card.Title class="relative text-lg">
-					{archived ? 'Final standings' : 'Standings'}
+		<Card.Root class="season-card">
+			<SeasonBackground backgroundImage={season.backgroundImage} height="16rem" hold="30%" fade="100%" />
+			<Card.Header class="part-3">
+				<Card.Title class="part-3">
+					{archived ? i18n.final_standings_2() : i18n.standings()}
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
 				{#if leaderboard.length === 0}
-					<p class="text-muted-foreground py-8 text-center text-sm">
-						{archived ? 'No standings were recorded for this season.' : 'No one has entered yet. Be the first.'}
+					<p class="note-8">
+						{archived ? i18n.no_standings_were_recorded_for_this() : i18n.no_one_has_entered_yet_be()}
 					</p>
 				{:else}
-					<div class="-mx-2">
-						<div class="px-2">
+					<div class="part-9">
+						<div class="spaced-5">
 							{#each leaderboard as entry (entry.userId)}
 								<HoverCard.Root openDelay={200} closeDelay={100}>
 									<HoverCard.Trigger
 										href={`/user/${entry.username}`}
-										class="hover:bg-muted/60 flex items-center gap-2 rounded-md px-2 py-2 transition-colors sm:gap-3 {me?.userId ===
+										class="season-hover-card-trigger {me?.userId ===
 									entry.userId
-										? 'bg-muted/40'
+										? 'season-hover-card-trigger-2'
 										: ''}"
 								>
-									<span class="flex w-7 shrink-0 justify-center">
+									<span class="inline-box-10">
 										{#if entry.rank === 1}
-											<HugeiconsIcon icon={MedalFirstPlaceIcon} class="h-4 w-4 text-yellow-500" />
+											<HugeiconsIcon icon={MedalFirstPlaceIcon} class="season-icon-16" />
 										{:else if entry.rank === 2}
-											<HugeiconsIcon icon={MedalSecondPlaceIcon} class="h-4 w-4 text-slate-400" />
+											<HugeiconsIcon icon={MedalSecondPlaceIcon} class="icon-16-2" />
 										{:else if entry.rank === 3}
-											<HugeiconsIcon icon={MedalThirdPlaceIcon} class="h-4 w-4 text-amber-700" />
+											<HugeiconsIcon icon={MedalThirdPlaceIcon} class="season-icon-16" />
 										{:else}
-											<span class="text-sm font-semibold tabular-nums">{entry.rank}</span>
+											<span class="copy-8">{entry.rank}</span>
 										{/if}
 									</span>
-									<Avatar.Root class="h-7 w-7 shrink-0">
+									<Avatar.Root class="season-avatar">
 										<Avatar.Image
 											src={getPublicUrl(entry.image)}
 											alt={entry.name ?? entry.username}
 										/>
-										<Avatar.Fallback class="text-xs">
+										<Avatar.Fallback class="copy-3">
 											{(entry.name ?? entry.username ?? '?').charAt(0).toUpperCase()}
 										</Avatar.Fallback>
 									</Avatar.Root>
-									<span class="min-w-0 flex-1 truncate text-sm font-medium">
+									<span class="ellipsis-3">
 										<UserName name={entry.name ?? entry.username} nameColor={entry.nameColor} />
-										<span class="text-muted-foreground hidden font-normal sm:inline">(@{entry.username})</span>
+										<span class="note-9">(@{entry.username})</span>
 									</span>
 									<span
-										class="flex shrink-0 flex-col items-end leading-tight sm:flex-row sm:items-center sm:gap-3"
+										class="column-4"
 									>
 										<span
-											class="order-2 text-right font-mono text-[10px] tabular-nums sm:order-1 sm:w-16 sm:text-xs {entry.growth >= 1
-												? 'text-success'
-												: 'text-destructive'}"
+											class="copy-11 {entry.growth >= 1
+												? 'tone-up-2'
+												: 'tone-down-2'}"
 										>
 											{entry.growth.toFixed(2)}x
 										</span>
 										<span
-											class="order-1 text-right font-mono text-sm font-semibold tabular-nums sm:order-2 sm:w-24"
+											class="copy-12"
 										>
 											{formatValue(entry.score)}
 										</span>
 									</span>
 									</HoverCard.Trigger>
-									<HoverCard.Content class="w-80" side="top" sideOffset={14}>
+									<HoverCard.Content class="hover-card-content" side="top" sideOffset={14}>
 										<UserProfilePreview userId={entry.userId} />
 									</HoverCard.Content>
 								</HoverCard.Root>
 							{/each}
 
 							{#if showOwnRow}
-								<Separator class="my-2" />
-								<div class="bg-muted/40 flex items-center gap-2 rounded-md px-2 py-2 sm:gap-3">
-									<span class="w-7 shrink-0 text-center text-sm font-semibold tabular-nums">
+								<Separator class="season-separator" />
+								<div class="inline-box-11">
+									<span class="copy-13">
 										{me.rank}
 									</span>
-									<Avatar.Root class="h-7 w-7 shrink-0">
-										<Avatar.Image src={getPublicUrl($USER_DATA?.image ?? null)} alt="You" />
-										<Avatar.Fallback class="text-xs">
+									<Avatar.Root class="season-avatar">
+										<Avatar.Image src={getPublicUrl($USER_DATA?.image ?? null)} alt={i18n.you()} />
+										<Avatar.Fallback class="copy-3">
 											{($USER_DATA?.name ?? 'Y').charAt(0).toUpperCase()}
 										</Avatar.Fallback>
 									</Avatar.Root>
-									<span class="min-w-0 flex-1 truncate text-sm font-medium">You</span>
+									<span class="ellipsis-3">{i18n.you()}</span>
 									<span
-										class="flex shrink-0 flex-col items-end leading-tight sm:flex-row sm:items-center sm:gap-3"
+										class="column-4"
 									>
 										<span
-											class="order-2 text-right font-mono text-[10px] tabular-nums sm:order-1 sm:w-16 sm:text-xs {me.growth >= 1
-												? 'text-success'
-												: 'text-destructive'}"
+											class="copy-11 {me.growth >= 1
+												? 'tone-up-2'
+												: 'tone-down-2'}"
 										>
 											{me.growth.toFixed(2)}x
 										</span>
 										<span
-											class="order-1 text-right font-mono text-sm font-semibold tabular-nums sm:order-2 sm:w-24"
+											class="copy-12"
 										>
 											{formatValue(me.score)}
 										</span>
@@ -317,25 +316,25 @@
 		</Card.Root>
 
 		{#if data?.pastSeasons?.length}
-			<Card.Root class="mt-6">
+			<Card.Root class="season-card-2">
 				<Card.Header>
-					<Card.Title class="text-lg">Past seasons</Card.Title>
+					<Card.Title>{i18n.past_seasons()}</Card.Title>
 				</Card.Header>
-				<Card.Content class="space-y-1">
+				<Card.Content class="stack-2">
 					{#each data.pastSeasons as past (past.number)}
 						<a
 							href={`/season?c=${past.number}`}
-							class="hover:bg-muted/60 flex items-center gap-3 rounded-md px-2 py-2 transition-colors {archived &&
+							class="season-link {archived &&
 							season.number === past.number
-								? 'bg-muted/40'
+								? 'season-hover-card-trigger-2'
 								: ''}"
 						>
-							<HugeiconsIcon icon={Award05Icon} class="text-muted-foreground h-4 w-4 shrink-0" />
-							<span class="min-w-0 flex-1 truncate text-sm font-medium">{past.name}</span>
-							<span class="text-muted-foreground shrink-0 text-xs">
+							<HugeiconsIcon icon={Award05Icon} class="season-icon-16-2" />
+							<span class="ellipsis-3">{translateText(past.name)}</span>
+							<span class="fine-print-6">
 								{formatDate(past.endedAt)}
 							</span>
-							<HugeiconsIcon icon={ArrowRight01Icon} class="text-muted-foreground h-4 w-4 shrink-0" />
+							<HugeiconsIcon icon={ArrowRight01Icon} class="season-icon-16-2" />
 						</a>
 					{/each}
 				</Card.Content>
@@ -345,45 +344,398 @@
 </div>
 
 <Dialog.Root bind:open={confirmOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title>Enter {season?.name}?</Dialog.Title>
-			<Dialog.Description>This cannot be undone.</Dialog.Description>
+			<Dialog.Title>{i18n.enter_name({ name: translateText(season?.name) })}</Dialog.Title>
+			<Dialog.Description>{i18n.this_cannot_be_undone()}</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="space-y-3 text-sm">
-			<div class="bg-muted/50 space-y-2 rounded-lg p-3">
-				<div class="flex justify-between gap-2">
-					<span class="text-muted-foreground">All coin holdings</span>
-					<span class="font-medium">Sold at market</span>
+		<div class="season-stack">
+			<div class="season-stack-2">
+				<div class="bar-7">
+					<span class="tone-muted">{i18n.all_coin_holdings()}</span>
+					<span class="copy-2">{i18n.sold_at_market()}</span>
 				</div>
-				<div class="flex justify-between gap-2">
-					<span class="text-muted-foreground">Your balance becomes</span>
-					<span class="font-medium">{formatValue(season?.rankedStake ?? 0)}</span>
+				<div class="bar-7">
+					<span class="tone-muted">{i18n.your_balance_becomes()}</span>
+					<span class="copy-2">{formatValue(season?.rankedStake ?? 0)}</span>
 				</div>
 				<Separator />
-				<div class="flex justify-between gap-2">
-					<span class="text-muted-foreground">Everything above that</span>
-					<span class="text-destructive font-medium">Burned</span>
+				<div class="bar-7">
+					<span class="tone-muted">{i18n.everything_above_that()}</span>
+					<span class="copy-14">{i18n.burned()}</span>
 				</div>
 			</div>
-			<p class="text-muted-foreground text-xs">
-				Rankings are based only on your realizable portfolio value. Trophies you earn are permanent.
+			<p class="fine-print">
+				{i18n.rankings_are_based_only_on_your()}
 			</p>
 		</div>
 
-		<Dialog.Footer class="flex-col gap-2 sm:flex-row">
+		<Dialog.Footer class="season-dialog-footer">
 			<Button
 				variant="outline"
-				class="w-full sm:w-auto"
+				class="season-button-3"
 				onclick={() => (confirmOpen = false)}
 				disabled={joining}
 			>
-				Cancel
+				{i18n.cancel()}
 			</Button>
-			<Button class="w-full sm:w-auto" onclick={join} disabled={joining}>
-				{joining ? 'Entering…' : 'Confirm entry'}
+			<Button class="season-button-3" onclick={join} disabled={joining}>
+				{joining ? i18n.entering() : i18n.confirm_entry()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	:global(.season-button) {
+		margin-top: 1rem;
+	}
+
+	.link-2 {
+		margin-bottom: 0.75rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 1rem;
+		}
+	}
+
+	.title-3 {
+		display: flex;
+		min-width: 0;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		flex-shrink: 0;
+		align-items: baseline;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-9 {
+			display: block;
+			text-align: right;
+		}
+	}
+
+	.figure-4 {
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		font-weight: 700;
+	}
+
+	@media (width >= 40rem) {
+		.figure-4 {
+			font-size: 1.25rem;
+			line-height: 1.4;
+		}
+	}
+
+	.figure-5 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		.figure-5 {
+			font-size: 1.875rem;
+			line-height: 1.2;
+		}
+	}
+
+	:global(.season-button-2) {
+		width: 100%;
+		flex-shrink: 0;
+	}
+
+	@media (width >= 40rem) {
+		:global(.season-button-2) {
+			width: auto;
+		}
+	}
+
+	:global(.season-card) {
+		position: relative;
+		isolation: isolate;
+	}
+
+	.note-8 {
+		padding-block: 2rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.part-9 {
+		margin-inline: -0.5rem;
+	}
+
+	.spaced-5 {
+		padding-inline: 0.5rem;
+	}
+
+	:global(.season-hover-card-trigger) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		padding-inline: 0.5rem;
+		padding-block: 0.5rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.season-hover-card-trigger:hover) {
+			background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		}
+	}
+
+	@media (width >= 40rem) {
+		:global(.season-hover-card-trigger) {
+			gap: 0.75rem;
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		width: 1.75rem;
+		flex-shrink: 0;
+		justify-content: center;
+	}
+
+	:global(.season-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		color: var(--warning);
+	}
+
+	:global(.season-avatar) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+	}
+
+	.note-9 {
+		display: none;
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.note-9 {
+			display: inline;
+		}
+	}
+
+	.column-4 {
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: flex-end;
+		line-height: 1.25;
+	}
+
+	@media (width >= 40rem) {
+		.column-4 {
+			flex-direction: row;
+			align-items: center;
+			gap: 0.75rem;
+		}
+	}
+
+	.copy-11 {
+		order: 2;
+		text-align: right;
+		font-size: 10px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		.copy-11 {
+			order: 1;
+			width: 4rem;
+			font-size: 0.75rem;
+			line-height: 1.3333;
+		}
+	}
+
+	.copy-12 {
+		order: 1;
+		text-align: right;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		.copy-12 {
+			order: 2;
+			width: 6rem;
+		}
+	}
+
+	:global(.season-separator) {
+		margin-block: 0.5rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+		padding-inline: 0.5rem;
+		padding-block: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-11 {
+			gap: 0.75rem;
+		}
+	}
+
+	.copy-13 {
+		width: 1.75rem;
+		flex-shrink: 0;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.season-card-2) {
+		margin-top: 1.5rem;
+	}
+
+	:global(.season-link) {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius-md);
+		padding-inline: 0.5rem;
+		padding-block: 0.5rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.season-link:hover) {
+			background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		}
+	}
+
+	:global(.season-icon-16-2) {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+
+	.fine-print-6 {
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.season-stack) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.season-stack > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	:global(.season-stack-2) {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.season-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.copy-14 {
+		font-weight: 500;
+		color: var(--destructive);
+	}
+
+	:global(.season-dialog-footer) {
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.season-dialog-footer) {
+			flex-direction: row;
+		}
+	}
+
+	:global(.season-button-3) {
+		width: 100%;
+	}
+
+	@media (width >= 40rem) {
+		:global(.season-button-3) {
+			width: auto;
+		}
+	}
+
+	:global(.season-hover-card-trigger-2) {
+		background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+	}
+
+	.tone-up-2 {
+		color: var(--success);
+	}
+
+	.tone-down-2 {
+		color: var(--destructive);
+	}
+</style>

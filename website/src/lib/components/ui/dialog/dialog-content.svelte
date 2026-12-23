@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Dialog as DialogPrimitive } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import * as Dialog from './index.js';
@@ -40,9 +41,9 @@
 		bind:ref
 		data-slot="dialog-content"
 		class={cn(
-			"bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed left-[50%] top-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
+			"dialog-content-2",
 			sheet &&
-				"max-sm:data-[state=open]:slide-in-from-bottom-1/4 max-sm:data-[state=closed]:slide-out-to-bottom-1/4 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[90dvh] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+				"dialog-content-3",
 			className
 		)}
 		{...restProps}
@@ -50,16 +51,159 @@
 		{#if sheet}
 			<div
 				aria-hidden="true"
-				class="bg-muted-foreground/30 -mb-2 -mt-3 h-1.5 w-10 self-center justify-self-center rounded-full sm:hidden"
+				class="dot-2"
 			></div>
 		{/if}
 		{@render children?.()}
 		<DialogPrimitive.Close
 			bind:ref={closeButton}
-			class="ring-offset-background focus:ring-ring rounded-xs focus:outline-hidden absolute right-4 top-4 opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+			class="dialog-content-dialog-close"
 		>
 			<HugeiconsIcon icon={Cancel01Icon} />
-			<span class="sr-only">Close</span>
+			<span class="sr-only">{m.close()}</span>
 		</DialogPrimitive.Close>
 	</DialogPrimitive.Content>
 </Dialog.Portal>
+
+<style>
+	@layer ui {
+		:global(.dialog-content-2) {
+			position: fixed;
+			top: 50%;
+			left: 50%;
+			z-index: 50;
+			display: grid;
+			width: 100%;
+			max-width: calc(100% - 2rem);
+			translate: -50% -50%;
+			gap: 1rem;
+			border-radius: var(--radius);
+			border-style: solid;
+			border-width: 1px;
+			background-color: var(--background);
+			padding: 1.5rem;
+			box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+			transition-duration: 200ms;
+		}
+
+		:global(.dialog-content-2[data-state="closed"]) {
+			animation: exit 200ms ease 0s 1 normal none;
+			--exit-opacity: 0;
+			--exit-opacity: 0;
+			--exit-scale: 95%;
+			--exit-scale: .95;
+		}
+
+		:global(.dialog-content-2[data-state="open"]) {
+			animation: enter 200ms ease 0s 1 normal none;
+			--enter-opacity: 0;
+			--enter-opacity: 0;
+			--enter-scale: 95%;
+			--enter-scale: .95;
+		}
+
+		@media (width >= 40rem) {
+			:global(.dialog-content-2) {
+				max-width: 32rem;
+			}
+		}
+
+		.dot-2 {
+			margin-top: -0.75rem;
+			margin-bottom: -0.5rem;
+			height: 0.25rem;
+			width: 2.5rem;
+			align-self: center;
+			justify-self: center;
+			border-radius: 9999px;
+			background-color: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+		}
+
+		@media (width >= 40rem) {
+			.dot-2 {
+				display: none;
+			}
+		}
+
+		:global(.dialog-content-dialog-close) {
+			position: absolute;
+			top: 1rem;
+			right: 1rem;
+			border-radius: 0.125rem;
+			opacity: 70%;
+			transition-property: opacity;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+			transition-duration: 150ms;
+		}
+
+		@media (hover: hover) {
+			:global(.dialog-content-dialog-close:hover) {
+				opacity: 100%;
+			}
+		}
+
+		:global(.dialog-content-dialog-close:focus) {
+			box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+			outline-style: none;
+		}
+
+		@media (forced-colors: active) {
+			:global(.dialog-content-dialog-close:focus) {
+				outline: 2px solid transparent;
+				outline-offset: 2px;
+			}
+		}
+
+		:global(.dialog-content-dialog-close:disabled) {
+			pointer-events: none;
+		}
+
+		:global(.dialog-content-dialog-close svg) {
+			pointer-events: none;
+			flex-shrink: 0;
+		}
+
+		:global(:where(.dialog-content-dialog-close svg)) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		@media (width < 40rem) {
+			:global(.dialog-content-3) {
+				top: auto;
+				bottom: 0;
+				left: 0;
+				max-height: 90dvh;
+				max-width: none;
+				translate: 0 0;
+				overflow-y: auto;
+				overscroll-behavior: contain;
+				border-top-left-radius: var(--radius);
+				border-top-right-radius: var(--radius);
+				border-bottom-right-radius: 0;
+				border-bottom-left-radius: 0;
+				border-inline-style: solid;
+				border-inline-width: 0px;
+				border-bottom-style: solid;
+				border-bottom-width: 0px;
+				padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+			}
+		}
+
+		@media (width < 40rem) {
+			:global(.dialog-content-3[data-state="closed"]) {
+				--exit-scale: 100%;
+				--exit-scale: 1;
+				--exit-translate-y: 25%;
+			}
+		}
+
+		@media (width < 40rem) {
+			:global(.dialog-content-3[data-state="open"]) {
+				--enter-scale: 100%;
+				--enter-scale: 1;
+				--enter-translate-y: 25%;
+			}
+		}
+	}
+</style>

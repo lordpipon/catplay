@@ -1,12 +1,12 @@
 <script lang="ts" module>
-	import { tv, type VariantProps } from "tailwind-variants";
+	import { cn, variants, type VariantProps } from '$lib/utils.js';
 
-	export const tabsListVariants = tv({
-		base: "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 data-[variant=line]:rounded-none group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col",
+	export const tabsListVariants = variants({
+		base: "group/tabs-list tabs-list-base",
 		variants: {
 			variant: {
-				default: "cn-tabs-list-variant-default bg-muted",
-				line: "cn-tabs-list-variant-line gap-1 bg-transparent",
+				default: "tabs-list-default",
+				line: "tabs-list-line",
 			},
 		},
 		defaultVariants: {
@@ -19,7 +19,7 @@
 
 <script lang="ts">
 	import { Tabs as TabsPrimitive } from "bits-ui";
-	import { cn } from "$lib/utils.js";
+	
 
 	let {
 		ref = $bindable(null),
@@ -38,3 +38,39 @@
 	class={cn(tabsListVariants({ variant }), className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.tabs-list-base) {
+			display: inline-flex;
+			width: fit-content;
+			align-items: center;
+			justify-content: center;
+			border-radius: 9999px;
+			padding: 0.25rem;
+			color: var(--muted-foreground);
+		}
+
+		:global(.tabs-list-base:is(:where(.group\/tabs)[data-orientation="vertical"] *)) {
+			height: fit-content;
+			flex-direction: column;
+		}
+
+		:global(.tabs-list-base:is(:where(.group\/tabs):where([data-orientation="horizontal"]) *)) {
+			height: 2.5rem;
+		}
+
+		:global(.tabs-list-base[data-variant="line"]) {
+			border-radius: 0;
+		}
+
+		:global(.tabs-list-default) {
+			background-color: var(--muted);
+		}
+
+		:global(.tabs-list-line) {
+			gap: 0.25rem;
+			background-color: transparent;
+		}
+	}
+</style>

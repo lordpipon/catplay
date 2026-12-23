@@ -13,8 +13,19 @@
 <div
 	bind:this={ref}
 	data-slot="sheet-header"
-	class={cn('flex flex-col gap-1.5 p-4', className)}
+	class={cn('sheet-header-column', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sheet-header-column) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.375rem;
+			padding: 1rem;
+		}
+	}
+</style>

@@ -13,6 +13,18 @@
 <Separator
 	bind:ref
 	data-slot="select-separator"
-	class={cn('bg-border pointer-events-none -mx-1 my-1 h-px', className)}
+	class={cn('select-separator-separator', className)}
 	{...restProps}
 />
+
+<style>
+	@layer components {
+		:global(.select-separator-separator) {
+			pointer-events: none;
+			margin-inline: -0.25rem;
+			margin-block: 0.25rem;
+			height: 1px;
+			background-color: var(--border);
+		}
+	}
+</style>

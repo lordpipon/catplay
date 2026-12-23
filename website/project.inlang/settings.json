@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/project-settings",
+	"baseLocale": "en",
+	"locales": ["en", "cs", "de", "es", "fr", "hu", "id", "it", "ja", "ko", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "vi", "zh"],
+	"modules": ["./node_modules/@inlang/plugin-icu1/dist/index.js"],
+	"plugin.inlang.icu-messageformat-1": {
+		"pathPattern": "./messages/{locale}.json"
+	}
+}

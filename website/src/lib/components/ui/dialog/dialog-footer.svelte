@@ -13,8 +13,25 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-footer"
-	class={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+	class={cn('dialog-footer-inline', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.dialog-footer-inline) {
+			display: flex;
+			flex-direction: column-reverse;
+			gap: 0.5rem;
+		}
+
+		@media (width >= 40rem) {
+			:global(.dialog-footer-inline) {
+				flex-direction: row;
+				justify-content: flex-end;
+			}
+		}
+	}
+</style>

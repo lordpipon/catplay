@@ -6,16 +6,9 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
-		Shield01Icon,
-		UserCheck01Icon,
-		Cancel01Icon,
-		Coins01Icon,
-		Notification01Icon,
 		Delete01Icon,
-		GemIcon,
 		CrownIcon,
 		BinaryCodeIcon,
-		DiscordIcon,
 		StarIcon,
 		Rocket01Icon,
 		LanternIcon,
@@ -79,12 +72,12 @@
 
 	const TAGS = ['update', 'feature', 'fix', 'hotfix', 'event', 'maintenance'];
 	const TAG_COLORS: Record<string, string> = {
-		update: 'bg-blue-500/20 text-blue-400',
-		fix: 'bg-green-500/20 text-green-400',
-		feature: 'bg-purple-500/20 text-purple-400',
-		event: 'bg-orange-500/20 text-orange-400',
-		hotfix: 'bg-red-500/20 text-red-400',
-		maintenance: 'bg-gray-500/20 text-gray-400'
+		update: 'admin-head-cell',
+		fix: 'admin-head-cell-2',
+		feature: 'admin-head-cell',
+		event: 'admin-head-cell-3',
+		hotfix: 'admin-head-cell-4',
+		maintenance: 'admin-head-cell-5'
 	};
 
 	onMount(async () => {
@@ -313,35 +306,30 @@
 	}
 </script>
 
-<div class="container mx-auto max-w-4xl space-y-6 py-6">
-	<div class="flex items-center gap-2">
-		<HugeiconsIcon icon={Shield01Icon} class="h-6 w-6 text-orange-500" />
-		<h1 class="text-2xl font-bold">Head Admin Panel</h1>
+<div class="page page-narrow card-content-3">
+	<div class="inline-box">
+		<h1>Head Admin Panel</h1>
 	</div>
 
 	<Tabs.Root value="users">
-		<Tabs.List class="w-full">
+		<Tabs.List class="button">
 			<Tabs.Trigger value="users">Users</Tabs.Trigger>
 			<Tabs.Trigger value="economy">Economy</Tabs.Trigger>
 			<Tabs.Trigger value="changelog">Changelog</Tabs.Trigger>
 		</Tabs.List>
 
-		<!-- USERS TAB -->
-		<Tabs.Content value="users" class="space-y-4 mt-4">
+		<Tabs.Content value="users" class="admin-head-tabs-content">
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={UserCheck01Icon} class="h-5 w-5 text-orange-500" />
-						Toggle Admin
-					</Card.Title>
+					<Card.Title>Toggle Admin</Card.Title>
 					<Card.Description>Grant or revoke admin privileges.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="max-w-md space-y-4">
+					<div class="admin-head-stack">
 						<Input bind:value={usernameToAction} placeholder="Username (without @)" />
-						<div class="flex gap-3">
-							<Button onclick={() => toggleAdmin(true)} disabled={!usernameToAction.trim() || actionLoading} class="flex-1 bg-orange-500 text-white hover:bg-orange-600">Make Admin</Button>
-							<Button variant="destructive" onclick={() => toggleAdmin(false)} disabled={!usernameToAction.trim() || actionLoading} class="flex-1">Revoke Admin</Button>
+						<div class="inline-box-5">
+							<Button onclick={() => toggleAdmin(true)} disabled={!usernameToAction.trim() || actionLoading} class="admin-head-button">Make Admin</Button>
+							<Button variant="destructive" onclick={() => toggleAdmin(false)} disabled={!usernameToAction.trim() || actionLoading} class="part">Revoke Admin</Button>
 						</div>
 					</div>
 				</Card.Content>
@@ -349,34 +337,31 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={Cancel01Icon} class="h-5 w-5 text-red-500" />
-						Coin Management
-					</Card.Title>
+					<Card.Title>Coin Management</Card.Title>
 				</Card.Header>
-				<Card.Content class="space-y-4">
-					<div class="max-w-md space-y-2">
-						<p class="text-sm font-medium">Delist Coin</p>
-						<div class="flex gap-2">
+				<Card.Content class="card-content-2">
+					<div class="admin-head-stack-2">
+						<p class="user-name">Delist Coin</p>
+						<div class="inline-box-3">
 							<Input bind:value={delistCoinSymbol} placeholder="Coin symbol (e.g. BTC)" />
 							<Button variant="destructive" onclick={delistCoin} disabled={!delistCoinSymbol.trim() || delistLoading}>Delist</Button>
 						</div>
 					</div>
-					<div class="max-w-md space-y-2">
-						<p class="text-sm font-medium">Remove Portfolio Entry</p>
-						<Input bind:value={removePortfolioUsername} placeholder="Username" class="mb-2" />
-						<div class="flex gap-2">
+					<div class="admin-head-stack-2">
+						<p class="user-name">Remove Portfolio Entry</p>
+						<Input bind:value={removePortfolioUsername} placeholder="Username" class="input" />
+						<div class="inline-box-3">
 							<Input bind:value={removePortfolioSymbol} placeholder="Coin symbol" />
 							<Button variant="destructive" onclick={removePortfolio} disabled={!removePortfolioUsername.trim() || !removePortfolioSymbol.trim() || removePortfolioLoading}>Remove</Button>
 						</div>
 					</div>
-					<div class="max-w-md space-y-2 rounded-md border border-red-500/30 bg-red-500/5 p-3">
-						<p class="text-sm font-medium text-red-500">Delete Coin (Permanent)</p>
-						<p class="text-muted-foreground text-xs">
+					<div class="admin-head-stack-3">
+						<p class="copy-11">Delete Coin (Permanent)</p>
+						<p class="fine-print">
 							Deletes the coin, its price history, comments and all holder positions. Remaining
 							pool liquidity is refunded to the creator. This cannot be undone.
 						</p>
-						<div class="flex gap-2">
+						<div class="inline-box-3">
 							<Input bind:value={deleteCoinSymbol} placeholder="Coin symbol (e.g. BTC)" />
 							<Button variant="destructive" onclick={() => {
 								if (confirm(`Permanently delete *${deleteCoinSymbol.trim().toUpperCase()}? This cannot be undone.`)) deleteCoin();
@@ -390,161 +375,145 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={StarIcon} class="h-5 w-5 text-yellow-500" />
-						Prestige
-					</Card.Title>
+					<Card.Title>Prestige</Card.Title>
 				</Card.Header>
 				<Card.Content>
-					<div class="max-w-md space-y-3">
+					<div class="admin-head-stack-4">
 						<Input bind:value={prestigeUsername} placeholder="Username" />
-						<div class="flex gap-2">
+						<div class="inline-box-3">
 							<Input type="number" min="0" bind:value={prestigeLevel} placeholder="Prestige level" />
-							<Button onclick={updatePrestige} disabled={!prestigeUsername.trim() || !prestigeLevel || prestigeLoading} class="bg-yellow-500 text-white hover:bg-yellow-600">Set</Button>
+							<Button onclick={updatePrestige} disabled={!prestigeUsername.trim() || !prestigeLevel || prestigeLoading} class="admin-head-button-2">Set</Button>
 						</div>
 					</div>
 				</Card.Content>
 			</Card.Root>
 		</Tabs.Content>
 
-		<!-- ECONOMY TAB -->
-		<Tabs.Content value="economy" class="mt-4">
+		<Tabs.Content value="economy" class="admin-head-tabs-content-2">
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={Coins01Icon} class="h-5 w-5 text-green-500" />
-						Balance Management
-					</Card.Title>
+					<Card.Title>Balance Management</Card.Title>
 					<Card.Description>Set, add, or subtract from a user's balance.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="max-w-md space-y-4">
+					<div class="admin-head-stack">
 						<Input bind:value={balanceUsername} placeholder="Username (without @)" />
 						<Input type="number" bind:value={balanceAmount} placeholder="Amount" step="0.01" />
-						<div class="flex gap-2">
-							<Button onclick={() => updateBalance('set')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="flex-1 bg-blue-500 text-white hover:bg-blue-600">Set Exact</Button>
-							<Button onclick={() => updateBalance('add')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="flex-1 bg-green-500 text-white hover:bg-green-600">+ Add</Button>
-							<Button variant="destructive" onclick={() => updateBalance('subtract')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="flex-1">- Subtract</Button>
+						<div class="inline-box-3">
+							<Button onclick={() => updateBalance('set')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="admin-head-button-3">Set Exact</Button>
+							<Button onclick={() => updateBalance('add')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="admin-head-button-4">+ Add</Button>
+							<Button variant="destructive" onclick={() => updateBalance('subtract')} disabled={!balanceUsername.trim() || !balanceAmount || balanceLoading} class="part">- Subtract</Button>
 						</div>
 					</div>
 				</Card.Content>
 			</Card.Root>
 
-			<Card.Root class="mt-4">
+			<Card.Root class="admin-head-tabs-content-2">
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={GemIcon} class="h-5 w-5 text-purple-400" />
-						Gems Management
-					</Card.Title>
+					<Card.Title>Gems Management</Card.Title>
 					<Card.Description>Set, add, or subtract gems from a user.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="max-w-md space-y-4">
+					<div class="admin-head-stack">
 						<Input bind:value={gemsUsername} placeholder="Username (without @)" />
 						<Input type="number" bind:value={gemsAmount} placeholder="Gems" step="1" min="0" />
-						<div class="flex gap-2">
-							<Button onclick={() => updateGems('set')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="flex-1 bg-blue-500 text-white hover:bg-blue-600">Set Exact</Button>
-							<Button onclick={() => updateGems('add')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="flex-1 bg-green-500 text-white hover:bg-green-600">+ Add</Button>
-							<Button variant="destructive" onclick={() => updateGems('subtract')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="flex-1">- Subtract</Button>
+						<div class="inline-box-3">
+							<Button onclick={() => updateGems('set')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="admin-head-button-3">Set Exact</Button>
+							<Button onclick={() => updateGems('add')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="admin-head-button-4">+ Add</Button>
+							<Button variant="destructive" onclick={() => updateGems('subtract')} disabled={!gemsUsername.trim() || !gemsAmount || gemsLoading} class="part">- Subtract</Button>
 						</div>
 					</div>
 				</Card.Content>
 			</Card.Root>
 
-			<Card.Root class="mt-4">
+			<Card.Root class="admin-head-tabs-content-2">
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={CrownIcon} class="h-5 w-5 text-yellow-500" />
-						VIP Management
-					</Card.Title>
+					<Card.Title>VIP Management</Card.Title>
 					<Card.Description>Grant or revoke 30-day VIP status.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<div class="max-w-md flex gap-3">
+					<div class="inline-box-9">
 						<Input
 							bind:value={vipUsername}
 							placeholder="Username (without @)"
-							class="flex-1"
+							class="part"
 							onkeydown={(e) => { if (e.key === 'Enter') toggleVip(); }}
 						/>
-						<Button onclick={toggleVip} disabled={!vipUsername.trim() || vipLoading} class="bg-yellow-500 text-white hover:bg-yellow-600">
-							<HugeiconsIcon icon={CrownIcon} class="h-4 w-4" />
+						<Button onclick={toggleVip} disabled={!vipUsername.trim() || vipLoading} class="admin-head-button-2">
+							<HugeiconsIcon icon={CrownIcon} class="" />
 							{vipLoading ? 'Toggling...' : 'Toggle VIP'}
 						</Button>
 					</div>
 				</Card.Content>
 			</Card.Root>
 
-			<Card.Root class="mt-4">
+			<Card.Root class="admin-head-tabs-content-2">
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={StarIcon} class="h-5 w-5 text-amber-400" />
-						Special Badges
-					</Card.Title>
+					<Card.Title>Special Badges</Card.Title>
 					<Card.Description>Grant or revoke cosmetic badges for a user.</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-3">
+				<Card.Content class="stack-3">
 					<Input
 						bind:value={badgeUsername}
 						placeholder="Username (without @)"
-						class="max-w-md"
+						class="admin-head-input"
 						onkeydown={(e) => { if (e.key === 'Enter') toggleBadge('supporter'); }}
 					/>
-					<div class="flex flex-wrap gap-2">
+					<div class="inline-box-7">
 						<Button
 							onclick={() => toggleBadge('supporter')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-cyan-500 text-white hover:bg-cyan-600"
+							class="admin-head-button-5"
 						>
-							<HugeiconsIcon icon={Rocket01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={Rocket01Icon} class="" />
 							{badgeLoading === 'supporter' ? 'Toggling...' : 'Supporter'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('developer')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-violet-500 text-white hover:bg-violet-600"
+							class="admin-head-button-5"
 						>
-							<HugeiconsIcon icon={BinaryCodeIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={BinaryCodeIcon} class="" />
 							{badgeLoading === 'developer' ? 'Toggling...' : 'Developer'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('owner')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-amber-500 text-white hover:bg-amber-600"
+							class="admin-head-button-2"
 						>
-							<HugeiconsIcon icon={Award01Icon} class="h-4 w-4" />
+							<HugeiconsIcon icon={Award01Icon} class="" />
 							{badgeLoading === 'owner' ? 'Toggling...' : 'Owner'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('contributor')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-emerald-500 text-white hover:bg-emerald-600"
+							class="admin-head-button-6"
 						>
-							<HugeiconsIcon icon={UserGroupIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={UserGroupIcon} class="" />
 							{badgeLoading === 'contributor' ? 'Toggling...' : 'Contributor'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('halloween')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-orange-500 text-white hover:bg-orange-600"
+							class="admin-head-button-2"
 						>
-							<HugeiconsIcon icon={LanternIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={LanternIcon} class="" />
 							{badgeLoading === 'halloween' ? 'Toggling...' : 'Halloween'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('christmas')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-emerald-600 text-white hover:bg-emerald-700"
+							class="admin-head-button-6"
 						>
-							<HugeiconsIcon icon={GiftIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={GiftIcon} class="" />
 							{badgeLoading === 'christmas' ? 'Toggling...' : 'Christmas'}
 						</Button>
 						<Button
 							onclick={() => toggleBadge('easter')}
 							disabled={!badgeUsername.trim() || badgeLoading !== null}
-							class="bg-pink-400 text-white hover:bg-pink-500"
+							class="admin-head-button-5"
 						>
-							<HugeiconsIcon icon={StarIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={StarIcon} class="" />
 							{badgeLoading === 'easter' ? 'Toggling...' : 'Easter'}
 						</Button>
 					</div>
@@ -552,88 +521,337 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<!-- CHANGELOG TAB -->
-		<Tabs.Content value="changelog" class="space-y-4 mt-4">
+		<Tabs.Content value="changelog" class="admin-head-tabs-content">
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon icon={Notification01Icon} class="h-5 w-5 text-blue-400" />
-						Post Update
-					</Card.Title>
+					<Card.Title>Post Update</Card.Title>
 				</Card.Header>
-				<Card.Content class="space-y-4">
+				<Card.Content class="card-content-2">
 					<Input bind:value={newTitle} placeholder="Update title..." />
 					<Textarea bind:value={newContent} placeholder="What changed? Markdown-like text is fine." rows={4} />
-					<div class="flex items-center gap-3">
-						<label class="text-sm font-medium">Tag:</label>
-						<div class="flex gap-2 flex-wrap">
+					<div class="inline-box-2">
+						<label class="user-name">Tag:</label>
+						<div class="inline-box-7">
 							{#each TAGS as tag}
 								<button
 									onclick={() => newTag = tag}
-									class="rounded px-2 py-0.5 text-xs border transition-all {newTag === tag ? TAG_COLORS[tag] + ' border-current' : 'border-muted text-muted-foreground hover:border-foreground'}"
+									class="button-3 {newTag === tag ? TAG_COLORS[tag] + '' : 'highlighted'}"
 								>{tag}</button>
 							{/each}
 						</div>
 					</div>
-<Button onclick={postChangelog} disabled={!newTitle.trim() || !newContent.trim() || changelogLoading} class="bg-blue-500 text-white hover:bg-blue-600">
+<Button onclick={postChangelog} disabled={!newTitle.trim() || !newContent.trim() || changelogLoading} class="admin-head-button-5">
 					{changelogLoading ? 'Posting...' : 'Publish'}
 				</Button>
 			</Card.Content>
 		</Card.Root>
 
-		<!-- Discord webhook sync -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					<HugeiconsIcon icon={DiscordIcon} class="h-5 w-5 text-indigo-400" />
-					Discord Webhook Sync
-				</Card.Title>
+				<Card.Title>Discord Webhook Sync</Card.Title>
 				<Card.Description>Paste the webhook URL of a Discord channel. Every changelog update you post below is sent to that channel automatically.</Card.Description>
 			</Card.Header>
-			<Card.Content class="space-y-4">
+			<Card.Content class="card-content-2">
 				{#if webhookConfigured}
-					<div class="flex items-center gap-2 text-sm">
-						<span class="font-mono text-muted-foreground">{webhookUrl}</span>
-						<span class="rounded bg-green-500/15 px-2 py-0.5 text-xs text-green-500">Connected</span>
+					<div class="inline-box-10">
+						<span class="note-8">{webhookUrl}</span>
+						<span class="copy-12">Connected</span>
 					</div>
 					<Button variant="destructive" size="sm" onclick={clearWebhook} disabled={webhookLoading}>
 						{webhookLoading ? 'Removing...' : 'Disconnect'}
 					</Button>
 				{:else}
 					<Input bind:value={webhookUrl} placeholder="https://discord.com/api/webhooks/xxxxxxxx/yyyyyyyy" />
-					<p class="text-muted-foreground text-xs">Create a webhook in your Discord channel (Channel Settings → Integrations → Webhooks) and paste its URL here.</p>
-					<Button onclick={saveWebhook} disabled={!webhookUrl.trim() || webhookLoading} class="bg-indigo-500 text-white hover:bg-indigo-600">
+					<p class="fine-print">Create a webhook in your Discord channel (Channel Settings → Integrations → Webhooks) and paste its URL here.</p>
+					<Button onclick={saveWebhook} disabled={!webhookUrl.trim() || webhookLoading} class="admin-head-button-5">
 						{webhookLoading ? 'Saving...' : 'Connect Webhook'}
 					</Button>
 				{/if}
 			</Card.Content>
 		</Card.Root>
 
-			<!-- Existing entries -->
-			<div class="space-y-3">
+			<div class="stack-3">
 				{#each changelogEntries as entry}
 					<Card.Root>
-						<Card.Content class="p-4">
-							<div class="flex items-start justify-between gap-2">
-								<div class="flex-1">
-									<div class="flex items-center gap-2 mb-1">
-										<span class="font-medium">{entry.title}</span>
-										<span class="rounded px-1.5 py-0.5 text-xs {TAG_COLORS[entry.tag] ?? ''}">{entry.tag}</span>
-										<span class="text-muted-foreground text-xs">{formatRelativeTime(entry.createdAt)}</span>
+						<Card.Content>
+							<div class="bar-7">
+								<div class="part">
+									<div class="inline-box-11">
+										<span class="copy-2">{entry.title}</span>
+										<span class="admin-head-copy {TAG_COLORS[entry.tag] ?? ''}">{entry.tag}</span>
+										<span class="fine-print">{formatRelativeTime(entry.createdAt)}</span>
 									</div>
-									<p class="text-muted-foreground text-sm whitespace-pre-wrap">{entry.content}</p>
+									<p class="note-9">{entry.content}</p>
 								</div>
-								<Button variant="ghost" size="sm" onclick={() => deleteChangelog(entry.id)} class="text-red-400 hover:text-red-300 shrink-0">
-									<HugeiconsIcon icon={Delete01Icon} class="h-4 w-4" />
+								<Button variant="ghost" size="sm" aria-label="Delete" onclick={() => deleteChangelog(entry.id)} class="admin-head-button-7">
+									<HugeiconsIcon icon={Delete01Icon} class="" />
 								</Button>
 							</div>
 						</Card.Content>
 					</Card.Root>
 				{/each}
 				{#if changelogEntries.length === 0}
-					<p class="text-muted-foreground text-sm text-center py-4">No changelog entries yet.</p>
+					<p class="note-10">No changelog entries yet.</p>
 				{/if}
 			</div>
 		</Tabs.Content>
 	</Tabs.Root>
 </div>
+
+<style>
+	:global(.admin-head-tabs-content) {
+		margin-top: 1rem;
+	}
+
+	:global(:where(.admin-head-tabs-content > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	:global(.admin-head-stack) {
+		max-width: 28rem;
+	}
+
+	:global(:where(.admin-head-stack > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	:global(.admin-head-button) {
+		flex: 1;
+		background-color: var(--warning);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button:hover) {
+			background-color: var(--warning);
+		}
+	}
+
+	:global(.admin-head-stack-2) {
+		max-width: 28rem;
+	}
+
+	:global(:where(.admin-head-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	:global(.admin-head-stack-3) {
+		max-width: 28rem;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--destructive) 30%, transparent);
+		background-color: color-mix(in oklab, var(--destructive) 5%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.admin-head-stack-3 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--destructive);
+	}
+
+	:global(.admin-head-stack-4) {
+		max-width: 28rem;
+	}
+
+	:global(:where(.admin-head-stack-4 > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	:global(.admin-head-button-2) {
+		background-color: var(--warning);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-2:hover) {
+			background-color: var(--warning);
+		}
+	}
+
+	:global(.admin-head-tabs-content-2) {
+		margin-top: 1rem;
+	}
+
+	:global(.admin-head-button-3) {
+		flex: 1;
+		background-color: var(--info);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-3:hover) {
+			background-color: var(--info);
+		}
+	}
+
+	:global(.admin-head-button-4) {
+		flex: 1;
+		background-color: var(--success);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-4:hover) {
+			background-color: var(--success);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		max-width: 28rem;
+		gap: 0.75rem;
+	}
+
+	:global(.admin-head-input) {
+		max-width: 28rem;
+	}
+
+	:global(.admin-head-button-5) {
+		background-color: var(--info);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-5:hover) {
+			background-color: var(--info);
+		}
+	}
+
+	:global(.admin-head-button-6) {
+		background-color: var(--success);
+		color: #fff;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-6:hover) {
+			background-color: var(--success);
+		}
+	}
+
+	.button-3 {
+		border-radius: 0.25rem;
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.5rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.note-8 {
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.copy-12 {
+		border-radius: 0.25rem;
+		background-color: color-mix(in oklab, var(--success) 15%, transparent);
+		padding-inline: 0.5rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--success);
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.inline-box-11 {
+		margin-bottom: 0.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.admin-head-copy) {
+		border-radius: 0.25rem;
+		padding-inline: 0.375rem;
+		padding-block: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.note-9 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		white-space: pre-wrap;
+		color: var(--muted-foreground);
+	}
+
+	:global(.admin-head-button-7) {
+		flex-shrink: 0;
+		color: var(--destructive);
+	}
+
+	@media (hover: hover) {
+		:global(.admin-head-button-7:hover) {
+			color: var(--destructive);
+		}
+	}
+
+	.note-10 {
+		padding-block: 1rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.admin-head-cell) {
+		background-color: color-mix(in oklab, var(--info) 20%, transparent);
+		color: var(--info);
+	}
+
+	:global(.admin-head-cell-2) {
+		background-color: color-mix(in oklab, var(--success) 20%, transparent);
+		color: var(--success);
+	}
+
+	:global(.admin-head-cell-3) {
+		background-color: color-mix(in oklab, var(--warning) 20%, transparent);
+		color: var(--warning);
+	}
+
+	:global(.admin-head-cell-4) {
+		background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+		color: var(--destructive);
+	}
+
+	:global(.admin-head-cell-5) {
+		background-color: color-mix(in oklab, var(--muted-foreground) 20%, transparent);
+		color: var(--muted-foreground);
+	}
+
+	.highlighted {
+		border-color: var(--muted);
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.highlighted:hover {
+			border-color: var(--foreground);
+		}
+	}
+</style>

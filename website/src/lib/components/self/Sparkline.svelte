@@ -8,7 +8,6 @@
 	const WIDTH = 100;
 	const HEIGHT = 32;
 	const PAD = 2;
-	const uid = $props.id();
 
 	let path = $derived.by(() => {
 		if (points.length < 2) return null;
@@ -22,8 +21,7 @@
 				max === min ? HEIGHT / 2 : PAD + (1 - (value - min) / range) * (HEIGHT - PAD * 2);
 			return `${x.toFixed(2)},${y.toFixed(2)}`;
 		});
-		const line = `M${coords.join(' L')}`;
-		return { line, area: `${line} L${WIDTH},${HEIGHT} L0,${HEIGHT} Z` };
+		return `M${coords.join(' L')}`;
 	});
 </script>
 
@@ -31,18 +29,11 @@
 	<svg
 		viewBox="0 0 {WIDTH} {HEIGHT}"
 		preserveAspectRatio="none"
-		class="{positive ? 'text-success' : 'text-destructive'} {className}"
+		class="{positive ? 'sparkline-tone-up' : 'sparkline-tone-down'} {className}"
 		aria-hidden="true"
 	>
-		<defs>
-			<linearGradient id="{uid}-fill" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0%" stop-color="currentColor" stop-opacity="0.25" />
-				<stop offset="100%" stop-color="currentColor" stop-opacity="0" />
-			</linearGradient>
-		</defs>
-		<path d={path.area} fill="url(#{uid}-fill)" />
 		<path
-			d={path.line}
+			d={path}
 			fill="none"
 			stroke="currentColor"
 			stroke-width="1.5"
@@ -52,3 +43,15 @@
 		/>
 	</svg>
 {/if}
+
+<style>
+	@layer components {
+		:global(.sparkline-tone-up) {
+			color: var(--success);
+		}
+
+		:global(.sparkline-tone-down) {
+			color: var(--destructive);
+		}
+	}
+</style>

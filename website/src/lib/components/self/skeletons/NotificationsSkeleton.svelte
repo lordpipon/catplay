@@ -2,20 +2,71 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 </script>
 
-<div class="space-y-1">
+<div class="stack-2">
 	{#each Array(8) as _, i}
-		<div class="flex items-start gap-4 rounded-md p-3">
-			<Skeleton class="h-8 w-8 flex-shrink-0 rounded-full" />
-			<div class="min-w-0 flex-1 space-y-2">
-				<Skeleton class="h-4 w-48" />
-				<Skeleton class="h-3 w-full max-w-md" />
+		<div class="inline-box-9">
+			<Skeleton class="notifications-skeleton-skeleton" />
+			<div class="notifications-skeleton-stack">
+				<Skeleton class="notifications-skeleton-skeleton-2" />
+				<Skeleton class="notifications-skeleton-skeleton-3" />
 			</div>
-			<div class="flex flex-shrink-0 flex-col items-end gap-1">
-				<Skeleton class="h-3 w-16" />
+			<div class="column-3">
+				<Skeleton class="skeleton-4" />
 			</div>
 		</div>
 		{#if i < 7}
-			<div class="border-border border-t"></div>
+			<div class="part-9"></div>
 		{/if}
 	{/each}
 </div>
+
+<style>
+	.inline-box-9 {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		border-radius: var(--radius-md);
+		padding: 0.75rem;
+	}
+
+	:global(.notifications-skeleton-skeleton) {
+		height: 2rem;
+		width: 2rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	:global(.notifications-skeleton-stack) {
+		min-width: 0;
+		flex: 1;
+	}
+
+	:global(:where(.notifications-skeleton-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	:global(.notifications-skeleton-skeleton-2) {
+		height: 1rem;
+		width: 12rem;
+	}
+
+	:global(.notifications-skeleton-skeleton-3) {
+		height: 0.75rem;
+		width: 100%;
+		max-width: 28rem;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.25rem;
+	}
+
+	.part-9 {
+		border-top-style: solid;
+		border-top-width: 1px;
+		border-color: var(--border);
+	}
+</style>
