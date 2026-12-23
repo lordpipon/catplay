@@ -12,6 +12,17 @@
 <DropdownMenuPrimitive.Separator
 	bind:ref
 	data-slot="dropdown-menu-separator"
-	class={cn('bg-border -mx-1 my-1 h-px', className)}
+	class={cn('dropdown-menu-separator', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.dropdown-menu-separator) {
+			margin-inline: -0.25rem;
+			margin-block: 0.25rem;
+			height: 1px;
+			background-color: var(--border);
+		}
+	}
+</style>

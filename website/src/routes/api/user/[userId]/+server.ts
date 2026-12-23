@@ -99,7 +99,8 @@ export async function GET({ params, request }) {
 						recipientUsername: sql<string>`(SELECT username FROM ${user} WHERE id = ${transaction.recipientUserId})`,
 						senderUserId: transaction.senderUserId,
 						recipientUserId: transaction.recipientUserId,
-						note: transaction.note
+						note: transaction.note,
+						viaPromo: transaction.viaPromo
 					})
 					.from(transaction)
 					.innerJoin(coin, eq(transaction.coinId, coin.id))

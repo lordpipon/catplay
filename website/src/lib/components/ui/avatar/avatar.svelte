@@ -12,6 +12,20 @@
 <AvatarPrimitive.Root
 	bind:ref
 	data-slot="avatar"
-	class={cn('relative flex size-8 shrink-0 overflow-hidden rounded-full', className)}
+	class={cn('avatar-3', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.avatar-3) {
+			position: relative;
+			display: flex;
+			width: 2rem;
+			height: 2rem;
+			flex-shrink: 0;
+			overflow: hidden;
+			border-radius: 9999px;
+		}
+	}
+</style>

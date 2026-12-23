@@ -7,7 +7,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { LegalHammerIcon, UserCheck01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
+	import { UserCheck01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 	import { toast } from 'svelte-sonner';
 
 	interface BannedUser {
@@ -107,53 +107,50 @@
 	});
 </script>
 
-<div class="container mx-auto max-w-4xl py-6">
+<div class="page page-narrow">
 	<Card.Root>
-		<Card.Header class="flex flex-row items-center justify-between">
-			<Card.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={LegalHammerIcon} class="h-5 w-5" />
-				Banned Users ({bannedUsers.length})
-			</Card.Title>
+		<Card.Header class="admin-users-card-header">
+			<Card.Title>Banned Users ({bannedUsers.length})</Card.Title>
 			<Button onclick={openBanDialog}>
-				<HugeiconsIcon icon={Cancel01Icon} class="h-4 w-4" />
+				<HugeiconsIcon icon={Cancel01Icon} class="" />
 				Ban User
 			</Button>
 		</Card.Header>
 		<Card.Content>
 			{#if loading}
-				<div class="space-y-4">
+				<div class="card-content-2">
 					{#each Array(5) as _}
-						<div class="flex items-center justify-between rounded border p-4">
-							<div class="flex-1 space-y-2">
-								<Skeleton class="h-4 w-48" />
-								<Skeleton class="h-3 w-32" />
-								<Skeleton class="h-3 w-64" />
+						<div class="bar-7">
+							<div class="stack-5">
+								<Skeleton class="admin-users-skeleton" />
+								<Skeleton class="admin-users-skeleton-2" />
+								<Skeleton class="admin-users-skeleton-3" />
 							</div>
-							<Skeleton class="h-8 w-16" />
+							<Skeleton class="admin-users-skeleton-4" />
 						</div>
 					{/each}
 				</div>
 			{:else if bannedUsers.length === 0}
-				<div class="py-8 text-center">
-					<p class="text-muted-foreground">No banned users found.</p>
+				<div class="spaced-5">
+					<p class="tone-muted">No banned users found.</p>
 				</div>
 			{:else}
-				<div class="space-y-4">
+				<div class="card-content-2">
 					{#each bannedUsers as user}
-						<div class="flex items-center justify-between rounded border p-4">
-							<div class="flex-1 space-y-1">
-								<div class="font-medium">{user.name}</div>
-								<div class="text-muted-foreground text-sm">@{user.username}</div>
-								<div class="text-sm">
-									<span class="font-medium">Reason:</span>
+						<div class="bar-7">
+							<div class="admin-users-stack">
+								<div class="copy-2">{user.name}</div>
+								<div class="note">@{user.username}</div>
+								<div class="title">
+									<span class="copy-2">Reason:</span>
 									{user.banReason}
 								</div>
 								{#if user.banExpires}
-									<div class="text-muted-foreground text-xs">
+									<div class="fine-print">
 										Expires {new Date(user.banExpires).toLocaleString()}
 									</div>
 								{:else}
-									<div class="text-muted-foreground text-xs">Permanent ban</div>
+									<div class="fine-print">Permanent ban</div>
 								{/if}
 							</div>
 							<Button
@@ -162,7 +159,7 @@
 								onclick={() => unbanUser(user.id)}
 								disabled={actionLoading}
 							>
-								<HugeiconsIcon icon={UserCheck01Icon} class="h-4 w-4" />
+								<HugeiconsIcon icon={UserCheck01Icon} class="" />
 								Unban
 							</Button>
 						</div>
@@ -179,9 +176,9 @@
 			<Dialog.Title>Ban User</Dialog.Title>
 			<Dialog.Description>Enter the username and reason to ban a user.</Dialog.Description>
 		</Dialog.Header>
-		<div class="space-y-4">
+		<div class="card-content-2">
 			<div>
-				<label for="username" class="mb-2 block text-sm font-medium">Username</label>
+				<label for="username" class="label">Username</label>
 				<Input
 					id="username"
 					bind:value={usernameToAction}
@@ -190,7 +187,7 @@
 				/>
 			</div>
 			<div>
-				<label for="reason" class="mb-2 block text-sm font-medium">Reason for ban</label>
+				<label for="reason" class="label">Reason for ban</label>
 				<Textarea
 					id="reason"
 					bind:value={banReason}
@@ -199,11 +196,11 @@
 				/>
 			</div>
 			<div>
-				<label for="ban-duration" class="mb-2 block text-sm font-medium">Ban duration</label>
+				<label for="ban-duration" class="label">Ban duration</label>
 				<select
 					id="ban-duration"
 					bind:value={banDuration}
-					class="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm"
+					class="box"
 				>
 					<option value="0">Permanent</option>
 					<option value="3600">1 hour</option>
@@ -225,3 +222,72 @@
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	:global(.admin-users-card-header) {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: 0.25rem;
+		border-style: solid;
+		border-width: 1px;
+		padding: 1rem;
+	}
+
+	:global(.admin-users-skeleton) {
+		height: 1rem;
+		width: 12rem;
+	}
+
+	:global(.admin-users-skeleton-2) {
+		height: 0.75rem;
+		width: 8rem;
+	}
+
+	:global(.admin-users-skeleton-3) {
+		height: 0.75rem;
+		width: 16rem;
+	}
+
+	:global(.admin-users-skeleton-4) {
+		height: 2rem;
+		width: 4rem;
+	}
+
+	.spaced-5 {
+		padding-block: 2rem;
+		text-align: center;
+	}
+
+	:global(.admin-users-stack) {
+		flex: 1;
+	}
+
+	:global(:where(.admin-users-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.box {
+		width: 100%;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: var(--input);
+		background-color: var(--background);
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.box::placeholder {
+		color: var(--muted-foreground);
+	}
+</style>

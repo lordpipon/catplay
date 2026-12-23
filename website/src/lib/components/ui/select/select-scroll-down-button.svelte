@@ -14,8 +14,25 @@
 <SelectPrimitive.ScrollDownButton
 	bind:ref
 	data-slot="select-scroll-down-button"
-	class={cn('flex cursor-default items-center justify-center py-1', className)}
+	class={cn('select-scroll-down-button', className)}
 	{...restProps}
 >
-	<HugeiconsIcon icon={ArrowDown01Icon} class="size-4" />
+	<HugeiconsIcon icon={ArrowDown01Icon} class="select-scroll-down-button-icon-16" />
 </SelectPrimitive.ScrollDownButton>
+
+<style>
+	@layer ui {
+		:global(.select-scroll-down-button) {
+			display: flex;
+			cursor: default;
+			align-items: center;
+			justify-content: center;
+			padding-block: 0.25rem;
+		}
+
+		:global(.select-scroll-down-button-icon-16) {
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+</style>

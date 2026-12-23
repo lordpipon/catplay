@@ -14,8 +14,19 @@
 	bind:this={ref}
 	data-slot="sidebar-header"
 	data-sidebar="header"
-	class={cn('flex flex-col gap-2 p-2', className)}
+	class={cn('sidebar-header-column', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sidebar-header-column) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			padding: 0.5rem;
+		}
+	}
+</style>

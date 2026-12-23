@@ -19,7 +19,7 @@
 		data-slot="dropdown-menu-content"
 		{sideOffset}
 		class={cn(
-			'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md',
+			'dropdown-menu-content',
 			className
 		)}
 		{...restProps}
@@ -27,3 +27,55 @@
 		{@render restProps.children?.()}
 	</DropdownMenuPrimitive.Content>
 </DropdownMenuPrimitive.Portal>
+
+<style>
+	@layer ui {
+		:global(.dropdown-menu-content) {
+			z-index: 50;
+			max-height: var(--radix-dropdown-menu-content-available-height);
+			min-width: 8rem;
+			transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+			overflow-x: hidden;
+			overflow-y: auto;
+			border-radius: var(--radius-md);
+			border-style: solid;
+			border-width: 1px;
+			background-color: var(--popover);
+			padding: 0.25rem;
+			color: var(--popover-foreground);
+			box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+		}
+
+		:global(.dropdown-menu-content[data-side="bottom"]) {
+			--enter-translate-y: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.dropdown-menu-content[data-side="left"]) {
+			--enter-translate-x: calc(2*var(--spacing));
+		}
+
+		:global(.dropdown-menu-content[data-side="right"]) {
+			--enter-translate-x: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.dropdown-menu-content[data-side="top"]) {
+			--enter-translate-y: calc(2*var(--spacing));
+		}
+
+		:global(.dropdown-menu-content[data-state="closed"]) {
+			animation: exit .15s ease 0s 1 normal none;
+			--exit-opacity: 0;
+			--exit-opacity: 0;
+			--exit-scale: 95%;
+			--exit-scale: .95;
+		}
+
+		:global(.dropdown-menu-content[data-state="open"]) {
+			animation: enter .15s ease 0s 1 normal none;
+			--enter-opacity: 0;
+			--enter-opacity: 0;
+			--enter-scale: 95%;
+			--enter-scale: .95;
+		}
+	}
+</style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Tabs from '$lib/components/ui/tabs';
@@ -46,15 +48,15 @@
 	}
 
 	const periods: { value: Period; label: string; note: string }[] = [
-		{ value: 'daily', label: 'Daily quests', note: 'Short goals that reset every day.' },
-		{ value: 'weekly', label: 'Weekly quests', note: 'Longer goals that reset every Monday.' },
-		{ value: 'monthly', label: 'Monthly quests', note: 'The longest goals, reset on the 1st.' }
+		{ value: 'daily', label: m.daily_quests(), note: m.short_goals_that_reset_every_day() },
+		{ value: 'weekly', label: m.weekly_quests(), note: m.longer_goals_that_reset_every_monday() },
+		{ value: 'monthly', label: m.monthly_quests(), note: m.the_longest_goals_reset_on_the() }
 	];
 	const difficulties: { value: Difficulty; label: string }[] = [
-		{ value: 'easy', label: 'Easy' },
-		{ value: 'medium', label: 'Medium' },
-		{ value: 'hard', label: 'Hard' },
-		{ value: 'extreme', label: 'Extreme' }
+		{ value: 'easy', label: m.easy() },
+		{ value: 'medium', label: m.medium() },
+		{ value: 'hard', label: m.hard() },
+		{ value: 'extreme', label: m.extreme() }
 	];
 
 	let data = $state<QuestsData | null>(null);
@@ -84,8 +86,8 @@
 	function rewardParts(quest: Quest) {
 		const parts: string[] = [];
 		if (quest.rewardType !== 'gems' && Number(quest.rewardAmount) > 0)
-			parts.push(quest.rewardLabel || formatValue(Number(quest.rewardAmount)));
-		if (Number(quest.gemReward) > 0) parts.push(`${quest.gemReward} gems`);
+			parts.push(translateText(quest.rewardLabel) || formatValue(Number(quest.rewardAmount)));
+		if (Number(quest.gemReward) > 0) parts.push(m.gemreward_gems({ gemReward: quest.gemReward }));
 		return parts.join(' + ');
 	}
 
@@ -103,125 +105,120 @@
 			});
 			const result = await res.json();
 			if (!res.ok) {
-				toast.error(result.error || 'Failed to claim');
+				toast.error(translateText(result.error || m.failed_to_claim()));
 				await load();
 				return;
 			}
 			const reward = result.reward;
 			const parts = [
 				reward?.amount > 0 ? formatValue(Number(reward.amount)) : '',
-				reward?.gems > 0 ? `${reward.gems} gems` : ''
+				reward?.gems > 0 ? m.gems_gems({ gems: reward.gems }) : ''
 			].filter(Boolean);
-			toast.success(`Claimed: ${parts.join(' + ') || quest.title}`);
+			toast.success(m.claimed_parts({ parts: parts.join(' + ') || quest.title }));
 			await load();
 		} catch {
-			toast.error('Failed to claim reward');
+			toast.error(m.failed_to_claim_reward());
 		} finally {
 			claiming = null;
 		}
 	}
 </script>
 
-<SEO title="Quests" description="Complete daily, weekly, and monthly quests for cash and gems." />
+<SEO title={m.quests()} description="Complete daily, weekly, and monthly quests for cash and gems." />
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-5xl p-6 pb-16">
-	<header class="mb-6">
-		<h1 class="text-3xl font-bold">Quests</h1>
-		<p class="mt-1 text-muted-foreground">Small goals that refresh on their own.</p>
+<div class="page spaced-5">
+	<header class="card-2">
+		<h1>{m.quests()}</h1>
+		<p class="note-8">{m.small_goals_that_refresh_on_their()}</p>
 	</header>
 
 	{#if loading}
-		<div class="grid gap-3 md:grid-cols-2">
+		<div class="grid-box-5">
 			{#each Array(4) as _}
-				<div class="h-40 animate-pulse rounded-xl border bg-muted/40"></div>
+				<div class="placeholder-2"></div>
 			{/each}
 		</div>
 	{:else}
 		<Tabs.Root bind:value={period}>
-			<Tabs.List class="mb-4 grid h-auto! w-full grid-cols-1 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-3">
+			<Tabs.List class="quests-tabs-list">
 				{#each periods as item (item.value)}
 					<Tabs.Trigger
 						value={item.value}
-						class="h-auto rounded-md px-3 py-2 text-xs font-medium sm:text-sm"
 					>
 						{item.label}
 					</Tabs.Trigger>
 				{/each}
 			</Tabs.List>
 
-			<Tabs.Content value={period} class="outline-none">
-				<p class="mb-3 text-sm text-muted-foreground">{activePeriod.note}</p>
+			<Tabs.Content value={period} class="quests-tabs-content">
+				<p class="note-2">{activePeriod.note}</p>
 
 				<Tabs.Root bind:value={difficulty}>
-					<Tabs.List class="mb-4 grid h-auto! w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4">
+					<Tabs.List class="card-3">
 						{#each difficulties as level (level.value)}
 							<Tabs.Trigger
 								value={level.value}
-								class="h-auto rounded-md px-3 py-1.5 text-xs font-medium"
 							>
 								{level.label}
 							</Tabs.Trigger>
 						{/each}
 					</Tabs.List>
 
-					<Tabs.Content value={difficulty} class="outline-none">
+					<Tabs.Content value={difficulty} class="quests-tabs-content">
 						{#if visibleQuests.length === 0}
-							<Card.Root class="rounded-xl p-8 text-center">
-								<p class="text-sm text-muted-foreground">No quests here yet.</p>
+							<Card.Root class="quests-card">
+								<p class="note">{m.no_quests_here_yet()}</p>
 							</Card.Root>
 						{:else}
-							<div class="grid gap-3 md:grid-cols-2">
+							<div class="grid-box-5">
 								{#each visibleQuests as quest (quest.id)}
 									{@const complete = quest.progress.current >= quest.progress.target}
-									<Card.Root class="gap-3 rounded-xl p-4">
-										<div class="flex items-start justify-between gap-3">
-											<div class="min-w-0">
-												<p class="truncate text-sm font-semibold">{quest.title}</p>
-												<p class="mt-0.5 text-xs text-muted-foreground">{quest.taskDescription}</p>
+									<Card.Root class="quests-card-2">
+										<div class="bar-4">
+											<div class="sized-2">
+												<p class="ellipsis-4">{quest.title}</p>
+												<p class="fine-print-6">{translateText(quest.taskDescription)}</p>
 											</div>
-											<span class="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground">
-												{quest.difficulty}
-											</span>
 										</div>
 
-										<div class="h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+										<div class="sized-3" aria-hidden="true">
 											<div
-												class="h-full rounded-full transition-[width] duration-300 {quest.progress.claimed ? 'bg-green-500' : 'bg-primary'}"
+												class="quests-dot {quest.progress.claimed ? 'quests-fill-up' : 'quests-fill-primary'}"
 												style="width:{quest.progress.pct}%"
 											></div>
 										</div>
 
-										<div class="flex flex-wrap items-center justify-between gap-2">
-											<span class="font-mono text-xs tabular-nums text-muted-foreground">
-												{quest.progress.current}<span class="text-foreground/30">/{quest.progress.target}</span>
+										<div class="bar-7">
+											<span class="fine-print-5">
+												{quest.progress.current}<span class="copy-11">/{quest.progress.target}</span>
 											</span>
-											<span class="flex flex-wrap items-center justify-end gap-1.5 text-sm font-bold">
+											<span class="inline-box-9">
 												{#if quest.rewardType === 'gems'}
-													<HugeiconsIcon icon={GemIcon} class="size-3.5 text-purple-500" />
+													<HugeiconsIcon icon={GemIcon} class="quests-icon-14" />
 												{:else}
-													{quest.rewardLabel || formatValue(Number(quest.rewardAmount))}
+													{translateText(quest.rewardLabel) || formatValue(Number(quest.rewardAmount))}
 												{/if}
 												{#if Number(quest.gemReward) > 0}
-													<span class="inline-flex items-center gap-1 rounded-md bg-purple-500/10 px-1.5 py-0.5 text-xs font-semibold text-purple-600 dark:text-purple-400">
-														<HugeiconsIcon icon={GemIcon} class="size-3.5" />
+													<span class="inline-box-10">
+														<HugeiconsIcon icon={GemIcon} class="quests-icon-14-2" />
 														{quest.gemReward}
 													</span>
 												{/if}
 											</span>
 											{#if quest.progress.claimed}
-												<span class="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
-													<HugeiconsIcon icon={Tick01Icon} class="size-3.5" /> Claimed
+												<span class="inline-box-11 ">
+													<HugeiconsIcon icon={Tick01Icon} class="quests-icon-14-2" /> {m.claimed_2()}
 												</span>
 											{:else}
 												<Button
 													size="xs"
-													class="rounded-md px-3"
+													class="quests-button"
 													disabled={!complete || claiming === quest.id}
 													onclick={() => claim(quest)}
 													title={rewardParts(quest)}
 												>
-													{claiming === quest.id ? '...' : complete ? 'Claim' : 'In progress'}
+													{claiming === quest.id ? '...' : complete ? m.claim() : m.in_progress()}
 												</Button>
 											{/if}
 										</div>
@@ -235,3 +232,136 @@
 		</Tabs.Root>
 	{/if}
 </div>
+
+<style>
+	.spaced-5 {
+		padding-bottom: 4rem;
+	}
+
+	.note-8 {
+		margin-top: 0.25rem;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.placeholder-2 {
+		height: 10rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		background-color: var(--muted);
+	}
+
+	:global(.quests-tabs-list) {
+		margin-bottom: 1rem;
+		width: 100%;
+		justify-content: flex-start;
+	}
+
+	:global(.quests-tabs-content) {
+		outline-style: none;
+	}
+
+	:global(.quests-card) {
+		padding: 2rem;
+		text-align: center;
+	}
+
+	:global(.quests-card-2) {
+		gap: 0.75rem;
+	}
+
+	.fine-print-6 {
+		margin-top: 0.125rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.sized-3 {
+		height: 0.375rem;
+		width: 100%;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+		background-color: var(--accent);
+	}
+
+	:global(.quests-dot) {
+		height: 100%;
+		border-radius: 9999px;
+		transition-property: width;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 300ms;
+	}
+
+	.bar-7 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.copy-11 {
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-9 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.375rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	:global(.quests-icon-14) {
+		width: 0.875rem;
+		height: 0.875rem;
+		color: var(--info);
+	}
+
+	.inline-box-10 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	:global(.quests-icon-14-2) {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--success);
+	}
+
+	:global(.quests-button) {
+		border-radius: var(--radius-md);
+		padding-inline: 0.75rem;
+	}
+
+	:global(.quests-fill-up) {
+		background-color: var(--success);
+	}
+
+	:global(.quests-fill-primary) {
+		background-color: var(--primary);
+	}
+</style>

@@ -1,13 +1,13 @@
 <script lang="ts" module>
-	import { type VariantProps, tv } from 'tailwind-variants';
+	import { cn, variants, type VariantProps, type WithElementRef } from '$lib/utils.js';
 
-	export const alertVariants = tv({
-		base: 'relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current',
+	export const alertVariants = variants({
+		base: 'alert-base',
 		variants: {
 			variant: {
-				default: 'bg-card text-card-foreground',
+				default: 'alert-default',
 				destructive:
-					'text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current'
+					'alert-destructive'
 			}
 		},
 		defaultVariants: {
@@ -20,7 +20,7 @@
 
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	
 
 	let {
 		ref = $bindable(null),
@@ -42,3 +42,53 @@
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.alert-base) {
+			position: relative;
+			display: grid;
+			width: 100%;
+			grid-template-columns: 0 1fr;
+			align-items: flex-start;
+			row-gap: 0.125rem;
+			border-radius: var(--radius-md);
+			border-style: solid;
+			border-width: 1px;
+			padding-inline: 1rem;
+			padding-block: 0.75rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+
+		:global(.alert-base:has(>svg)) {
+			grid-template-columns: calc(var(--spacing) * 4) 1fr;
+			column-gap: 0.75rem;
+		}
+
+		:global(.alert-base>svg) {
+			width: 1rem;
+			height: 1rem;
+			translate: 0 0.125rem;
+			color: currentcolor;
+		}
+
+		:global(.alert-default) {
+			background-color: var(--card);
+			color: var(--card-foreground);
+		}
+
+		:global(.alert-destructive) {
+			background-color: var(--card);
+			color: var(--destructive);
+		}
+
+		:global(:is(.alert-destructive > *)[data-slot="alert-description"]) {
+			color: color-mix(in oklab, var(--destructive) 90%, transparent);
+		}
+
+		:global(.alert-destructive>svg) {
+			color: currentcolor;
+		}
+	}
+</style>

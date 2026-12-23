@@ -54,12 +54,12 @@ export function trophyTooltip(
 }
 
 export const TROPHY_CLASSES: Record<SeasonTrophyTier, string> = {
-	CHAMPION: 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30',
-	RUNNER_UP: 'bg-slate-400/15 text-slate-600 dark:text-slate-300 border-slate-400/30',
-	THIRD: 'bg-amber-700/15 text-amber-700 dark:text-amber-500 border-amber-700/30',
-	TOP_10: 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30',
-	TOP_100: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
-	PARTICIPANT: 'bg-muted text-muted-foreground border-border'
+	CHAMPION: 'data-seasons-cell',
+	RUNNER_UP: 'data-seasons-cell-2',
+	THIRD: 'data-seasons-cell-3',
+	TOP_10: 'data-seasons-cell-4',
+	TOP_100: 'data-seasons-cell-5',
+	PARTICIPANT: 'data-seasons-cell-6'
 };
 
 export function getSeasonName(number: number): string {

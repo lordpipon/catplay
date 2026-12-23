@@ -13,8 +13,31 @@
 <td
 	bind:this={ref}
 	data-slot="table-cell"
-	class={cn('p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0', className)}
+	class={cn('table-cell-cell', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </td>
+
+<style>
+	@layer ui {
+		:global(.table-cell-cell) {
+			padding-inline: 0.5rem;
+			padding-block: 0.625rem;
+			vertical-align: middle;
+			white-space: nowrap;
+		}
+
+		:global(.table-cell-cell:first-child) {
+			padding-left: 0;
+		}
+
+		:global(.table-cell-cell:last-child) {
+			padding-right: 0;
+		}
+
+		:global(.table-cell-cell:has([role=checkbox])) {
+			padding-right: 0;
+		}
+	}
+</style>

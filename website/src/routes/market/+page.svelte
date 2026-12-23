@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onSurface } from '$lib/utils/keyboard';
 	import PullToRefresh from '$lib/components/self/PullToRefresh.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Popover from '$lib/components/ui/popover';
@@ -36,7 +37,7 @@
 	import { WATCHED_SYMBOLS, loadWatchedSymbols, toggleWatched } from '$lib/stores/watchlist';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { CoinData, FilterOption, MarketResponse } from '$lib/types/market';
-	import { _ } from 'svelte-i18n';
+	import { m } from '$lib/paraglide/messages';
 	import TradeModal from '$lib/components/self/TradeModal.svelte';
 	import { longPress } from '$lib/utils/long-press';
 	import { haptic } from '$lib/stores/haptics';
@@ -57,24 +58,24 @@
 	let perPage = $derived(isDesktop.current ? 12 : 9);
 	let siblingCount = $derived(isDesktop.current ? 1 : 0);
 	const priceFilterOptions: FilterOption[] = [
-		{ value: 'all', label: $_('market.search.filters.price_range.all_prices') },
-		{ value: 'under1', label: $_('market.search.filters.price_range.under1') },
-		{ value: '1to10', label: $_('market.search.filters.price_range.1-10') },
-		{ value: '10to100', label: $_('market.search.filters.price_range.10-100') },
-		{ value: 'over100', label: $_('market.search.filters.price_range.over100') }
+		{ value: 'all', label: m.all_prices() },
+		{ value: 'under1', label: m.under_1() },
+		{ value: '1to10', label: m.n_1_10() },
+		{ value: '10to100', label: m.n_10_100() },
+		{ value: 'over100', label: m.over_100() }
 	];
 
 	const changeFilterOptions: FilterOption[] = [
-		{ value: 'all', label: $_('market.search.filters.24h_change.all') },
-		{ value: 'gainers', label: $_('market.search.filters.24h_change.gainers') },
-		{ value: 'losers', label: $_('market.search.filters.24h_change.losers') },
-		{ value: 'hot', label: $_('market.search.filters.24h_change.hot') },
-		{ value: 'wild', label: $_('market.search.filters.24h_change.wild') }
+		{ value: 'all', label: m.all_changes() },
+		{ value: 'gainers', label: m.gainers_only() },
+		{ value: 'losers', label: m.losers_only() },
+		{ value: 'hot', label: m.hot_10() },
+		{ value: 'wild', label: m.wild_50() }
 	];
 
 	const sortOrderOptions: FilterOption[] = [
-		{ value: 'desc', label: $_('market.search.filters.sort_order.high_low') },
-		{ value: 'asc', label: $_('market.search.filters.sort_order.low_high') }
+		{ value: 'desc', label: m.high_to_low() },
+		{ value: 'asc', label: m.low_to_high() }
 	];
 
 	let searchInput = $state<HTMLInputElement | null>(null);
@@ -215,7 +216,7 @@
 				fetch(`/api/coin/${encodeURIComponent(symbol)}`),
 				fetch(`/api/portfolio/holding/${encodeURIComponent(symbol)}`)
 			]);
-			if (!coinResponse.ok) throw new Error('Failed to load coin');
+			if (!coinResponse.ok) throw new Error(m.failed_to_load_coin());
 			const { coin: details } = await coinResponse.json();
 			const holding = holdingResponse.ok ? await holdingResponse.json() : null;
 			quickTradeCoin = details;
@@ -224,7 +225,7 @@
 			quickTradeOpen = true;
 		} catch (e) {
 			console.error('Quick trade failed to open:', e);
-			toast.error(`Couldn't open trading for *${symbol}`);
+			toast.error(m.couldnt_open_trading_for_symbol({ symbol }));
 		}
 	}
 
@@ -256,12 +257,12 @@
 				coins = result.coins;
 				totalCount = result.total;
 			} else {
-				toast.error('Failed to load market data');
+				toast.error(m.failed_to_load_market_data());
 			}
 		} catch (e) {
 			if (controller.signal.aborted) return;
 			console.error('Failed to fetch market data:', e);
-			toast.error('Failed to load market data');
+			toast.error(m.failed_to_load_market_data());
 		} finally {
 			if (marketRequest === controller) loading = false;
 		}
@@ -358,18 +359,18 @@
 	}
 
 	let currentPriceFilterLabel = $derived(
-		priceFilterOptions.find((option) => option.value === priceFilter)?.label || 'All prices'
+		priceFilterOptions.find((option) => option.value === priceFilter)?.label || m.all_prices_2()
 	);
 	let currentChangeFilterLabel = $derived(
-		changeFilterOptions.find((option) => option.value === changeFilter)?.label || 'All changes'
+		changeFilterOptions.find((option) => option.value === changeFilter)?.label || m.all_changes_2()
 	);
 	let currentSortOrderLabel = $derived(
-		sortOrderOptions.find((option) => option.value === sortOrder)?.label || 'High to Low'
+		sortOrderOptions.find((option) => option.value === sortOrder)?.label || m.high_to_low()
 	);
 </script>
 
 <SEO
-	title="Market - Catplay"
+	title={m.market_catplay()}
 	description="Discover and trade virtual cryptocurrencies in our simulation game. Browse all available simulated coins, filter by price and performance, and more."
 	keywords="virtual cryptocurrency market, crypto trading game, coin discovery simulation, market analysis game, trading practice"
 />
@@ -378,34 +379,34 @@
 
 <PullToRefresh onRefresh={fetchMarketData} />
 
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<h1 class="mb-2 text-3xl font-bold">{$_('market.title')}</h1>
-			<p class="text-muted-foreground mb-6">
-				{$_('market.description')}
+<div class="page">
+	<header class="header">
+		<div>
+			<h1 class="input">{m.market()}</h1>
+			<p class="note-3">
+				{m.discover_coins_track_performance_and_find()}
 			</p>
 
-			<div class="mx-auto flex max-w-2xl items-center justify-center gap-2">
-				<div class="relative flex-1">
+			<div class="inline-box-9">
+				<div class="part-6">
 					<HugeiconsIcon
 						icon={Search01Icon}
-						class="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+						class="icon-3"
 					/>
 					<Input
 						bind:value={searchQuery}
 						bind:ref={searchInput}
-						placeholder={$_('market.search.placeholder')}
+						placeholder={m.search_coins_by_name_or_symbol()}
 						enterkeyhint="search"
 						autocapitalize="off"
 						autocorrect="off"
 						spellcheck="false"
-						class="pl-10 pr-10"
+						class="market-input"
 						onblur={updateSearchUrl}
 						onkeydown={handleSearchKeydown}
 					/>
 					<Kbd
-						class="text-muted-foreground pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 lg:inline-flex"
+						class="market-kbd"
 					>
 						/
 					</Kbd>
@@ -413,60 +414,62 @@
 
 				<Popover.Root bind:open={showFilterPopover}>
 					<Popover.Trigger>
-						<Button variant="outline" size="default" class="flex items-center gap-2">
-							<HugeiconsIcon icon={SlidersHorizontalIcon} class="h-4 w-4" />
-							{$_('market.search.filters.title')}
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="default" class="inline-box">
+							<HugeiconsIcon icon={SlidersHorizontalIcon} class="" />
+							{m.filters()}
 							{#if hasActiveFilters}
-								<Badge variant="secondary" class="h-5 w-5 rounded-full p-0 text-xs">•</Badge>
+								<Badge variant="secondary" class="market-badge">•</Badge>
 							{/if}
 						</Button>
+						{/snippet}
 					</Popover.Trigger>
-					<Popover.Content class="w-80 p-4" align="end">
-						<div class="space-y-4">
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">{$_('market.search.filters.sort_by')}</Label>
-								<div class="grid grid-cols-2 gap-2">
+					<Popover.Content class="market-popover-content" align="end">
+						<div class="card-content-2">
+							<div class="stack">
+								<Label class="user-name">{m.sort_by()}</Label>
+								<div class="grid-box-2">
 									<Button
 										variant={sortBy === 'currentPrice' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('currentPrice')}
 									>
-										{$_('market.search.filters.price')}
+										{m.price()}
 									</Button>
 									<Button
 										variant={sortBy === 'marketCap' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('marketCap')}
 									>
-										{$_('market.search.filters.marketcap')}
+										{m.market_cap()}
 									</Button>
 									<Button
 										variant={sortBy === 'change24h' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('change24h')}
 									>
-										{$_('market.search.filters.change24h')}
+										{m.change_24h()}
 									</Button>
 									<Button
 										variant={sortBy === 'volume24h' ? 'default' : 'outline'}
 										size="sm"
 										onclick={() => handleSortChange('volume24h')}
 									>
-										{$_('market.search.filters.volume24h')}
+										{m.volume_24h()}
 									</Button>
 								</div>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium"
-									>{$_('market.search.filters.sort_order.title')}</Label
+							<div class="stack">
+								<Label class="user-name"
+									>{m.sort_order()}</Label
 								>
 								<Select.Root
 									type="single"
 									bind:value={sortOrder}
 									onValueChange={handleSortOrderChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentSortOrderLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -481,16 +484,16 @@
 								</Select.Root>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium"
-									>{$_('market.search.filters.price_range.title')}</Label
+							<div class="stack">
+								<Label class="user-name"
+									>{m.price_range()}</Label
 								>
 								<Select.Root
 									type="single"
 									bind:value={priceFilter}
 									onValueChange={handlePriceFilterChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentPriceFilterLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -505,16 +508,16 @@
 								</Select.Root>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium"
-									>{$_('market.search.filters.24h_change.title')}</Label
+							<div class="stack">
+								<Label class="user-name"
+									>{m.n_24h_change()}</Label
 								>
 								<Select.Root
 									type="single"
 									bind:value={changeFilter}
 									onValueChange={handleChangeFilterChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentChangeFilterLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -529,100 +532,95 @@
 								</Select.Root>
 							</div>
 
-							<div class="flex gap-2 pt-2">
-								<Button variant="outline" size="sm" onclick={resetFilters} class="flex-1">
-									{$_('global.reset')}
+							<div class="inline-box-10">
+								<Button variant="outline" size="sm" onclick={resetFilters} class="part">
+									{m.reset()}
 								</Button>
-								<Button size="sm" onclick={applyFilters} class="flex-1">{$_('global.apply')}</Button
+								<Button size="sm" onclick={applyFilters} class="part">{m.apply()}</Button
 								>
 							</div>
 						</div>
 					</Popover.Content>
 				</Popover.Root>
 
-				<Button variant="outline" size="default" onclick={fetchMarketData} disabled={loading}>
-					<HugeiconsIcon icon={Refresh01Icon} class="h-4 w-4" />
+				<Button aria-label={m.refresh()} variant="outline" size="default" onclick={fetchMarketData} disabled={loading}>
+					<HugeiconsIcon icon={Refresh01Icon} class="" />
 				</Button>
 			</div>
 		</div>
 	</header>
 
-	<!-- Pagination Info -->
 	{#if !loading && totalCount > 0}
-		<div class="mb-4 flex items-center justify-between">
-			<div class="text-muted-foreground text-sm">
-				{$_('market.showing')
-					.replace('{{startIndex}}', startIndex.toString())
-					.replace('{{endIndex}}', endIndex.toString())
-					.replace('{{totalCount}}', totalCount.toString())}
+		<div class="bar-5">
+			<div class="note">
+				{m.showing_startindex_endindex_of_totalcount_coins({ startIndex: startIndex.toString(), endIndex: endIndex.toString(), totalCount: totalCount.toString() })}
 				{#if $USER_DATA}
-					<span class="[@media(hover:hover)]:hidden"> · Hold a coin to trade</span>
+					<span class="copy-11"> {m.hold_a_coin_to_trade()}</span>
 				{/if}
 			</div>
 			{#if hasActiveFilters}
-				<Button variant="link" size="sm" onclick={resetFilters} class="h-auto p-0">
-					{$_('market.search.filters.clear')}
+				<Button variant="link" size="sm" onclick={resetFilters} class="market-button">
+					{m.clear_all_filters()}
 				</Button>
 			{/if}
 		</div>
 	{/if}
 
-	<!-- Market Grid -->
 	{#if loading}
 		<MarketSkeleton />
 	{:else if coins.length === 0}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="mb-4 text-xl">No coins found</div>
-				<div class="text-muted-foreground mb-4">
+		<div class="center">
+			<div class="part-2">
+				<div class="spaced-5">{m.no_coins_found()}</div>
+				<div class="note-8">
 					{#if searchQuery}
-						No coins match your search "{searchQuery}". Try different keywords or adjust filters.
+						{m.no_coins_match_your_search_searchquery({ searchQuery })}
 					{:else}
-						The market seems quiet... <a href="/coin/create" class="text-primary underline"
-							>create a coin</a
+						{m.the_market_seems_quiet()} <a href="/coin/create" class="link"
+							>{m.create_a_coin_2()}</a
 						>? :)
 					{/if}
 				</div>
 				{#if hasActiveFilters}
 					<Button variant="outline" onclick={resetFilters}
-						>{$_('market.search.filters.clear')}</Button
+						>{m.clear_all_filters()}</Button
 					>
 				{/if}
 			</div>
 		</div>
 	{:else}
 		<div
-			class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+			class="grid-box-5"
 			bind:this={gridElement}
 		>
 			{#each coins as coin, index}
 				{@const globalIndex = (currentPage - 1) * perPage + index + 1}
 				<Card.Root
-					class="group cursor-pointer gap-1 transition-all duration-200 hover:shadow-lg pointer-coarse:active:scale-[0.98] pointer-coarse:active:bg-muted/40 {index ===
+					class="group market-card {index ===
 					selectedIndex
-						? 'ring-primary ring-2'
-						: ''} pointer-coarse:select-none [-webkit-touch-callout:none]"
-					onclick={() => goto(`/coin/${coin.symbol}`)}
+						? 'market-card-2'
+						: ''} market-card-3"
+					onclick={onSurface(() => goto(`/coin/${coin.symbol}`))}
 					{@attach longPress(() => openQuickTrade(coin.symbol))}
 				>
 					<Card.Header>
-						<div class="flex items-start justify-between gap-2">
-							<div class="flex min-w-0 items-center gap-3">
-								<CoinIcon icon={coin.icon} symbol={coin.symbol} size={8} class="shrink-0" />
-								<div class="min-w-0">
-									<h3 class="truncate text-lg font-semibold leading-tight">{coin.name}</h3>
-									<p class="text-muted-foreground truncate text-sm">*{coin.symbol}</p>
+						<div class="bar-7">
+							<div class="inline-box-11">
+								<CoinIcon icon={coin.icon} symbol={coin.symbol} size={8} class="avatar" />
+								<div class="sized-2">
+									<h3 class="title-3"><a href="/coin/{coin.symbol}">{coin.name}</a></h3>
+									<p class="note-9">*{coin.symbol}</p>
 								</div>
 							</div>
-							<div class="flex shrink-0 items-center gap-1 text-right">
-								<span class="text-muted-foreground font-mono text-xs">#{globalIndex}</span>
+							<div class="inline-box-12">
+								<span class="fine-print-5">#{globalIndex}</span>
 								{#if $USER_DATA}
 									{@const watched = $WATCHED_SYMBOLS.has(coin.symbol)}
 									<button
-										class="hover:bg-muted -my-1 -mr-2 cursor-pointer rounded-md p-1.5 transition-opacity {watched
+										class="market-button-2 {watched
 											? ''
-											: 'opacity-40 group-hover:opacity-100 focus-visible:opacity-100'}"
-										aria-label={watched ? `Stop watching ${coin.symbol}` : `Watch ${coin.symbol}`}
+											: 'market-dimmed'}"
+										aria-label={watched ? m.stop_watching_symbol({ symbol: coin.symbol }) : m.watch_symbol({ symbol: coin.symbol })}
 										aria-pressed={watched}
 										onclick={(event) => {
 											event.stopPropagation();
@@ -631,7 +629,7 @@
 									>
 										<HugeiconsIcon
 											icon={StarIcon}
-											class="h-4 w-4 {watched ? 'fill-yellow-400 text-yellow-500' : ''}"
+											class="icon-16 {watched ? 'market-icon' : ''}"
 										/>
 									</button>
 								{/if}
@@ -640,32 +638,30 @@
 					</Card.Header>
 
 					<Card.Content>
-						<div class="space-y-3">
-							<!-- Price -->
+						<div class="stack-3">
 							<div>
-								<div class="font-mono text-2xl font-bold">
+								<div class="figure-4">
 									${formatPrice(coin.currentPrice)}
 								</div>
-								<div class="mt-1 flex items-center gap-2">
-									<Badge variant={coin.change24h >= 0 ? 'success' : 'destructive'} class="text-xs">
+								<div class="inline-box-13">
+									<Badge variant={coin.change24h >= 0 ? 'success' : 'destructive'} class="copy-3">
 										{formatChange(coin.change24h)}
 									</Badge>
 								</div>
 							</div>
 
-							<!-- Stats -->
-							<div class="space-y-2 text-sm">
-								<div class="flex justify-between">
-									<span class="text-muted-foreground">Market Cap</span>
-									<span class="font-mono">{formatMarketCap(coin.marketCap)}</span>
+							<div class="market-stack">
+								<div class="bar-2">
+									<span class="tone-muted">{m.market_cap()}</span>
+									<span class="badge">{formatMarketCap(coin.marketCap)}</span>
 								</div>
-								<div class="flex justify-between">
-									<span class="text-muted-foreground">Volume (24h)</span>
-									<span class="font-mono">{formatMarketCap(coin.volume24h)}</span>
+								<div class="bar-2">
+									<span class="tone-muted">{m.volume_24h()}</span>
+									<span class="badge">{formatMarketCap(coin.volume24h)}</span>
 								</div>
-								<div class="flex justify-between">
-									<span class="text-muted-foreground">Created</span>
-									<span class="text-xs">{formatRelativeTime(coin.createdAt)}</span>
+								<div class="bar-2">
+									<span class="tone-muted">{m.created_2()}</span>
+									<span class="copy-3">{formatRelativeTime(coin.createdAt)}</span>
 								</div>
 							</div>
 						</div>
@@ -674,9 +670,8 @@
 			{/each}
 		</div>
 
-		<!-- Pagination -->
 		{#if totalPages > 1}
-			<div class="mt-8 flex justify-center">
+			<div class="inline-box-14">
 				<Pagination.Root
 					count={totalCount}
 					{perPage}
@@ -688,8 +683,8 @@
 						<Pagination.Content>
 							<Pagination.Item>
 								<Pagination.PrevButton>
-									<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-									<span class="hidden sm:block">Previous</span>
+									<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
+									<span class="part-5">{m.previous()}</span>
 								</Pagination.PrevButton>
 							</Pagination.Item>
 							{#each pages as page (page.key)}
@@ -707,8 +702,8 @@
 							{/each}
 							<Pagination.Item>
 								<Pagination.NextButton>
-									<span class="hidden sm:block">Next</span>
-									<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+									<span class="part-5">{m.next()}</span>
+									<HugeiconsIcon icon={ArrowRight01Icon} class="" />
 								</Pagination.NextButton>
 							</Pagination.Item>
 						</Pagination.Content>
@@ -729,3 +724,240 @@
 		onSuccess={fetchMarketData}
 	/>
 {/if}
+
+<style>
+	.inline-box-9 {
+		display: flex;
+		max-width: 42rem;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.market-input) {
+		padding-right: 2.5rem;
+		padding-left: 2.5rem;
+	}
+
+	:global(.market-kbd) {
+		pointer-events: none;
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		display: none;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 64rem) {
+		:global(.market-kbd) {
+			display: inline-flex;
+		}
+	}
+
+	:global(.market-badge) {
+		height: 1.25rem;
+		width: 1.25rem;
+		border-radius: 9999px;
+		padding: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.market-popover-content) {
+		width: 20rem;
+		padding: 1rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		gap: 0.5rem;
+		padding-top: 0.5rem;
+	}
+
+	@media (hover:hover) {
+		.copy-11 {
+			display: none;
+		}
+	}
+
+	:global(.market-button) {
+		height: auto;
+		padding: 0;
+	}
+
+	.spaced-5 {
+		margin-bottom: 1rem;
+		font-size: 1.25rem;
+		line-height: 1.4;
+	}
+
+	.note-8 {
+		margin-bottom: 1rem;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1.5rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 80rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	:global(.market-card) {
+		cursor: pointer;
+		gap: 0.25rem;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	@media (hover: hover) {
+		:global(.market-card:hover) {
+			box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+		}
+	}
+
+	@media (pointer: coarse) {
+		:global(.market-card:active) {
+			scale: 0.98;
+			background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+		}
+	}
+
+	:global(.market-card-3) {
+		-webkit-touch-callout: none;
+	}
+
+	@media (pointer: coarse) {
+		:global(.market-card-3) {
+			-webkit-user-select: none;
+			user-select: none;
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.title-3 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.125rem;
+		line-height: 1.25;
+		font-weight: 700;
+	}
+
+	.note-9 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-12 {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+		text-align: right;
+	}
+
+	:global(.market-button-2) {
+		margin-block: -0.25rem;
+		margin-right: -0.5rem;
+		cursor: pointer;
+		border-radius: var(--radius-md);
+		padding: 0.375rem;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.market-button-2:hover) {
+			background-color: var(--muted);
+		}
+	}
+
+	.figure-4 {
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.inline-box-13 {
+		margin-top: 0.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.market-stack) {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(:where(.market-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	.inline-box-14 {
+		margin-top: 2rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(.market-card-2) {
+		box-shadow: 0 0 0 2px var(--primary);
+	}
+
+	:global(.market-dimmed) {
+		opacity: 40%;
+	}
+
+	@media (hover: hover) {
+		:global(.market-dimmed:is(:where(.group):hover *)) {
+			opacity: 100%;
+		}
+	}
+
+	:global(.market-dimmed:focus-visible) {
+		opacity: 100%;
+	}
+
+	:global(.market-icon) {
+		fill: var(--warning);
+		color: var(--warning);
+	}
+</style>

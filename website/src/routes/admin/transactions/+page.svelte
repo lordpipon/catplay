@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onRowKey } from '$lib/utils/keyboard';
 	import * as Card from '$lib/components/ui/card';
 	import * as Popover from '$lib/components/ui/popover';
 	import * as Pagination from '$lib/components/ui/pagination';
@@ -21,7 +22,6 @@
 		SlidersHorizontalIcon,
 		ArrowLeft01Icon,
 		ArrowRight01Icon,
-		ReceiptDollarIcon,
 		Invoice03Icon,
 		ArrowDown01Icon,
 		FileEditIcon
@@ -233,24 +233,24 @@
 	keywords="trading history game, transaction records simulator, crypto trading log, virtual trading history"
 />
 
-<div class="container mx-auto max-w-7xl p-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<h1 class="mb-2 text-3xl font-bold">Admin Transactions</h1>
-			<p class="text-muted-foreground mb-6">
+<div class="page">
+	<header class="header">
+		<div>
+			<h1 class="input">Admin Transactions</h1>
+			<p class="note-3">
 				Complete record of trading activity and transactions of the entire platform.
 			</p>
 
-			<div class="mx-auto flex max-w-2xl items-center justify-center gap-2">
-				<div class="relative flex-1">
+			<div class="inline-box-9">
+				<div class="part-6">
 					<HugeiconsIcon
 						icon={Search01Icon}
-						class="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+						class="icon-3"
 					/>
 					<Input
 						bind:value={searchQuery}
 						placeholder="Search by coin or symbol..."
-						class="pr-4 pl-10"
+						class="admin-transactions-input"
 						onblur={updateSearchUrl}
 						onkeydown={handleSearchKeydown}
 					/>
@@ -258,19 +258,21 @@
 
 				<Popover.Root bind:open={showFilterPopover}>
 					<Popover.Trigger>
-						<Button variant="outline" size="default" class="flex items-center gap-2">
-							<HugeiconsIcon icon={SlidersHorizontalIcon} class="h-4 w-4" />
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="default" class="inline-box">
+							<HugeiconsIcon icon={SlidersHorizontalIcon} class="" />
 							Filters
 							{#if hasActiveFilters}
-								<Badge variant="secondary" class="h-5 w-5 rounded-full p-0 text-xs">•</Badge>
+								<Badge variant="secondary" class="admin-transactions-badge">•</Badge>
 							{/if}
 						</Button>
+						{/snippet}
 					</Popover.Trigger>
-					<Popover.Content class="w-80 p-4" align="end">
-						<div class="space-y-4">
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Sort By</Label>
-								<div class="grid grid-cols-2 gap-2">
+					<Popover.Content class="admin-transactions-popover-content" align="end">
+						<div class="card-content-2">
+							<div class="stack">
+								<Label class="user-name">Sort By</Label>
+								<div class="grid-box-2">
 									<Button
 										variant={sortBy === 'timestamp' ? 'default' : 'outline'}
 										size="sm"
@@ -302,14 +304,14 @@
 								</div>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Sort Order</Label>
+							<div class="stack">
+								<Label class="user-name">Sort Order</Label>
 								<Select.Root
 									type="single"
 									bind:value={sortOrder}
 									onValueChange={handleSortOrderChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentSortOrderLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -324,14 +326,14 @@
 								</Select.Root>
 							</div>
 
-							<div class="space-y-2">
-								<Label class="text-sm font-medium">Transaction Type</Label>
+							<div class="stack">
+								<Label class="user-name">Transaction Type</Label>
 								<Select.Root
 									type="single"
 									bind:value={typeFilter}
 									onValueChange={handleTypeFilterChange}
 								>
-									<Select.Trigger class="w-full">
+									<Select.Trigger class="button">
 										{currentTypeFilterLabel}
 									</Select.Trigger>
 									<Select.Content>
@@ -346,64 +348,59 @@
 								</Select.Root>
 							</div>
 
-							<div class="flex gap-2 pt-2">
-								<Button variant="outline" size="sm" onclick={resetFilters} class="flex-1">
+							<div class="inline-box-10">
+								<Button variant="outline" size="sm" onclick={resetFilters} class="part">
 									Reset
 								</Button>
-								<Button size="sm" onclick={applyFilters} class="flex-1">Apply</Button>
+								<Button size="sm" onclick={applyFilters} class="part">Apply</Button>
 							</div>
 						</div>
 					</Popover.Content>
 				</Popover.Root>
 
-				<Button variant="outline" size="default" onclick={fetchTransactions} disabled={loading}>
-					<HugeiconsIcon icon={Refresh01Icon} class="h-4 w-4" />
+				<Button variant="outline" size="default" aria-label="Refresh" onclick={fetchTransactions} disabled={loading}>
+					<HugeiconsIcon icon={Refresh01Icon} class="" />
 				</Button>
 			</div>
 		</div>
 	</header>
 
-	<!-- Pagination Info -->
 	{#if !loading && totalCount > 0}
-		<div class="mb-4 flex items-center justify-between">
-			<div class="text-muted-foreground text-sm">
+		<div class="bar-5">
+			<div class="note">
 				Showing {startIndex}-{endIndex} of {totalCount} transactions
 			</div>
 			{#if hasActiveFilters}
-				<Button variant="link" size="sm" onclick={resetFilters} class="h-auto p-0">
+				<Button variant="link" size="sm" onclick={resetFilters} class="admin-transactions-button">
 					Clear all filters
 				</Button>
 			{/if}
 		</div>
 	{/if}
 
-	<!-- Transactions Table -->
 	<Card.Root>
 		<Card.Header>
-			<Card.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={ReceiptDollarIcon} class="h-5 w-5" />
-				History
-			</Card.Title>
+			<Card.Title>History</Card.Title>
 			<Card.Description
 				>Complete history of transactions and trading activity based on your filters</Card.Description
 			>
 		</Card.Header>
 		<Card.Content>
 			{#if loading}
-				<div class="space-y-4">
+				<div class="card-content-2">
 					{#each Array(10) as _}
-						<div class="bg-muted h-16 animate-pulse rounded-lg"></div>
+						<div class="placeholder-2"></div>
 					{/each}
 				</div>
 			{:else if transactions.length === 0}
-				<div class="py-12 text-center">
+				<div class="spaced-2">
 					<div
-						class="bg-muted mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
+						class="center-3"
 					>
-						<HugeiconsIcon icon={Invoice03Icon} class="text-muted-foreground h-6 w-6" />
+						<HugeiconsIcon icon={Invoice03Icon} class="admin-transactions-icon-24" />
 					</div>
-					<h3 class="mb-2 text-lg font-semibold">No transactions found</h3>
-					<p class="text-muted-foreground">
+					<h3 class="title-2">No transactions found</h3>
+					<p class="tone-muted">
 						{hasActiveFilters
 							? 'No transactions match your current filters. Try adjusting your search criteria.'
 							: "You haven't made any trades or transfers yet. Start by buying coins or sending money to other users."}
@@ -413,16 +410,15 @@
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head class="w-[10%] min-w-[80px]">Type</Table.Head>
-							<Table.Head class="w-[20%] min-w-[120px]">Asset</Table.Head>
-							<Table.Head class="w-[12%] min-w-[80px]">Sender</Table.Head>
-							<Table.Head class="w-[12%] min-w-[80px]">Receiver</Table.Head>
-							<Table.Head class="w-[15%] min-w-[100px] font-mono">Quantity</Table.Head>
-							<Table.Head class="w-[15%] min-w-[80px] font-mono">Price</Table.Head>
-							<Table.Head class="w-[15%] min-w-[80px] font-mono">Total</Table.Head>
-							<Table.Head class="w-[25%] min-w-[120px]">Date</Table.Head>
-							<!-- chevron column -->
-							<Table.Head class="w-8"></Table.Head>
+							<Table.Head class="admin-transactions-table-head">Type</Table.Head>
+							<Table.Head class="admin-transactions-table-head-2">Asset</Table.Head>
+							<Table.Head class="admin-transactions-table-head-3">Sender</Table.Head>
+							<Table.Head class="admin-transactions-table-head-3">Receiver</Table.Head>
+							<Table.Head class="admin-transactions-table-head-4">Quantity</Table.Head>
+							<Table.Head class="admin-transactions-table-head-5">Price</Table.Head>
+							<Table.Head class="admin-transactions-table-head-5">Total</Table.Head>
+							<Table.Head class="admin-transactions-table-head-6">Date</Table.Head>
+							<Table.Head class="admin-transactions-table-head-7"><span class="sr-only">Details</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -436,15 +432,15 @@
 									: null)}
 							{@const rowRecipient =
 								tx.recipient ?? (!tx.isTransfer && tx.type === 'BUY' ? tx.traderUsername : null)}
-							<!-- Main row -->
 							<Table.Row
-								class="hover:bg-muted/50 cursor-pointer transition-colors select-none"
+								class="admin-transactions-table-row"
 								onclick={() => toggleRow(tx.id)}
+								tabindex={0}
+								onkeydown={onRowKey(() => toggleRow(tx.id))}
 							>
-								<!-- Type -->
 								<Table.Cell>
 									{#if tx.isTransfer}
-										<Badge variant="default" class="text-xs">
+										<Badge variant="default" class="copy-3">
 											{tx.isIncoming ? 'Received' : 'Sent'}
 										</Badge>
 									{:else}
@@ -454,7 +450,7 @@
 												: tx.type === 'BURN'
 													? 'fire'
 													: 'destructive'}
-											class="text-xs"
+											class="copy-3"
 										>
 											{tx.type === 'BUY' ? 'Buy' : tx.type === 'BURN' ? 'Burn' : 'Sell'}
 										</Badge>
@@ -463,83 +459,75 @@
 								<!-- Asset — link stops propagation so clicking coin navigates, not expands -->
 								<Table.Cell>
 									{#if tx.isTransfer && !tx.isCoinTransfer}
-										<span class="font-medium">Cash ($)</span>
+										<span class="copy-2">Cash ($)</span>
 									{:else if tx.coin}
 										<a
 											href="/coin/{tx.coin.symbol}"
-											class="flex items-center gap-2 hover:underline"
+											class="link-2"
 											onclick={(e) => e.stopPropagation()}
 										>
 											<CoinIcon icon={tx.coin.icon} symbol={tx.coin.symbol} size={6} />
-											<span class="max-w-44 truncate font-medium">*{tx.coin.symbol}</span>
+											<span class="ellipsis-5">*{tx.coin.symbol}</span>
 										</a>
 									{/if}
 								</Table.Cell>
-								<!-- Sender -->
 								<Table.Cell>
 									{#if rowSender}
-										<span class="font-medium">{rowSender}</span>
+										<span class="copy-2">{rowSender}</span>
 									{:else}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{/if}
 								</Table.Cell>
-								<!-- Receiver -->
 								<Table.Cell>
 									{#if rowRecipient}
-										<span class="font-medium">{rowRecipient}</span>
+										<span class="copy-2">{rowRecipient}</span>
 									{:else}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{/if}
 								</Table.Cell>
-								<!-- Quantity -->
-								<Table.Cell class="font-mono">
+								<Table.Cell class="badge">
 									{#if tx.isTransfer && tx.quantity === 0}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{:else}
 										{formatQuantity(tx.quantity)}
 									{/if}
 								</Table.Cell>
-								<!-- Price -->
-								<Table.Cell class="font-mono">
+								<Table.Cell class="badge">
 									{#if tx.isTransfer || tx.pricePerCoin === 0}
-										<span class="text-muted-foreground">-</span>
+										<span class="tone-muted">-</span>
 									{:else}
 										${formatPrice(tx.pricePerCoin)}
 									{/if}
 								</Table.Cell>
-								<!-- Total -->
-								<Table.Cell class="font-mono font-medium">
+								<Table.Cell class="copy-10">
 									{tx.type === 'TRANSFER_IN' || tx.type === 'BUY' ? '+' : '-'}{formatValue(
 										tx.totalBaseCurrencyAmount
 									)}
 								</Table.Cell>
-								<!-- Date -->
-								<Table.Cell class="text-muted-foreground text-sm">
+								<Table.Cell class="note">
 									{formatDate(tx.timestamp)}
 								</Table.Cell>
-								<!-- Chevron -->
-								<Table.Cell class="w-8 pr-3 text-right">
+								<Table.Cell class="admin-transactions-table-cell">
 									<HugeiconsIcon
 										icon={ArrowDown01Icon}
-										class="text-muted-foreground h-4 w-4 transition-transform duration-200 {isExpanded
-											? 'rotate-180'
-											: ''} {hasNote ? '' : 'opacity-30'}"
+										class="admin-transactions-icon {isExpanded
+											? 'admin-transactions-icon-2'
+											: ''} {hasNote ? '' : 'admin-transactions-icon-3'}"
 									/>
 								</Table.Cell>
 							</Table.Row>
-							<!-- Expanded detail row -->
 							{#if isExpanded}
-								<Table.Row class="bg-muted/30 hover:bg-muted/30">
-									<Table.Cell colspan={9} class="px-6 py-3">
-										<div class="flex items-start gap-2 text-sm">
+								<Table.Row class="admin-transactions-table-row-2">
+									<Table.Cell colspan={9} class="admin-transactions-table-cell-2">
+										<div class="inline-box-11">
 											<HugeiconsIcon
 												icon={FileEditIcon}
-												class="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
+												class="admin-transactions-icon-4"
 											/>
 											{#if hasNote}
-												<p class="text-foreground whitespace-pre-wrap">{tx.note}</p>
+												<p class="copy-11">{tx.note}</p>
 											{:else}
-												<p class="text-muted-foreground italic">
+												<p class="note-8">
 													No note attached to this transfer.
 												</p>
 											{/if}
@@ -554,9 +542,8 @@
 		</Card.Content>
 	</Card.Root>
 
-	<!-- Pagination -->
 	{#if !loading && totalPages > 1}
-		<div class="mt-8 flex justify-center">
+		<div class="inline-box-12">
 			<Pagination.Root
 				count={totalCount}
 				{perPage}
@@ -568,8 +555,8 @@
 					<Pagination.Content>
 						<Pagination.Item>
 							<Pagination.PrevButton>
-								<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-								<span class="hidden sm:block">Previous</span>
+								<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
+								<span class="part-5">Previous</span>
 							</Pagination.PrevButton>
 						</Pagination.Item>
 						{#each pages as page (page.key)}
@@ -587,8 +574,8 @@
 						{/each}
 						<Pagination.Item>
 							<Pagination.NextButton>
-								<span class="hidden sm:block">Next</span>
-								<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+								<span class="part-5">Next</span>
+								<HugeiconsIcon icon={ArrowRight01Icon} class="" />
 							</Pagination.NextButton>
 						</Pagination.Item>
 					</Pagination.Content>
@@ -597,3 +584,207 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.inline-box-9 {
+		display: flex;
+		max-width: 42rem;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.admin-transactions-input) {
+		padding-right: 1rem;
+		padding-left: 2.5rem;
+	}
+
+	:global(.admin-transactions-badge) {
+		height: 1.25rem;
+		width: 1.25rem;
+		border-radius: 9999px;
+		padding: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(.admin-transactions-popover-content) {
+		width: 20rem;
+		padding: 1rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		gap: 0.5rem;
+		padding-top: 0.5rem;
+	}
+
+	:global(.admin-transactions-button) {
+		height: auto;
+		padding: 0;
+	}
+
+	.placeholder-2 {
+		height: 4rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: var(--radius);
+		background-color: var(--muted);
+	}
+
+	.center-3 {
+		margin-inline: auto;
+		margin-bottom: 1rem;
+		display: flex;
+		height: 3rem;
+		width: 3rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	:global(.admin-transactions-icon-24) {
+		height: 1.5rem;
+		width: 1.5rem;
+		color: var(--muted-foreground);
+	}
+
+	:global(.admin-transactions-table-head) {
+		width: 10%;
+		min-width: 80px;
+	}
+
+	:global(.admin-transactions-table-head-2) {
+		width: 20%;
+		min-width: 120px;
+	}
+
+	:global(.admin-transactions-table-head-3) {
+		width: 12%;
+		min-width: 80px;
+	}
+
+	:global(.admin-transactions-table-head-4) {
+		width: 15%;
+		min-width: 100px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.admin-transactions-table-head-5) {
+		width: 15%;
+		min-width: 80px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.admin-transactions-table-head-6) {
+		width: 25%;
+		min-width: 120px;
+	}
+
+	:global(.admin-transactions-table-head-7) {
+		width: 2rem;
+	}
+
+	:global(.admin-transactions-table-row) {
+		cursor: pointer;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	@media (hover: hover) {
+		:global(.admin-transactions-table-row:hover) {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	.link-2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.ellipsis-5 {
+		max-width: 11rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 500;
+	}
+
+	:global(.admin-transactions-table-cell) {
+		width: 2rem;
+		text-align: right;
+	}
+
+	:global(.admin-transactions-icon) {
+		height: 1rem;
+		width: 1rem;
+		color: var(--muted-foreground);
+		transition-property: transform, translate, scale, rotate;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 200ms;
+	}
+
+	:global(.admin-transactions-table-row-2) {
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+	}
+
+	@media (hover: hover) {
+		:global(.admin-transactions-table-row-2:hover) {
+			background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		}
+	}
+
+	:global(.admin-transactions-table-cell-2) {
+		padding-inline: 1.5rem;
+		padding-block: 0.75rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.admin-transactions-icon-4) {
+		margin-top: 0.125rem;
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+
+	.copy-11 {
+		white-space: pre-wrap;
+		color: var(--foreground);
+	}
+
+	.note-8 {
+		color: var(--muted-foreground);
+		font-style: italic;
+	}
+
+	.inline-box-12 {
+		margin-top: 2rem;
+		display: flex;
+		justify-content: center;
+	}
+
+	:global(.admin-transactions-icon-2) {
+		rotate: 180deg;
+	}
+
+	:global(.admin-transactions-icon-3) {
+		opacity: 30%;
+	}
+</style>

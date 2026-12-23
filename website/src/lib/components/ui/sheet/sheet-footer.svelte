@@ -13,8 +13,20 @@
 <div
 	bind:this={ref}
 	data-slot="sheet-footer"
-	class={cn('mt-auto flex flex-col gap-2 p-4', className)}
+	class={cn('sheet-footer-column', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sheet-footer-column) {
+			margin-top: auto;
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			padding: 1rem;
+		}
+	}
+</style>

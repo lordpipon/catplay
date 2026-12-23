@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { currentLocale, translateText } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
@@ -7,14 +9,7 @@
 	import SEO from '$lib/components/self/SEO.svelte';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Calendar01Icon,
-		CrownIcon,
-		Tick01Icon,
-		LockIcon,
-		Award01Icon,
-		GemIcon
-	} from '@hugeicons/core-free-icons';
+	import { CrownIcon, Tick01Icon, LockIcon, GemIcon } from '@hugeicons/core-free-icons';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import SignInConfirmDialog from '$lib/components/self/SignInConfirmDialog.svelte';
 	import { goto } from '$app/navigation';
@@ -111,7 +106,7 @@
 	function formatDate(isoDate: string): string {
 		const date = new Date(isoDate);
 		if (Number.isNaN(date.getTime())) return isoDate.slice(0, 10);
-		return date.toLocaleDateString('en-US', {
+		return date.toLocaleDateString(currentLocale(), {
 			month: 'short',
 			day: 'numeric',
 			year: 'numeric',
@@ -179,8 +174,8 @@
 		}
 		await load();
 		claimingAll = false;
-		if (claimed > 0) toast.success(`Claimed ${claimed} reward${claimed !== 1 ? 's' : ''}!`);
-		if (failed > 0) toast.error(`${failed} reward${failed !== 1 ? 's' : ''} failed to claim`);
+		if (claimed > 0) toast.success(m.claimed_claimed_rewardclaimed({ claimed }));
+		if (failed > 0) toast.error(m.failed_rewardfailed_failed_to_claim({ failed }));
 	}
 
 	async function claim(tier: Tier) {
@@ -197,11 +192,11 @@
 			});
 			const d = await res.json();
 			if (!res.ok) {
-				toast.error(d.error || 'Failed to claim');
+				toast.error(translateText(d.error || m.failed_to_claim()));
 				await load();
 				return;
 			}
-			toast.success(`Claimed: ${tier.rewardLabel || d.reward?.label}`);
+			toast.success(m.claimed_rewardlabel({ rewardLabel: translateText(tier.rewardLabel || d.reward?.label) }));
 		} finally {
 			claiming = null;
 			await load();
@@ -209,80 +204,78 @@
 	}
 </script>
 
-<SEO title="Battlepass" description="Complete tasks and earn rewards in the Catplay Battlepass." />
+<SEO title={m.battlepass()} description="Complete tasks and earn rewards in the Catplay Battlepass." />
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<div class="container mx-auto max-w-6xl p-6 pb-16">
-	<header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+<div class="page spaced-5">
+	<header class="header-2">
 		<div>
-			<h1 class="text-3xl font-bold">Battlepass</h1>
-			<p class="mt-1 max-w-2xl text-muted-foreground">
-				Complete tasks and claim rewards in order. Each season runs for 3 months.
+			<h1>{m.battlepass()}</h1>
+			<p class="note-8">
+				{m.complete_tasks_and_claim_rewards_in()}
 			</p>
 		</div>
 		{#if season}
-			<div class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-				<HugeiconsIcon icon={Calendar01Icon} class="h-4 w-4 text-muted-foreground" />
-				<span class="text-muted-foreground">Ends</span>
-				<span class="font-medium">{formatDate(season.endsAt)}</span>
+			<div class="inline-box-9">
+				<span class="tone-muted">{m.ends()}</span>
+				<span class="copy-2">{formatDate(season.endsAt)}</span>
 			</div>
 		{/if}
 	</header>
 
 	{#if loading}
-		<div class="space-y-3">
-			<div class="h-28 animate-pulse rounded-xl border bg-muted/40"></div>
-			<div class="h-96 animate-pulse rounded-xl border bg-muted/40"></div>
+		<div class="stack-3">
+			<div class="placeholder-2"></div>
+			<div class="placeholder-3"></div>
 		</div>
 	{:else if !season}
 		<Card.Root>
-			<Card.Content class="p-10 text-center">
-				<HugeiconsIcon icon={Award01Icon} class="mx-auto h-8 w-8 text-muted-foreground" />
-				<p class="mt-3 text-xl font-semibold">No active season</p>
-				<p class="mt-1 text-sm text-muted-foreground">Check back soon.</p>
+			<Card.Content class="battlepass-card-content">
+				<p class="figure-4">{m.no_active_season()}</p>
+				<p class="note-6">{m.check_back_soon()}</p>
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<Card.Root class="mb-4">
-			<Card.Content class="p-4 sm:p-5">
-				<div class="flex flex-col gap-4 lg:flex-row lg:items-center">
-					<div class="flex items-center gap-3">
-						<div class="grid size-12 shrink-0 place-items-center rounded-lg bg-muted text-xl font-bold tabular-nums">
+		<Card.Root class="card-3">
+			<Card.Content>
+				<div class="column-3">
+					<div class="inline-box-2">
+						<div class="grid-box-5">
 							{currentLevel}
 						</div>
 						<div>
-							<p class="font-medium">
-								Level {currentLevel}
-								<span class="text-muted-foreground">/ {levels.length}</span>
+							<p class="copy-2">
+								{m.level_currentlevel({ currentLevel })}
+								<span class="tone-muted">/ {levels.length}</span>
 							</p>
-							<p class="text-sm text-muted-foreground">{claimedFreeCount} free rewards claimed</p>
+							<p class="note">{m.claimedfreecount_free_rewards_claimed({ claimedFreeCount })}</p>
 						</div>
 					</div>
 
-					<div class="min-w-0 flex-1">
-						<Progress value={currentLevel} max={levels.length || 1} />
-						<div class="mt-2 flex justify-between text-xs text-muted-foreground">
-							<span>Season progress</span>
-							<span class="tabular-nums">{progressPct}%</span>
+					<div class="sized">
+						<Progress aria-label={m.progress()} value={currentLevel} max={levels.length || 1} />
+						<div class="bar-7">
+							<span>{m.season_progress()}</span>
+							<span class="badge">{progressPct}%</span>
 						</div>
 					</div>
 
-					<div class="flex flex-wrap items-center gap-2">
+					<div class="inline-box-10">
 						{#if claimableTiers.length > 0}
 							<Button onclick={claimAll} disabled={claimingAll}>
-								{claimingAll ? 'Claiming...' : `Claim all (${claimableTiers.length})`}
+								{claimingAll ? m.claiming() : m.claim_all_count_2({ count: claimableTiers.length })}
 							</Button>
 						{/if}
 						{#if !isVip}
 							<Button variant="outline" onclick={() => goto('/vip')}>
-								<HugeiconsIcon icon={CrownIcon} class="h-4 w-4 text-yellow-500" />
-								Get VIP
+								<HugeiconsIcon icon={CrownIcon} class="tone-warning" />
+								{m.get_vip()}
 							</Button>
 						{:else}
-							<Badge variant="outline" class="h-8 gap-1.5 px-3 text-yellow-600 dark:text-yellow-400">
-								<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5" />
-								VIP active
+							<Badge variant="outline" class="battlepass-badge ">
+								<HugeiconsIcon icon={CrownIcon} class="" />
+								{m.vip_active()}
 							</Badge>
 						{/if}
 					</div>
@@ -290,31 +283,31 @@
 			</Card.Content>
 		</Card.Root>
 
-		<Card.Root class="gap-0 overflow-hidden py-0">
-			<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-3 border-b py-4">
+		<Card.Root class="battlepass-card">
+			<Card.Header class="battlepass-card-header">
 				<div>
-					<Card.Title class="text-base">Reward track</Card.Title>
-					<Card.Description>Free and premium rewards, claimed in level order.</Card.Description>
+					<Card.Title>{m.reward_track()}</Card.Title>
+					<Card.Description>{m.free_and_premium_rewards_claimed_in()}</Card.Description>
 				</div>
-				<div class="flex items-center gap-4 text-xs text-muted-foreground">
-					<span>Free</span>
-					<span class="flex items-center gap-1">
-						<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5 text-yellow-500" />
-						Premium
+				<div class="inline-box-11">
+					<span>{m.free()}</span>
+					<span class="inline-box-4">
+						<HugeiconsIcon icon={CrownIcon} class="battlepass-icon-14" />
+						{m.premium()}
 					</span>
 				</div>
 			</Card.Header>
 
-			<div class="hidden border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
-				<span>Level</span>
-				<span>Free reward</span>
-				<span class="flex items-center gap-1">
-					<HugeiconsIcon icon={CrownIcon} class="h-3.5 w-3.5 text-yellow-500" />
-					Premium reward
+			<div class="fine-print-6">
+				<span>{m.level()}</span>
+				<span>{m.free_reward()}</span>
+				<span class="inline-box-4">
+					<HugeiconsIcon icon={CrownIcon} class="battlepass-icon-14" />
+					{m.premium_reward()}
 				</span>
 			</div>
 
-			<div class="divide-y">
+			<div class="part-8">
 				{#each levels as level}
 					{@const free = tierForLevel('free', level)}
 					{@const premium = tierForLevel('premium', level)}
@@ -322,10 +315,10 @@
 					{@const isCurrent = currentLevel === level}
 					{@const isNext = currentLevel === level - 1}
 
-					<div class="grid gap-2 px-3 py-3 sm:grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3 sm:px-4 {isNext ? 'bg-muted/25' : ''}">
-						<div class="flex items-center justify-between sm:justify-start">
-							<span class="text-xs text-muted-foreground sm:hidden">Level</span>
-							<span class="grid h-7 min-w-8 place-items-center rounded-md border px-1 text-xs font-semibold tabular-nums {isCurrent ? 'bg-primary text-primary-foreground' : unlocked ? 'bg-muted/40' : 'text-muted-foreground'}">
+					<div class="battlepass-grid {isNext ? 'battlepass-highlighted' : ''}">
+						<div class="bar-8">
+							<span class="fine-print-7">{m.level()}</span>
+							<span class="battlepass-grid-2 {isCurrent ? 'battlepass-highlighted-2' : unlocked ? 'battlepass-highlighted-3' : 'battlepass-tone-muted'}">
 								{level}
 							</span>
 						</div>
@@ -334,90 +327,90 @@
 							{@const claimed = claimedIds.includes(free.id)}
 							{@const claimable = canClaim(free)}
 							{@const prog = taskProgress(free)}
-							<div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2 {claimed ? 'bg-muted/30' : ''}">
-								<div class="min-w-0">
-									<p class="text-[11px] font-medium text-muted-foreground sm:hidden">Free</p>
-									<p class="truncate text-xs text-muted-foreground" title={free.taskDescription}>
-										{free.taskDescription}
+							<div class="battlepass-bar {claimed ? 'battlepass-highlighted-4' : ''}">
+								<div class="sized-2">
+									<p class="note-9">{m.free()}</p>
+									<p class="fine-print-2" title={translateText(free.taskDescription)}>
+										{translateText(free.taskDescription)}
 									</p>
-									<p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold {claimed ? 'text-muted-foreground' : ''}">
+									<p class="battlepass-inline {claimed ? 'battlepass-tone-muted' : ''}">
 										<span>{@render rewardText(free)}</span>
 										{#if !claimed && free.taskType !== 'manual'}
-											<span class="text-xs font-normal tabular-nums text-muted-foreground">
+											<span class="fine-print-8">
 												{prog.current}/{prog.target}
 											</span>
 										{/if}
 									</p>
 								</div>
-								<div class="shrink-0">
+								<div class="avatar">
 									{#if claimed}
-										<Badge variant="secondary" class="gap-1">
-											<HugeiconsIcon icon={Tick01Icon} class="h-3 w-3" />
-											Claimed
+										<Badge variant="secondary" class="card-4">
+											<HugeiconsIcon icon={Tick01Icon} class="" />
+											{m.claimed_2()}
 										</Badge>
 									{:else if claimable}
 										<Button
 											size="sm"
-											class="h-7 px-2.5 text-xs"
+											class="battlepass-button"
 											onclick={() => claim(free)}
 											disabled={claiming === free.id}
 										>
-											{claiming === free.id ? '...' : 'Claim'}
+											{claiming === free.id ? '...' : m.claim()}
 										</Button>
 									{/if}
 								</div>
 							</div>
 						{:else}
-							<div class="rounded-lg border"></div>
+							<div class="part-9"></div>
 						{/if}
 
 						{#if premium}
 							{@const claimed = claimedIds.includes(premium.id)}
 							{@const claimable = canClaim(premium)}
 							{@const prog = taskProgress(premium)}
-							<div class="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04] px-3 py-2">
-								<div class="min-w-0">
-									<p class="flex items-center gap-1 text-[11px] font-medium text-yellow-600 dark:text-yellow-400 sm:hidden">
-										<HugeiconsIcon icon={CrownIcon} class="h-3 w-3" />
-										Premium
+							<div class="bar-9">
+								<div class="sized-2">
+									<p class="inline-box-12">
+										<HugeiconsIcon icon={CrownIcon} class="icon-12" />
+										{m.premium()}
 									</p>
-									<p class="truncate text-xs text-muted-foreground" title={premium.taskDescription}>
-										{premium.taskDescription}
+									<p class="fine-print-2" title={translateText(premium.taskDescription)}>
+										{translateText(premium.taskDescription)}
 									</p>
-									<p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold {claimed ? 'text-muted-foreground' : ''}">
+									<p class="battlepass-inline {claimed ? 'battlepass-tone-muted' : ''}">
 										<span>{@render rewardText(premium)}</span>
 										{#if !claimed && premium.taskType !== 'manual'}
-											<span class="text-xs font-normal tabular-nums text-muted-foreground">
+											<span class="fine-print-8">
 												{prog.current}/{prog.target}
 											</span>
 										{/if}
 									</p>
 								</div>
-								<div class="shrink-0">
+								<div class="avatar">
 									{#if !isVip}
-										<Badge variant="outline" class="gap-1 text-yellow-600 dark:text-yellow-400">
-											<HugeiconsIcon icon={LockIcon} class="h-3 w-3" />
-											VIP
+										<Badge variant="outline" class="battlepass-badge-2 ">
+											<HugeiconsIcon icon={LockIcon} class="" />
+											{m.vip()}
 										</Badge>
 									{:else if claimed}
-										<Badge variant="secondary" class="gap-1">
-											<HugeiconsIcon icon={Tick01Icon} class="h-3 w-3" />
-											Claimed
+										<Badge variant="secondary" class="card-4">
+											<HugeiconsIcon icon={Tick01Icon} class="" />
+											{m.claimed_2()}
 										</Badge>
 									{:else if claimable}
 										<Button
 											size="sm"
-											class="h-7 bg-yellow-500 px-2.5 text-xs text-black hover:bg-yellow-400"
+											class="battlepass-button-2"
 											onclick={() => claim(premium)}
 											disabled={claiming === premium.id}
 										>
-											{claiming === premium.id ? '...' : 'Claim'}
+											{claiming === premium.id ? '...' : m.claim()}
 										</Button>
 									{/if}
 								</div>
 							</div>
 						{:else}
-							<div class="rounded-lg border border-yellow-500/20 bg-yellow-500/[0.04]"></div>
+							<div class="part-10"></div>
 						{/if}
 					</div>
 				{/each}
@@ -429,14 +422,379 @@
 {#snippet rewardText(tier: Tier)}
 	{@const gems = gemReward(tier)}
 	{#if gems}
-		<span class="inline-flex items-center gap-1">
-			<HugeiconsIcon icon={GemIcon} class="h-3.5 w-3.5 shrink-0 text-yellow-500" />
+		<span class="inline-box-13">
+			<HugeiconsIcon icon={GemIcon} class="battlepass-icon-14-2" />
 			<span>{gems.amount}</span>
 			{#if gems.cash > 0}
-				<span class="font-normal text-muted-foreground">+ {formatValue(gems.cash)}</span>
+				<span class="note-10">+ {formatValue(gems.cash)}</span>
 			{/if}
 		</span>
 	{:else}
-		{tier.rewardLabel || formatValue(Number(tier.rewardAmount))}
+		{translateText(tier.rewardLabel) || formatValue(Number(tier.rewardAmount))}
 	{/if}
 {/snippet}
+
+<style>
+	.spaced-5 {
+		padding-bottom: 4rem;
+	}
+
+	.header-2 {
+		margin-bottom: 1.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.note-8 {
+		margin-top: 0.25rem;
+		max-width: 42rem;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.placeholder-2 {
+		height: 7rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		background-color: var(--muted);
+	}
+
+	.placeholder-3 {
+		height: 24rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		background-color: var(--muted);
+	}
+
+	:global(.battlepass-card-content) {
+		padding: 2.5rem;
+		text-align: center;
+	}
+
+	.figure-4 {
+		margin-top: 0.75rem;
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	@media (width >= 64rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: center;
+		}
+	}
+
+	.grid-box-5 {
+		display: grid;
+		width: 3rem;
+		height: 3rem;
+		flex-shrink: 0;
+		place-items: center;
+		border-radius: var(--radius);
+		background-color: var(--highlight);
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+		color: var(--highlight-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar-7 {
+		margin-top: 0.5rem;
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-10 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	:global(.battlepass-badge) {
+		height: 2rem;
+		gap: 0.375rem;
+		padding-inline: 0.75rem;
+		color: var(--warning);
+	}
+
+	:global(.battlepass-card) {
+		gap: 0;
+	}
+
+	:global(.battlepass-card-header) {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-bottom: 1rem;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	:global(.battlepass-icon-14) {
+		height: 0.875rem;
+		width: 0.875rem;
+		color: var(--warning);
+	}
+
+	.fine-print-6 {
+		display: none;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		padding-inline: 1rem;
+		padding-block: 0.5rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.fine-print-6 {
+			display: grid;
+			grid-template-columns: 56px minmax(0,1fr) minmax(0,1fr);
+			gap: 0.75rem;
+		}
+	}
+
+	:global(.battlepass-grid) {
+		display: grid;
+		gap: 0.5rem;
+		padding-inline: 0.75rem;
+		padding-block: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.battlepass-grid) {
+			grid-template-columns: 56px minmax(0,1fr) minmax(0,1fr);
+			align-items: center;
+			gap: 0.75rem;
+			padding-inline: 1rem;
+		}
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	@media (width >= 40rem) {
+		.bar-8 {
+			justify-content: flex-start;
+		}
+	}
+
+	.fine-print-7 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.fine-print-7 {
+			display: none;
+		}
+	}
+
+	:global(.battlepass-grid-2) {
+		display: grid;
+		height: 1.75rem;
+		min-width: 2rem;
+		place-items: center;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.battlepass-bar) {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.note-9 {
+		font-size: 11px;
+		font-weight: 500;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.note-9 {
+			display: none;
+		}
+	}
+
+	:global(.battlepass-inline) {
+		margin-top: 0.125rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	.fine-print-8 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 400;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.battlepass-button) {
+		height: 1.75rem;
+		padding-inline: 0.625rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.part-9 {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.bar-9 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--warning) 20%, transparent);
+		background-color: color-mix(in oklab, var(--warning) 4%, transparent);
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.inline-box-12 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 11px;
+		font-weight: 500;
+		color: var(--warning);
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-12 {
+			display: none;
+		}
+	}
+
+	:global(.battlepass-badge-2) {
+		gap: 0.25rem;
+		color: var(--warning);
+	}
+
+	:global(.battlepass-button-2) {
+		height: 1.75rem;
+		background-color: var(--warning);
+		padding-inline: 0.625rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: #000;
+	}
+
+	@media (hover: hover) {
+		:global(.battlepass-button-2:hover) {
+			background-color: var(--warning);
+		}
+	}
+
+	.part-10 {
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--warning) 20%, transparent);
+		background-color: color-mix(in oklab, var(--warning) 4%, transparent);
+	}
+
+	.inline-box-13 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	:global(.battlepass-icon-14-2) {
+		height: 0.875rem;
+		width: 0.875rem;
+		flex-shrink: 0;
+		color: var(--warning);
+	}
+
+	.note-10 {
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	:global(.battlepass-highlighted) {
+		background-color: color-mix(in oklab, var(--muted) 25%, transparent);
+	}
+
+	:global(.battlepass-highlighted-2) {
+		background-color: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	:global(.battlepass-highlighted-3) {
+		background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+	}
+
+	:global(.battlepass-tone-muted) {
+		color: var(--muted-foreground);
+	}
+
+	:global(.battlepass-highlighted-4) {
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+	}
+</style>

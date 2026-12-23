@@ -13,8 +13,31 @@
 	bind:ref
 	data-slot="dialog-overlay"
 	class={cn(
-		'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
+		'dialog-overlay',
 		className
 	)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.dialog-overlay) {
+			position: fixed;
+			inset: 0;
+			z-index: 50;
+			background-color: color-mix(in oklab, #000 50%, transparent);
+		}
+
+		:global(.dialog-overlay[data-state="closed"]) {
+			animation: exit .15s ease 0s 1 normal none;
+			--exit-opacity: 0;
+			--exit-opacity: 0;
+		}
+
+		:global(.dialog-overlay[data-state="open"]) {
+			animation: enter .15s ease 0s 1 normal none;
+			--enter-opacity: 0;
+			--enter-opacity: 0;
+		}
+	}
+</style>

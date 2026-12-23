@@ -1,19 +1,13 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
+	import { m } from '$lib/paraglide/messages';
 	import * as Card from '$lib/components/ui/card';
 	import * as Avatar from '$lib/components/ui/avatar';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as HoverCard from '$lib/components/ui/hover-card';
 	import { formatValue, getPublicUrl } from '$lib/utils';
-	import SeasonBackground from '$lib/components/self/SeasonBackground.svelte';
 	import UserProfilePreview from '$lib/components/self/UserProfilePreview.svelte';
 	import UserName from '$lib/components/self/UserName.svelte';
-	import {
-		MedalFirstPlaceIcon,
-		MedalSecondPlaceIcon,
-		MedalThirdPlaceIcon
-	} from '@hugeicons/core-free-icons';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 
@@ -57,12 +51,12 @@
 </script>
 
 {#snippet score(value: number, growth: number)}
-	<span class="shrink-0 text-right leading-tight">
-		<span class="block font-mono text-xs font-medium tabular-nums">{formatValue(value)}</span>
+	<span class="copy-11">
+		<span class="copy-12">{formatValue(value)}</span>
 		<span
-			class="block font-mono text-[10px] tabular-nums {growth >= 1
-				? 'text-success'
-				: 'text-destructive'}"
+			class="copy-13 {growth >= 1
+				? 'tone-up-2'
+				: 'tone-down-2'}"
 		>
 			{growth.toFixed(2)}x
 		</span>
@@ -70,64 +64,39 @@
 {/snippet}
 
 {#if season}
-	<Card.Root class="relative isolate flex flex-col gap-3 overflow-hidden py-4 {fill ? 'h-full' : ''}">
-		<SeasonBackground backgroundImage={season.backgroundImage} />
-
-		<Card.Header class="relative -mt-4 gap-0 px-4 pt-4">
-			<div class="relative">
-				<div class="bg-card/40 pointer-events-none absolute -inset-x-4 -top-4 -z-[5] bottom-[-1rem] backdrop-blur-md" aria-hidden="true"></div>
-				<div class="relative flex items-center justify-between gap-2">
-					<Card.Title class="flex min-w-0 items-center gap-2 text-base">
-						<span class="truncate">{season.name}</span>
-						<Badge variant="success" class="shrink-0 px-1.5 py-0 text-[10px]">Live</Badge>
-					</Card.Title>
-					<span class="text-muted-foreground shrink-0 text-xs">
-						<span class="text-foreground font-mono text-sm font-semibold tabular-nums">
-							{countdown}
-						</span>
-						left
-					</span>
-				</div>
+	<Card.Root class="card-5 {fill ? 'season-card-card' : ''}">
+		<Card.Header>
+			<div class="bar-7">
+				<Card.Title class="season-card-card-title">{translateText(season.name)}</Card.Title>
+				<span class="note-8">{m.countdown_left({ countdown })}</span>
 			</div>
-			<Card.Description class="mt-1.5 text-xs">
-				Everyone starts from the same stake. Whoever grows most before the clock runs out takes the
-				trophy.
-			</Card.Description>
 		</Card.Header>
 
-		<Card.Content class="flex flex-1 flex-col gap-3 px-4">
+		<Card.Content class="season-card-card-content">
 			{#if top.length > 0}
-				<div class="-mx-2 flex-1">
+				<div class="part-9">
 					{#each top as entry (entry.userId)}
 						<HoverCard.Root openDelay={200} closeDelay={100}>
 							<HoverCard.Trigger
 								href={`/user/${entry.username}`}
-								class="hover:bg-muted/60 flex items-center gap-2 rounded-md px-2 py-1 transition-colors"
+								class="season-card-hover-card-trigger"
 							>
-								<span class="flex w-5 shrink-0 justify-center">
-									{#if entry.rank === 1}
-										<HugeiconsIcon icon={MedalFirstPlaceIcon} class="h-4 w-4 text-yellow-500" />
-									{:else if entry.rank === 2}
-										<HugeiconsIcon icon={MedalSecondPlaceIcon} class="h-4 w-4 text-slate-400" />
-									{:else if entry.rank === 3}
-										<HugeiconsIcon icon={MedalThirdPlaceIcon} class="h-4 w-4 text-amber-700" />
-									{:else}
-										<span class="text-muted-foreground text-xs font-semibold tabular-nums">{entry.rank}</span>
-									{/if}
+								<span class="inline-box-9">
+									<span class="fine-print-6">{entry.rank}</span>
 								</span>
-								<Avatar.Root class="h-6 w-6 shrink-0">
+								<Avatar.Root class="season-card-avatar">
 									<Avatar.Image src={getPublicUrl(entry.image)} alt={entry.name ?? entry.username} />
-									<Avatar.Fallback class="text-[10px]">
+									<Avatar.Fallback class="season-card-avatar-fallback">
 										{(entry.name ?? entry.username ?? '?').charAt(0).toUpperCase()}
 									</Avatar.Fallback>
 								</Avatar.Root>
-								<span class="min-w-0 flex-1 truncate text-sm font-medium">
+								<span class="ellipsis-3">
 									<UserName name={entry.name ?? entry.username} nameColor={entry.nameColor} />
-									<span class="text-muted-foreground">(@{entry.username})</span>
+									<span class="tone-muted">(@{entry.username})</span>
 								</span>
 								{@render score(entry.score, entry.growth)}
 							</HoverCard.Trigger>
-							<HoverCard.Content class="w-80" side="top" sideOffset={14}>
+							<HoverCard.Content class="hover-card-content" side="top" sideOffset={14}>
 								<UserProfilePreview userId={entry.userId} />
 							</HoverCard.Content>
 						</HoverCard.Root>
@@ -136,25 +105,182 @@
 					{#if showOwnRow}
 						<a
 							href="/season"
-							class="bg-muted/40 hover:bg-muted/70 mt-1 flex items-center gap-2 rounded-md border-t px-2 py-1.5 transition-colors"
+							class="link-2"
 						>
-							<span class="text-muted-foreground w-4 shrink-0 text-center text-xs font-semibold tabular-nums">
+							<span class="fine-print-7">
 								{me.rank}
 							</span>
-							<span class="min-w-0 flex-1 truncate text-sm font-medium">You</span>
+							<span class="ellipsis-3">{m.you()}</span>
 							{@render score(me.score, me.growth)}
 						</a>
 					{/if}
 				</div>
 			{:else}
-				<p class="text-muted-foreground flex flex-1 items-center justify-center py-2 text-center text-sm">
-					No one has entered yet. Be the first.
+				<p class="center-3">
+					{m.no_one_has_entered_yet_be()}
 				</p>
 			{/if}
 
-			<Button size="sm" class="w-full" onclick={() => goto('/season')}>
-				{me?.joined ? 'View more' : 'Enter ranked'}
+			<Button size="sm" class="button" onclick={() => goto('/season')}>
+				{me?.joined ? m.view_more() : m.enter_ranked()}
 			</Button>
 		</Card.Content>
 	</Card.Root>
 {/if}
+
+<style>
+	.copy-11 {
+		flex-shrink: 0;
+		text-align: right;
+		line-height: 1.25;
+	}
+
+	.copy-12 {
+		display: block;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.copy-13 {
+		display: block;
+		font-size: 10px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	:global(.season-card-card-title) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.note-8 {
+		flex-shrink: 0;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.season-card-card-content) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.part-9 {
+		margin-inline: -0.5rem;
+		flex: 1;
+	}
+
+	:global(.season-card-hover-card-trigger) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		:global(.season-card-hover-card-trigger:hover) {
+			background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		width: 1.25rem;
+		flex-shrink: 0;
+		justify-content: center;
+	}
+
+	.fine-print-6 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.season-card-avatar) {
+		height: 1.5rem;
+		width: 1.5rem;
+		flex-shrink: 0;
+	}
+
+	:global(.season-card-avatar-fallback) {
+		font-size: 10px;
+	}
+
+	.link-2 {
+		margin-top: 0.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		border-top-style: solid;
+		border-top-width: 1px;
+		background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+		padding-inline: 0.5rem;
+		padding-block: 0.375rem;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			background-color: color-mix(in oklab, var(--muted) 70%, transparent);
+		}
+	}
+
+	.fine-print-7 {
+		width: 1rem;
+		flex-shrink: 0;
+		text-align: center;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		color: var(--muted-foreground);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.center-3 {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		padding-block: 0.5rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.tone-up-2 {
+		color: var(--success);
+	}
+
+	.tone-down-2 {
+		color: var(--destructive);
+	}
+
+	:global(.season-card-card) {
+		height: 100%;
+	}
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
 	import {
 		Dialog,
 		DialogContent,
@@ -13,7 +14,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { USER_DATA } from '$lib/stores/user-data';
-	import { _ } from 'svelte-i18n';
+	import { m } from '$lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { ViewIcon, ViewOffIcon } from '@hugeicons/core-free-icons';
@@ -80,7 +81,7 @@
 			twoFactorCode = '';
 			twoFactorEmailRequested = false;
 			codeError = false;
-			toast.info('Enter your two-factor code to finish signing in.');
+			toast.info(m.enter_your_two_factor_code_to());
 		};
 		window.addEventListener('catplay:two-factor-required', handler);
 
@@ -133,7 +134,7 @@
 	async function askForCode(purpose: VerifyPurpose) {
 		const target = email.trim();
 		if (!target) {
-			toast.error('Enter your email first');
+			toast.error(m.enter_your_email_first());
 			return;
 		}
 		verifyPurpose = purpose;
@@ -143,10 +144,10 @@
 		loading = true;
 		try {
 			const res = await client.emailOtp.sendVerificationOtp({ email: target, type: purpose });
-			if (res.error) throw new Error(res.error.message || 'Could not send code');
-			toast.success(`Code sent to ${target}`);
+			if (res.error) throw new Error(res.error.message || m.could_not_send_code());
+			toast.success(m.code_sent_to_target({ target }));
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_code()));
 		} finally {
 			loading = false;
 		}
@@ -157,13 +158,13 @@
 		if (!email.trim() || !password || loading) return;
 
 		if (mode === 'signup' && password !== confirmPassword) {
-			toast.error('Passwords do not match');
+			toast.error(m.passwords_do_not_match());
 			return;
 		}
 
 		const domain = email.trim().split('@')[1]?.toLowerCase();
 		if (mode === 'signup' && domain && DISPOSABLE_DOMAINS.has(domain)) {
-			toast.error('Please use a real email address');
+			toast.error(m.please_use_a_real_email_address());
 			return;
 		}
 
@@ -177,11 +178,11 @@
 					username: username.trim() || undefined,
 					callbackURL
 				});
-				if (res.error) throw new Error(res.error.message || 'Failed to create account');
+				if (res.error) throw new Error(res.error.message || m.failed_to_create_account());
 				verifyPurpose = 'email-verification';
 				stage = 'verify';
 				otp = '';
-				toast.success(`Check ${email.trim()} for your verification code.`);
+				toast.success(m.check_email_for_your_verification_code({ email: email.trim() }));
 				return;
 			}
 
@@ -199,7 +200,7 @@
 						await askForCode('email-verification');
 						return;
 					}
-					throw new Error(signedIn.error.message || 'Invalid email or password');
+					throw new Error(signedIn.error.message || m.invalid_email_or_password());
 				}
 			} else {
 				const response = await fetch('/api/auth/sign-in-identifier', {
@@ -215,18 +216,18 @@
 						await askForCode('email-verification');
 						return;
 					}
-					throw new Error(authError?.message || 'Invalid username or password');
+					throw new Error(authError?.message || m.invalid_username_or_password());
 				}
 				signedIn = { data };
 			}
 			if (signedIn?.data?.twoFactorRedirect) {
 				stage = 'twoFactor';
-				toast.info('Enter your two-factor code to finish signing in.');
+				toast.info(m.enter_your_two_factor_code_to());
 				return;
 			}
 			finish();
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Something went wrong');
+			toast.error(translateText(err instanceof Error ? err.message : m.something_went_wrong()));
 		} finally {
 			loading = false;
 		}
@@ -239,15 +240,15 @@
 		try {
 			if (verifyPurpose === 'sign-in') {
 				const res = await client.signIn.emailOtp({ email: email.trim(), otp: otp.trim() });
-				if (res.error) throw new Error(res.error.message || 'Invalid code');
+				if (res.error) throw new Error(res.error.message || m.invalid_code());
 			} else {
 				const res = await client.emailOtp.verifyEmail({ email: email.trim(), otp: otp.trim() });
-				if (res.error) throw new Error(res.error.message || 'Invalid code');
+				if (res.error) throw new Error(res.error.message || m.invalid_code());
 			}
 			finish();
 		} catch (err) {
 			codeError = true;
-			toast.error(err instanceof Error ? err.message : 'Invalid code');
+			toast.error(translateText(err instanceof Error ? err.message : m.invalid_code()));
 		} finally {
 			loading = false;
 		}
@@ -255,19 +256,19 @@
 
 	async function requestPasswordReset() {
 		if (!email.trim()) {
-			toast.error('Enter your email first');
+			toast.error(m.enter_your_email_first());
 			return;
 		}
 		loading = true;
 		codeError = false;
 		try {
 			const res = await client.emailOtp.requestPasswordReset({ email: email.trim() });
-			if (res.error) throw new Error(res.error.message || 'Could not send reset code');
+			if (res.error) throw new Error(res.error.message || m.could_not_send_reset_code());
 			stage = 'reset';
 			otp = '';
-			toast.success(`Reset code sent to ${email.trim()}`);
+			toast.success(m.reset_code_sent_to_email({ email: email.trim() }));
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send reset code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_reset_code()));
 		} finally {
 			loading = false;
 		}
@@ -276,7 +277,7 @@
 	async function resetPassword() {
 		if (!otp.trim() || password.length < 8 || loading) return;
 		if (password !== confirmPassword) {
-			toast.error("Passwords don't match");
+			toast.error(m.passwords_dont_match());
 			return;
 		}
 		loading = true;
@@ -287,18 +288,18 @@
 				otp: otp.trim(),
 				password
 			});
-			if (res.error) throw new Error(res.error.message || 'Could not reset password');
-			toast.success('Password reset. Signing you in...');
+			if (res.error) throw new Error(res.error.message || m.could_not_reset_password());
+			toast.success(m.password_reset_signing_you_in());
 			const signInRes = await signIn.email({ email: email.trim(), password, callbackURL });
 			if (signInRes.error) {
 				resetToCredentials();
-				toast.success('Password reset. You can sign in now.');
+				toast.success(m.password_reset_you_can_sign_in());
 				return;
 			}
 			finish();
 		} catch (err) {
 			codeError = true;
-			toast.error(err instanceof Error ? err.message : 'Could not reset password');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_reset_password()));
 		} finally {
 			loading = false;
 		}
@@ -313,7 +314,7 @@
 				headers: { 'Content-Type': 'application/json' }
 			});
 			const data = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(data.error || 'Could not send code');
+			if (!res.ok) throw new Error(data.error || m.could_not_send_code());
 			if (data.skipped) {
 				if (openOnRequired) clearSignInParam();
 				return;
@@ -323,9 +324,9 @@
 				stage = 'loginCode';
 				loginCode = '';
 			}
-			toast.success('Login code sent to your email.');
+			toast.success(m.login_code_sent_to_your_email());
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_code()));
 		} finally {
 			loading = false;
 		}
@@ -343,12 +344,12 @@
 				body: JSON.stringify({ code, purpose: 'login' })
 			});
 			const data = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(data.error || 'Invalid code');
-			toast.success('Login confirmed.');
+			if (!res.ok) throw new Error(data.error || m.invalid_code());
+			toast.success(m.login_confirmed());
 			finish();
 		} catch (err) {
 			codeError = true;
-			toast.error(err instanceof Error ? err.message : 'Invalid code');
+			toast.error(translateText(err instanceof Error ? err.message : m.invalid_code()));
 		} finally {
 			loading = false;
 		}
@@ -371,12 +372,12 @@
 					finish();
 					return;
 				}
-				throw new Error(emailed.error.message || 'Invalid code');
+				throw new Error(emailed.error.message || m.invalid_code());
 			}
-			throw new Error(authenticator.error.message || 'Invalid code');
+			throw new Error(authenticator.error.message || m.invalid_code());
 		} catch (err) {
 			codeError = true;
-			toast.error(err instanceof Error ? err.message : 'Invalid code');
+			toast.error(translateText(err instanceof Error ? err.message : m.invalid_code()));
 		} finally {
 			loading = false;
 		}
@@ -387,11 +388,11 @@
 		codeError = false;
 		try {
 			const res = await client.twoFactor.sendOtp();
-			if (res.error) throw new Error(res.error.message || 'Could not send code');
+			if (res.error) throw new Error(res.error.message || m.could_not_send_code());
 			twoFactorEmailRequested = true;
-			toast.success('Two-factor code sent to your email.');
+			toast.success(m.two_factor_code_sent_to_your());
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send code');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_code()));
 		} finally {
 			loading = false;
 		}
@@ -401,10 +402,10 @@
 		loading = true;
 		try {
 			const res = await client.signIn.passkey();
-			if (res.error) throw new Error(res.error.message || 'Passkey sign-in failed');
+			if (res.error) throw new Error(res.error.message || m.passkey_sign_in_failed());
 			finish();
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Passkey sign-in failed');
+			toast.error(translateText(err instanceof Error ? err.message : m.passkey_sign_in_failed()));
 		} finally {
 			loading = false;
 		}
@@ -418,16 +419,16 @@
 	async function sendMagicLink() {
 		const target = magicLinkEmail.trim();
 		if (!target) {
-			toast.error('Enter your email first');
+			toast.error(m.enter_your_email_first());
 			return;
 		}
 		loading = true;
 		try {
 			const res = await client.signIn.magicLink({ email: target, callbackURL });
-			if (res.error) throw new Error(res.error.message || 'Could not send magic link');
-			toast.success(`Sign-in link sent to ${target}`);
+			if (res.error) throw new Error(res.error.message || m.could_not_send_magic_link());
+			toast.success(m.sign_in_link_sent_to_target({ target }));
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not send magic link');
+			toast.error(translateText(err instanceof Error ? err.message : m.could_not_send_magic_link()));
 		} finally {
 			loading = false;
 		}
@@ -435,161 +436,159 @@
 </script>
 
 <Dialog bind:open>
-	<DialogContent class="sm:max-w-md">
+	<DialogContent class="dialog-content">
 		<DialogHeader>
-			<DialogTitle>{$_('sign_in.form.title')}</DialogTitle>
+			<DialogTitle>{m.sign_in_to_catplay()}</DialogTitle>
 			<DialogDescription>
 				{#if stage === 'verify'}
-					Enter the verification code we sent to {email}.
+					{m.enter_the_verification_code_we_sent({ email })}
 				{:else if stage === 'reset'}
-					Enter the reset code and choose a new password.
+					{m.enter_the_reset_code_and_choose()}
 				{:else if stage === 'twoFactor'}
 					{twoFactorEmailRequested
-						? 'Enter the code from your authenticator app or email.'
-						: 'Enter the code from your authenticator app.'}
+						? m.enter_the_code_from_your_authenticator()
+						: m.enter_the_code_from_your_authenticator_2()}
 				{:else if stage === 'magicLink'}
-					Enter the email address where we should send your one-time sign-in link.
+					{m.enter_the_email_address_where_we()}
 				{:else if stage === 'loginCode'}
-					Enter the 6-digit code we sent to {$USER_DATA?.email ?? 'your email'} to finish signing in.
+					{m.enter_the_6_digit_code_we({ email: $USER_DATA?.email ?? m.your_email() })}
 				{:else}
-					{$_('sign_in.form.description')}
+					{m.choose_a_service_to_sign_in()}
 				{/if}
 			</DialogDescription>
 		</DialogHeader>
 
 		{#if stage === 'credentials'}
-			<div class="flex flex-col gap-4 py-2">
-				<form class="flex flex-col gap-3" onsubmit={onEmailSubmit}>
-					<div class="grid grid-cols-2 gap-2">
+			<div class="column-3">
+				<form class="form" onsubmit={onEmailSubmit}>
+					<div class="grid-box-2">
 						<Button
 							type="button"
 							variant={mode === 'signin' ? 'default' : 'outline'}
 							onclick={() => { mode = 'signin'; confirmPassword = ''; }}
 						>
-							Sign In
+							{m.sign_in()}
 						</Button>
 						<Button
 							type="button"
 							variant={mode === 'signup' ? 'default' : 'outline'}
 							onclick={() => { mode = 'signup'; confirmPassword = ''; }}
 						>
-							Create Account
+							{m.create_account()}
 						</Button>
 					</div>
 					<Input
 						type="text"
 						required
-						placeholder={mode === 'signup' ? 'you@example.com' : 'username@example.com or username'}
+						placeholder={mode === 'signup' ? 'you@example.com' : m.username_example_com_or_username()}
 						bind:value={email}
 						autocomplete="username"
 					/>
 					{#if mode === 'signup'}
 						<Input
 							type="text"
-							placeholder="Username (optional, 3–30 characters)"
+							placeholder={m.username_optional_330_characters()}
 							minlength={3}
 							maxlength={30}
 							bind:value={username}
 							autocomplete="username"
 						/>
 					{/if}
-					<div class="relative">
+					<div class="part-3">
 						<Input
 							type={showPassword ? 'text' : 'password'}
 							required
 							minlength={8}
-							placeholder="Password{mode === 'signup' ? ' (min. 8 characters)' : ''}"
+							placeholder={m.password_mode({ mode: mode === 'signup' ? ` ${m.min_8_characters()}` : '' })}
 							bind:value={password}
 							autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
-							class="pr-10"
+							class="sign-in-confirm-dialog-input"
 						/>
-						<button
+						<button aria-label={showPassword ? m.hide_password() : m.show_password()}
 							type="button"
-							class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+							class="button-3"
 							onclick={() => (showPassword = !showPassword)}
-							tabindex={-1}
 						>
-							<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+							<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 						</button>
 					</div>
 					{#if mode === 'signup'}
-						<div class="relative">
+						<div class="part-3">
 							<Input
 								type={showPassword ? 'text' : 'password'}
 								required
 								minlength={8}
-								placeholder="Confirm password"
+								placeholder={m.confirm_password_2()}
 								bind:value={confirmPassword}
 								autocomplete="new-password"
-								class="pr-10"
+								class="sign-in-confirm-dialog-input"
 							/>
-							<button
+							<button aria-label={showPassword ? m.hide_password() : m.show_password()}
 								type="button"
-								class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+								class="button-3"
 								onclick={() => (showPassword = !showPassword)}
-								tabindex={-1}
 							>
-								<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+								<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 							</button>
 						</div>
 						{#if confirmPassword && password !== confirmPassword}
-							<p class="text-destructive text-xs">Passwords do not match</p>
+							<p class="copy-11">{m.passwords_do_not_match()}</p>
 						{/if}
 					{/if}
 					<Button type="submit" disabled={loading || (mode === 'signup' && password !== confirmPassword)}>
-						{loading ? 'Please wait...' : mode === 'signup' ? 'Create Account' : 'Sign In'}
+						{loading ? m.please_wait() : mode === 'signup' ? m.create_account() : m.sign_in()}
 					</Button>
 				</form>
 
 				{#if mode === 'signin'}
-					<div class="flex justify-end gap-3 text-xs">
-						<button type="button" class="text-primary cursor-pointer" onclick={() => requestPasswordReset()}>
-							Forgot password?
+					<div class="inline-box-9">
+						<button type="button" class="button-4" onclick={() => requestPasswordReset()}>
+							{m.forgot_password()}
 						</button>
 					</div>
 				{/if}
 
-				<div class="flex items-center gap-3">
-					<div class="bg-border h-px flex-1"></div>
-					<span class="text-muted-foreground text-xs">or</span>
-					<div class="bg-border h-px flex-1"></div>
+				<div class="inline-box-2">
+					<div class="sized-3"></div>
+					<span class="fine-print">{m.or()}</span>
+					<div class="sized-3"></div>
 				</div>
 
 				<Button
-					class="flex w-full items-center justify-center gap-2"
+					class="sign-in-confirm-dialog-button"
 					variant="outline"
 					onclick={() => onGoogle()}
 				>
 					<img
-						class="h-5 w-5"
-						src="https://lh3.googleusercontent.com/COxitqgJr1sJnIDe8-jiKhxDx1FrYbtRHKJ9z_hELisAlapwE9LUPh6fcXIfb5vwpbMl4xl9H9TRFPc5NOO8Sb3VSgIBrfRYvW6cUA"
+						class="icon-20"
+						src="/google.svg"
 						alt="Google"
 					/>
-					<span>{$_('sign_in.form.services.google')}</span>
+					<span>{m.continue_with_google()}</span>
 				</Button>
 
 				{#if mode === 'signin'}
-					<div class="grid grid-cols-2 gap-2">
+					<div class="grid-box-2">
 						<Button variant="outline" size="sm" onclick={signInWithPasskey} disabled={loading}>
-							Use passkey
+							{m.use_passkey()}
 						</Button>
 						<Button variant="outline" size="sm" onclick={openMagicLinkPrompt} disabled={loading}>
-							Magic link
+							{m.magic_link()}
 						</Button>
 					</div>
 				{/if}
 
-				<p class="text-muted-foreground text-center text-xs">
-					{$_('sign_in.form.terms.0')}
-					<a href="/legal/terms" class="text-primary hover:underline">{$_('sign_in.form.terms.1')}</a>
-					{$_('sign_in.form.terms.2')}
-					<a href="/legal/privacy" class="text-primary hover:underline"
-						>{$_('sign_in.form.terms.3')}</a
+				<p class="fine-print-4">
+					{m.by_continuing_you_agree_to_our()}
+					<a href="/legal/terms" class="link-2">{m.terms_of_service()}</a>
+					{m.and()}
+					<a href="/legal/privacy" class="link-2"
+						>{m.privacy_policy()}</a
 					>
 				</p>
 			</div>
 		{:else if stage === 'magicLink'}
-			<div class="flex flex-col gap-3 py-2">
+			<div class="column-4">
 				<Input
 					type="email"
 					required
@@ -599,126 +598,226 @@
 					onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && sendMagicLink()}
 				/>
 				<Button onclick={sendMagicLink} disabled={loading || !magicLinkEmail.trim()}>
-					Send magic link
+					{m.send_magic_link()}
 				</Button>
-				<button type="button" class="text-muted-foreground cursor-pointer text-xs" onclick={resetToCredentials}>
-					Back
+				<button type="button" class="button-5" onclick={resetToCredentials}>
+					{m.back()}
 				</button>
 			</div>
 		{:else if stage === 'verify'}
-			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit code" oncomplete={verifyCode} />
-				<Button onclick={verifyCode} disabled={loading || otp.trim().length < 6}>Verify Code</Button>
-				<div class="flex justify-between text-xs">
+			<div class="column-4">
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel={m.n_6_digit_code()} oncomplete={verifyCode} />
+				<Button onclick={verifyCode} disabled={loading || otp.trim().length < 6}>{m.verify_code()}</Button>
+				<div class="bar-7">
 					<button
 						type="button"
-						class="text-primary cursor-pointer"
+						class="button-4"
 						onclick={() => askForCode(verifyPurpose)}
 					>
-						Resend code
+						{m.resend_code()}
 					</button>
-					<button type="button" class="text-muted-foreground cursor-pointer" onclick={resetToCredentials}>
-						Back
+					<button type="button" class="button-6" onclick={resetToCredentials}>
+						{m.back()}
 					</button>
 				</div>
 			</div>
 		{:else if stage === 'reset'}
-			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel="6-digit reset code" oncomplete={resetPassword} />
-				<div class="relative">
+			<div class="column-4">
+				<VerificationCodeInput bind:value={otp} error={codeError} ariaLabel={m.n_6_digit_reset_code()} oncomplete={resetPassword} />
+				<div class="part-3">
 					<Input
 						type={showPassword ? 'text' : 'password'}
-						placeholder="New password (min. 8 characters)"
+						placeholder={m.new_password_min_8_characters()}
 						bind:value={password}
-						class="pr-10"
+						class="sign-in-confirm-dialog-input"
 					/>
 					<button
 						type="button"
-						class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+						class="button-3"
 						onclick={() => (showPassword = !showPassword)}
-						aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-						tabindex={-1}
+						aria-label={showPassword ? m.hide_passwords() : m.show_passwords()}
 					>
-						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 					</button>
 				</div>
-				<div class="relative">
+				<div class="part-3">
 					<Input
 						type={showPassword ? 'text' : 'password'}
-						placeholder="Confirm new password"
+						placeholder={m.confirm_new_password()}
 						bind:value={confirmPassword}
-						class="pr-10"
+						class="sign-in-confirm-dialog-input"
 					/>
 					<button
 						type="button"
-						class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+						class="button-3"
 						onclick={() => (showPassword = !showPassword)}
-						aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-						tabindex={-1}
+						aria-label={showPassword ? m.hide_passwords() : m.show_passwords()}
 					>
-						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 					</button>
 				</div>
 				<Button
 					onclick={resetPassword}
 					disabled={loading || otp.trim().length < 6 || password.length < 8 || password !== confirmPassword}
 				>
-					Reset Password
+					{m.reset_password()}
 				</Button>
-				<div class="flex justify-between text-xs">
-					<button type="button" class="text-primary cursor-pointer" onclick={requestPasswordReset}>
-						Resend code
+				<div class="bar-7">
+					<button type="button" class="button-4" onclick={requestPasswordReset}>
+						{m.resend_code()}
 					</button>
-					<button type="button" class="text-muted-foreground cursor-pointer" onclick={resetToCredentials}>
-						Back
+					<button type="button" class="button-6" onclick={resetToCredentials}>
+						{m.back()}
 					</button>
 				</div>
 			</div>
 		{:else if stage === 'loginCode'}
-			<div class="flex flex-col gap-3 py-2">
-				<VerificationCodeInput bind:value={loginCode} error={codeError} ariaLabel="6-digit login code" oncomplete={verifyLoginCode} />
+			<div class="column-4">
+				<VerificationCodeInput bind:value={loginCode} error={codeError} ariaLabel={m.n_6_digit_login_code()} oncomplete={verifyLoginCode} />
 				<Button onclick={verifyLoginCode} disabled={loading || loginCode.trim().length < 6}>
-					Verify
+					{m.verify()}
 				</Button>
-				<div class="flex justify-between text-xs">
-					<button type="button" class="text-primary cursor-pointer" onclick={() => requestLoginCode()}>
-						Resend code
+				<div class="bar-7">
+					<button type="button" class="button-4" onclick={() => requestLoginCode()}>
+						{m.resend_code()}
 					</button>
 					<button
 						type="button"
-						class="text-muted-foreground cursor-pointer"
+						class="button-6"
 						onclick={() => {
 							void fetch('/api/auth/sign-out', { method: 'POST' }).finally(() => location.reload());
 						}}
 					>
-						Back
+						{m.back()}
 					</button>
 				</div>
 			</div>
 		{:else}
-			<div class="flex flex-col gap-3 py-2">
+			<div class="column-4">
 				<VerificationCodeInput
 					bind:value={twoFactorCode}
 					error={codeError}
-					ariaLabel="Authenticator or emailed code"
+					ariaLabel={m.authenticator_or_emailed_code()}
 					oncomplete={verifyTwoFactor}
 				/>
-				<div class="flex gap-2">
+				<div class="inline-box-3">
 					<Button
-						class="flex-1"
+						class="part"
 						onclick={verifyTwoFactor}
 						disabled={loading || twoFactorCode.trim().length < 6}
 					>
-						Verify
+						{m.verify()}
 					</Button>
 					<Button variant="outline" onclick={emailTwoFactorCode} disabled={loading}>
-						Email me a code
+						{m.email_me_a_code()}
 					</Button>
 				</div>
-				<button type="button" class="text-muted-foreground cursor-pointer text-xs" onclick={resetToCredentials}>
-					Back
+				<button type="button" class="button-5" onclick={resetToCredentials}>
+					{m.back()}
 				</button>
 			</div>
 		{/if}
 	</DialogContent>
 </Dialog>
+
+<style>
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		padding-block: 0.5rem;
+	}
+
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	:global(.sign-in-confirm-dialog-input) {
+		padding-right: 2.5rem;
+	}
+
+	.button-3 {
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--destructive);
+	}
+
+	.inline-box-9 {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.button-4 {
+		cursor: pointer;
+		color: var(--primary);
+	}
+
+	.sized-3 {
+		height: 1px;
+		flex: 1;
+		background-color: var(--border);
+	}
+
+	:global(.sign-in-confirm-dialog-button) {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+
+	.link-2 {
+		color: var(--primary);
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.column-4 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.button-5 {
+		cursor: pointer;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	.bar-7 {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	.button-6 {
+		cursor: pointer;
+		color: var(--muted-foreground);
+	}
+</style>

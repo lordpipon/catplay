@@ -20,10 +20,82 @@
 	data-inset={inset}
 	data-variant={variant}
 	class={cn(
-		"data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:*:[svg]:!text-destructive [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		"dropdown-menu-item",
 		className
 	)}
 	{...restProps}
 >
 	{@render restProps.children?.()}
 </DropdownMenuPrimitive.Item>
+
+<style>
+	@layer ui {
+		:global(.dropdown-menu-item) {
+			position: relative;
+			display: flex;
+			cursor: pointer;
+			align-items: center;
+			gap: 0.5rem;
+			border-radius: var(--radius-md);
+			padding-inline: 0.5rem;
+			padding-block: 0.375rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			outline-style: none;
+			-webkit-user-select: none;
+			user-select: none;
+		}
+
+		@media (forced-colors: active) {
+			:global(.dropdown-menu-item) {
+				outline: 2px solid transparent;
+				outline-offset: 2px;
+			}
+		}
+
+		:global(.dropdown-menu-item[data-highlighted]) {
+			background-color: var(--accent);
+			color: var(--accent-foreground);
+		}
+
+		:global(.dropdown-menu-item[data-disabled]) {
+			pointer-events: none;
+			opacity: 50%;
+		}
+
+		:global(.dropdown-menu-item[data-inset]) {
+			padding-left: 2rem;
+		}
+
+		:global(.dropdown-menu-item[data-variant="destructive"]) {
+			color: var(--destructive);
+		}
+
+		:global(.dropdown-menu-item[data-variant="destructive"][data-highlighted]) {
+			background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+			color: var(--destructive);
+		}
+
+		:global(.dropdown-menu-item:is(.dark *)[data-variant="destructive"][data-highlighted]) {
+			background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+		}
+
+		:global(.dropdown-menu-item svg) {
+			pointer-events: none;
+			flex-shrink: 0;
+		}
+
+		:global(:where(.dropdown-menu-item svg)) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		:global(.dropdown-menu-item svg:not([class*='tone-'])) {
+			color: var(--muted-foreground);
+		}
+
+		:global(:is(.dropdown-menu-item[data-variant="destructive"] > *):is(svg)) {
+			color: var(--destructive) !important;
+		}
+	}
+</style>

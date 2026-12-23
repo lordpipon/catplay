@@ -1,16 +1,11 @@
 <script lang="ts">
+	import { promoSentence } from '$lib/utils/promo';
+	import type { LiveTrade } from '$lib/stores/websocket';
+	import { m } from '$lib/paraglide/messages';
 	import { Card, CardContent, CardHeader, CardTitle } from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as HoverCard from '$lib/components/ui/hover-card';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		Activity01Icon,
-		TradeUpIcon,
-		TradeDownIcon,
-		Clock01Icon,
-		FireIcon
-	} from '@hugeicons/core-free-icons';
 	import { allTradesStore, isLoadingTrades, loadInitialTrades } from '$lib/stores/websocket';
 	import { goto } from '$app/navigation';
 	import { formatQuantity, formatRelativeTime, formatValue, getPublicUrl } from '$lib/utils';
@@ -20,10 +15,6 @@
 	import SEO from '$lib/components/self/SEO.svelte';
 	import { onMount } from 'svelte';
 
-	function handleUserClick(username: string) {
-		goto(`/user/${username}`);
-	}
-
 	function handleCoinClick(coinSymbol: string, trade: any) {
 		if (trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT') {
 			goto(`/user/${trade.username}`);
@@ -32,150 +23,149 @@
 		}
 	}
 
+	const tradeSentence = (trade: LiveTrade) =>
+		promoSentence(
+			trade.username,
+			trade.promoCreator,
+			trade.totalValue,
+			trade.amount,
+			trade.coinSymbol
+		);
+
 	onMount(() => {
 		loadInitialTrades('expanded');
 	});
 </script>
 
 <SEO
-	title="Live Trades - Catplay"
+	title={m.live_trades_catplay()}
 	description="Watch real-time virtual cryptocurrency trading activity in the Catplay simulation game. See live trades, user activity, and market movements as they happen."
 	keywords="live crypto trades game, real-time trading simulation, virtual trading activity, crypto game stream"
 />
 
-<svelte:head>
-	<title>Live Trades - Catplay</title>
-	<meta name="description" content="Real-time cryptocurrency trading activity on Catplay" />
-</svelte:head>
-
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
-	<header class="mb-8">
+<div class="page">
+	<header class="header">
 		<div>
-			<h1 class="text-2xl font-bold sm:text-3xl">Live Trades</h1>
-			<p class="text-muted-foreground text-sm sm:text-base">
-				Real-time trading activity for all trades
+			<h1>{m.live_trades()}</h1>
+			<p class="note-8">
+				{m.real_time_trading_activity_for_all()}
 			</p>
 		</div>
 	</header>
 
 	<Card>
 		<CardHeader>
-			<CardTitle class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
-				<div class="flex items-center gap-2">
-					<HugeiconsIcon icon={Activity01Icon} class="h-5 w-5" />
-					Stream
-				</div>
+			<CardTitle class="live-card-title">
+				{m.stream()}
 				{#if $allTradesStore.length > 0}
-					<Badge variant="secondary" class="w-fit sm:ml-auto">
-						{$allTradesStore.length} trade{$allTradesStore.length !== 1 ? 's' : ''}
+					<Badge variant="secondary" class="live-badge">
+						{m.count_tradecount({ count: $allTradesStore.length })}
 					</Badge>
 				{/if}
 			</CardTitle>
 		</CardHeader>
 		<CardContent>
-			<div class="space-y-3">
+			<div>
 				{#if $isLoadingTrades}
 					<LiveTradeSkeleton />
 				{:else if $allTradesStore.length === 0}
-					<div class="flex flex-col items-center justify-center py-12 text-center sm:py-16">
-						<HugeiconsIcon
-							icon={Activity01Icon}
-							class="text-muted-foreground/50 mb-4 h-12 w-12 sm:h-16 sm:w-16"
-						/>
-						<h3 class="mb-2 text-base font-semibold sm:text-lg">Waiting for trades...</h3>
-						<p class="text-muted-foreground text-sm sm:text-base">
-							All trades will appear here in real-time.
+					<div class="column-3">
+						<h3 class="title-3">{m.waiting_for_trades()}</h3>
+						<p class="note-8">
+							{m.all_trades_will_appear_here_in()}
 						</p>
 					</div>
 				{:else}
 					{#each $allTradesStore as trade, index (`${trade.timestamp}-${trade.username}-${trade.coinSymbol}-${trade.type}-${index}`)}
 						<div
-							class="hover:bg-muted/50 pointer-coarse:active:bg-muted/60 flex flex-col gap-3 rounded-lg border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-4"
+							class="bar-7"
 						>
-							<div class="flex min-w-0 items-center gap-3 sm:flex-1 sm:gap-4">
-								<div class="min-w-0 flex-1">
-									<div class="flex flex-wrap items-center gap-1 sm:gap-2">
-								{#if trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT'}
+							<div class="inline-box-9">
+								<div class="sized">
+									<div class="inline-box-10">
+								{#if trade.viaPromo}
+										<span class="fine-print-6">{tradeSentence(trade)}</span>
+									{:else if trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT'}
 										{#if trade.coinSymbol === 'gems'}
-											<span class="font-mono text-sm font-medium sm:text-base">
-												{trade.amount} gems
+											<span class="copy-11">
+												{m.amount_gems({ amount: trade.amount })}
 											</span>
-											<span class="text-muted-foreground text-xs sm:text-sm">
-												{trade.type === 'TRANSFER_IN' ? 'received by' : 'sent by'}
+											<span class="fine-print-6">
+												{trade.type === 'TRANSFER_IN' ? m.received_by() : m.sent_by()}
 											</span>
 										{:else if trade.amount > 0}
 											<button
 												onclick={() => handleCoinClick(trade.coinSymbol, trade)}
-												class="flex cursor-pointer items-center gap-1.5 transition-opacity hover:underline hover:opacity-80"
+												class="button-3"
 											>
 												<CoinIcon
 													icon={trade.coinIcon}
 													symbol={trade.coinSymbol}
 													name={trade.coinName || trade.coinSymbol}
 													size={5}
-													class="sm:size-6"
+													class="live-coin-icon"
 												/>
-												<span class="font-mono text-sm font-medium sm:text-base">
+												<span class="copy-11">
 													{formatQuantity(trade.amount)} *{trade.coinSymbol}
 												</span>
 											</button>
-											<span class="text-muted-foreground text-xs sm:text-sm">
-												{trade.type === 'TRANSFER_IN' ? 'received by' : 'sent by'}
+											<span class="fine-print-6">
+												{trade.type === 'TRANSFER_IN' ? m.received_by() : m.sent_by()}
 											</span>
 										{:else}
-											<span class="font-mono text-sm font-medium sm:text-base">
+											<span class="copy-11">
 												{formatValue(trade.totalValue)}
 											</span>
-											<span class="text-muted-foreground text-xs sm:text-sm">
-												{trade.type === 'TRANSFER_IN' ? 'received by' : 'sent by'}
+											<span class="fine-print-6">
+												{trade.type === 'TRANSFER_IN' ? m.received_by() : m.sent_by()}
 											</span>
 										{/if}
 										{:else}
 											<button
 												onclick={() => handleCoinClick(trade.coinSymbol, trade)}
-												class="flex cursor-pointer items-center gap-1.5 transition-opacity hover:underline hover:opacity-80"
+												class="button-3"
 											>
 												<CoinIcon
 													icon={trade.coinIcon}
 													symbol={trade.coinSymbol}
 													name={trade.coinName || trade.coinSymbol}
 													size={5}
-													class="sm:size-6"
+													class="live-coin-icon"
 												/>
-												<span class="font-mono text-sm font-medium sm:text-base">
+												<span class="copy-11">
 													{formatQuantity(trade.amount)} *{trade.coinSymbol}
 												</span>
 											</button>
-											<span class="text-muted-foreground text-xs sm:text-sm">
+											<span class="fine-print-6">
 												{trade.type === 'BUY'
-													? 'bought by'
+													? m.bought_by()
 													: trade.type === 'BURN'
-														? 'burned by'
-														: 'sold by'}
+														? m.burned_by()
+														: m.sold_by()}
 											</span>
 										{/if}
 
 										<HoverCard.Root>
 											<HoverCard.Trigger
-												class="cursor-pointer font-medium underline-offset-4 hover:underline"
-												onclick={() => handleUserClick(trade.username)}
+												class="live-hover-card-trigger"
+												href="/user/{trade.username}"
 											>
-												<div class="flex items-center gap-1">
-													<Avatar.Root class="h-4 w-4 sm:h-5 sm:w-5">
+												<div class="inline-box-4">
+													<Avatar.Root class="live-avatar">
 														<Avatar.Image
 															src={getPublicUrl(trade.userImage ?? null)}
 															alt={trade.username}
 														/>
-														<Avatar.Fallback class="text-xs"
+														<Avatar.Fallback class="copy-3"
 															>{trade.username.charAt(0).toUpperCase()}</Avatar.Fallback
 														>
 													</Avatar.Root>
-													<span class="max-w-[120px] truncate text-xs sm:max-w-[200px] sm:text-sm"
+													<span class="ellipsis-5"
 														>@{trade.username}</span
 													>
 												</div>
 											</HoverCard.Trigger>
-											<HoverCard.Content class="w-80" side="top" sideOffset={3}>
+											<HoverCard.Content class="hover-card-content" side="top" sideOffset={3}>
 												<UserProfilePreview userId={parseInt(trade.userId)} />
 											</HoverCard.Content>
 										</HoverCard.Root>
@@ -183,52 +173,32 @@
 								</div>
 							</div>
 
-							<div class="flex items-center justify-between gap-2 sm:shrink-0">
-								<div class="flex items-center gap-2 font-mono text-xs sm:text-sm">
+							<div class="bar-8">
+								<div class="inline-box-11">
 									{#if trade.type === 'TRANSFER_IN' || trade.type === 'TRANSFER_OUT'}
-										<HugeiconsIcon
-											icon={Activity01Icon}
-											class="h-3.5 w-3.5 text-blue-500 sm:h-4 sm:w-4"
-										/>
-										<span class="text-blue-500">
-											{trade.type === 'TRANSFER_IN' ? 'RECEIVED' : 'SENT'}
+										<span class="tone-info">
+											{trade.type === 'TRANSFER_IN' ? m.received() : m.sent_2()}
 										</span>
-										<span class="text-muted-foreground">|</span>
 										{#if trade.coinSymbol === 'gems'}
-											<span>{trade.amount} gems</span>
+											<span>{m.amount_gems({ amount: trade.amount })}</span>
 										{:else}
 											<span>{formatValue(trade.totalValue)}</span>
 										{/if}
 									{:else if trade.type === 'BUY'}
-										<HugeiconsIcon
-											icon={TradeUpIcon}
-											class="h-3.5 w-3.5 text-green-500 sm:h-4 sm:w-4"
-										/>
-										<span class="text-green-500">BUY</span>
-										<span class="text-muted-foreground">|</span>
+										<span class="tone-up">{m.buy_2()}</span>
 										<span>{formatValue(trade.totalValue)}</span>
 									{:else if trade.type === 'SELL'}
-										<HugeiconsIcon
-											icon={TradeDownIcon}
-											class="h-3.5 w-3.5 text-red-500 sm:h-4 sm:w-4"
-										/>
-										<span class="text-red-500">SELL</span>
-										<span class="text-muted-foreground">|</span>
+										<span class="tone-down">{m.sell_2()}</span>
 										<span>{formatValue(trade.totalValue)}</span>
 									{:else}
-										<HugeiconsIcon
-											icon={FireIcon}
-											class="h-3.5 w-3.5 text-orange-500 sm:h-4 sm:w-4"
-										/>
-										<span class="text-orange-500">BURN</span>
+										<span class="tone-warning">{m.burn()}</span>
 									{/if}
 								</div>
 
 								<div
-									class="text-muted-foreground flex items-center gap-1 text-xs sm:gap-1 sm:text-sm"
+									class="inline-box-12"
 								>
-									<HugeiconsIcon icon={Clock01Icon} class="h-3 w-3 sm:h-4 sm:w-4" />
-									<span class="font-mono whitespace-nowrap"
+									<span class="copy-12"
 										>{formatRelativeTime(new Date(trade.timestamp))}</span
 									>
 								</div>
@@ -240,3 +210,269 @@
 		</CardContent>
 	</Card>
 </div>
+
+<style>
+	.note-8 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.note-8 {
+			font-size: 1rem;
+			line-height: 1.5;
+		}
+	}
+
+	:global(.live-card-title) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-card-title) {
+			flex-direction: row;
+			align-items: center;
+			gap: 0.5rem;
+		}
+	}
+
+	:global(.live-badge) {
+		width: fit-content;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-badge) {
+			margin-left: auto;
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-block: 3rem;
+		text-align: center;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			padding-block: 4rem;
+		}
+	}
+
+	.title-3 {
+		margin-bottom: 0.5rem;
+		font-size: 1rem;
+		line-height: 1.5;
+		font-weight: 700;
+	}
+
+	@media (width >= 40rem) {
+		.title-3 {
+			font-size: 1.125rem;
+			line-height: 1.5556;
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: 0.75rem;
+		row-gap: 0.25rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-block: 0.625rem;
+	}
+
+	@media (hover: hover) {
+		.bar-7:hover {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	@media (pointer: coarse) {
+		.bar-7:active {
+			background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-9 {
+			flex: 1;
+			gap: 1rem;
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-10 {
+			gap: 0.5rem;
+		}
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		.copy-11 {
+			font-size: 1rem;
+			line-height: 1.5;
+		}
+	}
+
+	.fine-print-6 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.fine-print-6 {
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+	}
+
+	.button-3 {
+		display: flex;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.375rem;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			text-decoration-line: underline;
+			opacity: 80%;
+		}
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-coin-icon) {
+			width: 1.5rem;
+			height: 1.5rem;
+		}
+	}
+
+	:global(.live-hover-card-trigger) {
+		cursor: pointer;
+		font-weight: 500;
+		text-underline-offset: 4px;
+	}
+
+	@media (hover: hover) {
+		:global(.live-hover-card-trigger:hover) {
+			text-decoration-line: underline;
+		}
+	}
+
+	:global(.live-avatar) {
+		height: 1rem;
+		width: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-avatar) {
+			height: 1.25rem;
+			width: 1.25rem;
+		}
+	}
+
+	.ellipsis-5 {
+		max-width: 120px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	@media (width >= 40rem) {
+		.ellipsis-5 {
+			max-width: 200px;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.bar-8 {
+			flex-shrink: 0;
+		}
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-11 {
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+	}
+
+	.tone-info {
+		color: var(--info);
+	}
+
+	.inline-box-12 {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-12 {
+			gap: 0.25rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+	}
+
+	.copy-12 {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

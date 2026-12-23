@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -51,11 +53,11 @@
 	async function setPassword() {
 		if (saving) return;
 		if (password.length < 8) {
-			toast.error('Password must be at least 8 characters');
+			toast.error(m.password_must_be_at_least_8());
 			return;
 		}
 		if (password !== confirmPassword) {
-			toast.error("Passwords don't match");
+			toast.error(m.passwords_dont_match());
 			return;
 		}
 		saving = true;
@@ -67,7 +69,7 @@
 			});
 			const d = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toast.error(d.message || d.error || 'Failed to set password');
+				toast.error(translateText(d.message || d.error || m.failed_to_set_password()));
 				return;
 			}
 			localStorage.removeItem(DISMISS_KEY);
@@ -75,9 +77,9 @@
 			password = '';
 			confirmPassword = '';
 			showPassword = false;
-			toast.success('Password set! You can now sign in with email too.');
+			toast.success(m.password_set_you_can_now_sign());
 		} catch {
-			toast.error('Failed to set password');
+			toast.error(m.failed_to_set_password());
 		} finally {
 			saving = false;
 		}
@@ -90,67 +92,107 @@
 </script>
 
 <Dialog.Root {open} onOpenChange={(v) => open = v}>
-	<Dialog.Content class="sm:max-w-sm">
+	<Dialog.Content class="password-setup-prompt-dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={LockIcon} class="h-5 w-5 text-primary" />
-				Add a Password
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={LockIcon} class="password-setup-prompt-icon-20" />
+				{m.add_a_password()}
 			</Dialog.Title>
 			<Dialog.Description>
-				You signed up with Google. Set a password to also sign in with your email.
+				{m.you_signed_up_with_google_set()}
 			</Dialog.Description>
 		</Dialog.Header>
-		<div class="space-y-3">
-			<div class="space-y-1.5">
-				<Label for="psp-pass">New Password</Label>
-				<div class="relative">
+		<div class="stack-3">
+			<div class="password-setup-prompt-stack">
+				<Label for="psp-pass">{m.new_password()}</Label>
+				<div class="part-3">
 					<Input
 						id="psp-pass"
 						type={showPassword ? 'text' : 'password'}
 						bind:value={password}
-						placeholder="At least 8 characters"
-						class="pr-10"
+						placeholder={m.at_least_8_characters()}
+						class="password-setup-prompt-input"
 					/>
 					<button
 						type="button"
-						class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+						class="button-3"
 						onclick={() => (showPassword = !showPassword)}
-						aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-						tabindex={-1}
+						aria-label={showPassword ? m.hide_passwords() : m.show_passwords()}
 					>
-						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 					</button>
 				</div>
 			</div>
-			<div class="space-y-1.5">
-				<Label for="psp-confirm">Confirm Password</Label>
-				<div class="relative">
+			<div class="password-setup-prompt-stack">
+				<Label for="psp-confirm">{m.confirm_password()}</Label>
+				<div class="part-3">
 					<Input
 						id="psp-confirm"
 						type={showPassword ? 'text' : 'password'}
 						bind:value={confirmPassword}
 						onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && setPassword()}
-						placeholder="Repeat your password"
-						class="pr-10"
+						placeholder={m.repeat_your_password()}
+						class="password-setup-prompt-input"
 					/>
 					<button
 						type="button"
-						class="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
+						class="button-3"
 						onclick={() => (showPassword = !showPassword)}
-						aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
-						tabindex={-1}
+						aria-label={showPassword ? m.hide_passwords() : m.show_passwords()}
 					>
-						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="h-4 w-4" />
+						<HugeiconsIcon icon={showPassword ? ViewOffIcon : ViewIcon} class="icon-16" />
 					</button>
 				</div>
 			</div>
-			<div class="flex gap-2 pt-1">
-				<Button class="flex-1" onclick={setPassword} disabled={saving}>
-					<HugeiconsIcon icon={Tick01Icon} class="h-4 w-4" />
-					{saving ? 'Saving...' : 'Set Password'}
+			<div class="inline-box-9">
+				<Button class="part" onclick={setPassword} disabled={saving}>
+					<HugeiconsIcon icon={Tick01Icon} class="" />
+					{saving ? m.saving() : m.set_password()}
 				</Button>
-				<Button variant="ghost" onclick={dismiss}>Not now</Button>
+				<Button variant="ghost" onclick={dismiss}>{m.not_now()}</Button>
 			</div>
 		</div>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	@media (width >= 40rem) {
+		:global(.password-setup-prompt-dialog-content) {
+			max-width: 24rem;
+		}
+	}
+
+	:global(.password-setup-prompt-icon-20) {
+		height: 1.25rem;
+		width: 1.25rem;
+		color: var(--primary);
+	}
+
+	:global(:where(.password-setup-prompt-stack > :not(:last-child))) {
+		margin-bottom: 0.375rem;
+	}
+
+	:global(.password-setup-prompt-input) {
+		padding-right: 2.5rem;
+	}
+
+	.button-3 {
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		translate: 0 -50%;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		gap: 0.5rem;
+		padding-top: 0.25rem;
+	}
+</style>

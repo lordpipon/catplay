@@ -13,8 +13,17 @@
 <thead
 	bind:this={ref}
 	data-slot="table-header"
-	class={cn('[&_tr]:border-b', className)}
+	class={cn('table-header-part', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </thead>
+
+<style>
+	@layer ui {
+		:global(.table-header-part tr) {
+			border-bottom-style: solid;
+			border-bottom-width: 1px;
+		}
+	}
+</style>

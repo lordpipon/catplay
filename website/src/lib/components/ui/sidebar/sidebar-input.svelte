@@ -16,6 +16,17 @@
 	bind:value
 	data-slot="sidebar-input"
 	data-sidebar="input"
-	class={cn('bg-background h-8 w-full shadow-none', className)}
+	class={cn('sidebar-input-input', className)}
 	{...restProps}
 />
+
+<style>
+	@layer components {
+		:global(.sidebar-input-input) {
+			height: 2rem;
+			width: 100%;
+			background-color: var(--background);
+			box-shadow: none;
+		}
+	}
+</style>

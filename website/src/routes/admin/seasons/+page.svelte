@@ -75,26 +75,26 @@
 </svelte:head>
 
 {#if !$USER_DATA || !hasFlag($USER_DATA?.flags, 'IS_ADMIN', 'IS_HEAD_ADMIN')}
-	<div class="flex h-screen items-center justify-center">
-		<div class="text-center">
-			<h1 class="text-2xl font-bold">Access Denied</h1>
-			<p class="text-muted-foreground">You don't have permission to access this page.</p>
+	<div class="center-3">
+		<div class="part-2">
+			<h1>Access Denied</h1>
+			<p class="tone-muted">You don't have permission to access this page.</p>
 		</div>
 	</div>
 {:else}
-	<div class="container mx-auto max-w-3xl space-y-4 py-4 sm:px-4">
+	<div class="page page-narrow card-content-2">
 		<div>
-			<h1 class="text-2xl font-bold">Season settings</h1>
-			<p class="text-muted-foreground text-sm">Schedule the next season and choose its cover image.</p>
+			<h1>Season settings</h1>
+			<p class="note">Schedule the next season and choose its cover image.</p>
 		</div>
 
 		{#if current}
 			<Card.Root>
-				<Card.Header class="pb-3">
-					<Card.Title class="text-lg">Current: {current.name}</Card.Title>
+				<Card.Header>
+					<Card.Title>Current: {current.name}</Card.Title>
 					<Card.Description>Ends {formatDate(current.endsAt)}</Card.Description>
 				</Card.Header>
-				<Card.Content class="text-sm">The next season begins immediately after this one ends.</Card.Content>
+				<Card.Content class="title">The next season begins immediately after this one ends.</Card.Content>
 			</Card.Root>
 		{/if}
 
@@ -106,12 +106,12 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<form class="space-y-4" onsubmit={(event) => { event.preventDefault(); save(); }}>
-					<div class="space-y-2">
+				<form class="card-content-2" onsubmit={(event) => { event.preventDefault(); save(); }}>
+					<div class="stack">
 						<Label for="season-name">Season name</Label>
 						<Input id="season-name" bind:value={name} maxlength={80} required disabled={loading || saving} />
 					</div>
-					<div class="space-y-2">
+					<div class="stack">
 						<Label for="background-image">Background image</Label>
 						<Input
 							id="background-image"
@@ -120,10 +120,10 @@
 							placeholder="/season2_background.webp"
 							disabled={loading || saving}
 						/>
-						<p class="text-muted-foreground text-xs">Leave blank for no cover image.</p>
+						<p class="fine-print">Leave blank for no cover image.</p>
 					</div>
 					{#if backgroundImage}
-						<img src={backgroundImage} alt="Season background preview" class="h-40 w-full rounded-md border object-cover" />
+						<img src={backgroundImage} alt="Season background preview" class="image" />
 					{/if}
 					<Button type="submit" disabled={loading || saving || !name.trim()}>
 						{saving ? 'Saving…' : upcoming ? 'Save season' : 'Schedule season'}
@@ -133,3 +133,21 @@
 		</Card.Root>
 	</div>
 {/if}
+
+<style>
+	.center-3 {
+		display: flex;
+		height: 100vh;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.image {
+		height: 10rem;
+		width: 100%;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		object-fit: cover;
+	}
+</style>

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { transactionNote } from '$lib/utils/promo';
+	import { m } from '$lib/paraglide/messages';
+	import { currentLocale, translateText } from '$lib/i18n';
 	import * as Card from '$lib/components/ui/card';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
@@ -14,27 +17,14 @@
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
 		Calendar01Icon,
-		Wallet01Icon,
-		TradeUpIcon,
-		TradeDownIcon,
-		Coins01Icon,
-		Activity01Icon,
-		PercentIcon,
 		Invoice03Icon,
-		Award05Icon,
-		UnavailableIcon,
 		ClockIcon,
-		UserGroupIcon,
 		Globe02Icon,
 		Locker01Icon,
 		Message01Icon,
-		SentIcon,
 		UserAdd01Icon,
 		UserCheck01Icon,
-		UserRemove01Icon,
-		Link01Icon,
-		Tick01Icon,
-		Briefcase01Icon
+		UserRemove01Icon
 	} from '@hugeicons/core-free-icons';
 	import SendMoneyModal from '$lib/components/self/SendMoneyModal.svelte';
 
@@ -47,8 +37,6 @@
 	import { formatTimezone, getTimezoneDate } from '$lib/utils/timezones.js';
 	import { getCountry } from '$lib/data/countries';
 
-	const cardMotion =
-		'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 transition-all duration-200 hover:shadow-sm';
 
 	let { data } = $props();
 	let username = $derived(data.username);
@@ -125,10 +113,10 @@
 			await navigator.clipboard.writeText(`${window.location.origin}/user/${username}`);
 			linkCopied = true;
 			haptic.trigger('light');
-			toast.success('Profile link copied');
+			toast.success(m.profile_link_copied());
 			setTimeout(() => (linkCopied = false), 2000);
 		} catch {
-			toast.error('Could not copy the link');
+			toast.error(m.could_not_copy_the_link());
 		}
 	}
 
@@ -142,13 +130,13 @@
 			if (res.ok) {
 				isBlocked = !isBlocked;
 				haptic.trigger(isBlocked ? 'warning' : 'light');
-				toast.success(isBlocked ? 'User blocked' : 'User unblocked');
+				toast.success(translateText(isBlocked ? m.user_blocked() : m.user_unblocked()));
 			} else {
 				const d = await res.json();
-				toast.error(d.message || 'Failed to update block status');
+				toast.error(translateText(d.message || m.failed_to_update_block_status()));
 			}
 		} catch {
-			toast.error('Failed to update block status');
+			toast.error(m.failed_to_update_block_status());
 		} finally {
 			blockLoading = false;
 		}
@@ -195,12 +183,12 @@
 			const d = await res.json().catch(() => null);
 			if (res.ok) {
 				friendStatus = { status: 'pending', direction: 'outgoing' };
-				toast.success('Friend request sent');
+				toast.success(m.friend_request_sent_2());
 			} else {
-				toast.error(friendErrorMessage(d, 'Failed to send request'));
+				toast.error(translateText(friendErrorMessage(d, 'Failed to send request')));
 			}
 		} catch {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		} finally {
 			friendLoading = false;
 		}
@@ -208,7 +196,7 @@
 
 	async function removeFriend() {
 		if (!$USER_DATA || friendLoading) return;
-		if (!confirm('Remove this friend?')) return;
+		if (!confirm(m.remove_this_friend())) return;
 		friendLoading = true;
 		try {
 			const res = await fetch('/api/friends', {
@@ -218,13 +206,13 @@
 			});
 			if (res.ok) {
 				friendStatus = null;
-				toast.success('Friend removed');
+				toast.success(m.friend_removed());
 			} else {
 				const d = await res.json();
-				toast.error(friendErrorMessage(d, 'Failed to remove friend'));
+				toast.error(translateText(friendErrorMessage(d, 'Failed to remove friend')));
 			}
 		} catch {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		} finally {
 			friendLoading = false;
 		}
@@ -241,13 +229,13 @@
 			});
 			if (res.ok) {
 				friendStatus = null;
-				toast.success('Request cancelled');
+				toast.success(m.request_cancelled());
 			} else {
 				const d = await res.json();
-				toast.error(friendErrorMessage(d, 'Failed to cancel request'));
+				toast.error(translateText(friendErrorMessage(d, 'Failed to cancel request')));
 			}
 		} catch {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		} finally {
 			friendLoading = false;
 		}
@@ -275,13 +263,13 @@
 				const d = await res.json();
 				followData = d.follow;
 				haptic.trigger(followData.isFollowing ? 'light' : 'medium');
-				toast.success(followData.isFollowing ? 'You followed this user' : 'Unfollowed');
+				toast.success(translateText(followData.isFollowing ? m.you_followed_this_user() : m.unfollowed()));
 			} else {
 				const d = await res.json();
-				toast.error(d.message || 'Failed to update follow status');
+				toast.error(translateText(d.message || m.failed_to_update_follow_status()));
 			}
 		} catch {
-			toast.error('Failed to update follow status');
+			toast.error(m.failed_to_update_follow_status());
 		} finally {
 			followLoading = false;
 		}
@@ -308,7 +296,7 @@
 				followDialogTotal = d.totalCount;
 			}
 		} catch {
-			toast.error('Failed to load list');
+			toast.error(m.failed_to_load_list());
 		} finally {
 			followDialogLoading = false;
 		}
@@ -327,10 +315,10 @@
 				goto(`/chat?channel=${d.channel.id}`);
 			} else {
 				const d = await res.json();
-				toast.error(d.message || 'Cannot start chat');
+				toast.error(translateText(d.message || m.cannot_start_chat()));
 			}
 		} catch {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		}
 	}
 
@@ -371,10 +359,10 @@
 				recentTransactions = profileData?.recentTransactions || [];
 				followData = profileData?.follow ?? followData;
 			} else {
-				toast.error('Failed to load profile data');
+				toast.error(m.failed_to_load_profile_data());
 			}
 		} catch (e) {
-			toast.error('Failed to load profile data');
+			toast.error(m.failed_to_load_profile_data());
 		} finally {
 			loading = false;
 		}
@@ -403,7 +391,7 @@
 
 	let memberSince = $derived(
 		profileData?.profile
-			? new Date(profileData.profile.createdAt).toLocaleDateString('en-US', {
+			? new Date(profileData.profile.createdAt).toLocaleDateString(currentLocale(), {
 					year: 'numeric',
 					month: 'long'
 				})
@@ -413,8 +401,8 @@
 	let holdingsColumns = $derived([
 		{
 			key: 'coin',
-			label: 'Coin',
-			class: 'pl-6 font-medium',
+			label: m.coin(),
+			class: 'copy-2',
 			render: (value: any, row: any) => ({
 				component: 'coin',
 				icon: row.icon,
@@ -424,21 +412,21 @@
 		},
 		{
 			key: 'quantity',
-			label: 'Quantity',
-			class: 'font-mono',
+			label: m.quantity(),
+			class: 'badge',
 			sortable: true,
 			render: (value: any) => formatQuantity(value)
 		},
 		{
 			key: 'currentPrice',
-			label: 'Price',
-			class: 'hidden font-mono sm:table-cell',
+			label: m.price(),
+			class: 'user-username-cell',
 			render: (value: any) => `$${formatPrice(value)}`
 		},
 		{
 			key: 'change24h',
 			label: '24h Change',
-			class: 'hidden md:table-cell',
+			class: 'user-username-cell-2',
 			sortable: true,
 			render: (value: any) => ({
 				component: 'badge',
@@ -448,16 +436,16 @@
 		},
 		{
 			key: 'value',
-			label: 'Value',
-			class: 'font-mono font-medium',
+			label: m.value(),
+			class: 'copy-10',
 			sortable: true,
 			defaultSort: true,
 			render: (value: any) => formatValue(value)
 		},
 		{
 			key: 'share',
-			label: 'Portfolio %',
-			class: 'hidden lg:table-cell',
+			label: m.portfolio_2(),
+			class: 'user-username-cell-3',
 			render: (value: any, row: any) => ({
 				component: 'badge',
 				variant: 'outline',
@@ -529,8 +517,8 @@
 	const createdCoinsColumns = [
 		{
 			key: 'coin',
-			label: 'Coin',
-			class: 'pl-6 font-medium',
+			label: m.coin(),
+			class: 'copy-2',
 			render: (v: any, row: any) => ({
 				component: 'coin',
 				icon: row.icon,
@@ -540,20 +528,20 @@
 		},
 		{
 			key: 'currentPrice',
-			label: 'Price',
-			class: 'font-mono',
+			label: m.price(),
+			class: 'badge',
 			render: (v: any) => `$${formatPrice(parseFloat(v))}`
 		},
 		{
 			key: 'marketCap',
-			label: 'Market Cap',
-			class: 'hidden font-mono sm:table-cell',
+			label: m.market_cap(),
+			class: 'user-username-cell',
 			render: (v: any) => formatValue(parseFloat(v))
 		},
 		{
 			key: 'change24h',
 			label: '24h Change',
-			class: 'hidden md:table-cell',
+			class: 'user-username-cell-2',
 			render: (v: any) => ({
 				component: 'badge',
 				variant: parseFloat(v) >= 0 ? 'success' : 'destructive',
@@ -562,8 +550,8 @@
 		},
 		{
 			key: 'createdAt',
-			label: 'Created',
-			class: 'text-muted-foreground hidden text-sm lg:table-cell',
+			label: m.created_2(),
+			class: 'user-username-cell-4',
 			render: (v: any) => formatDate(v)
 		}
 	];
@@ -571,35 +559,35 @@
 	const transactionsColumns = [
 		{
 			key: 'type',
-			label: 'Type',
-			class: 'w-[12%] min-w-[60px] md:w-[8%] pl-6',
+			label: m.type(),
+			class: 'user-username-cell-5',
 			render: (v: any, row: any) => {
 				if (v === 'TRANSFER_IN' || v === 'TRANSFER_OUT')
 					return {
 						component: 'badge',
 						variant: 'default',
-						text: v === 'TRANSFER_IN' ? 'Received' : 'Sent',
-						class: 'text-xs'
+						text: v === 'TRANSFER_IN' ? m.received() : m.sent_2(),
+						class: 'copy-3'
 					};
 				if (row.isTransfer)
 					return {
 						component: 'badge',
 						variant: 'default',
-						text: row.isIncoming ? 'Received' : 'Sent',
-						class: 'text-xs'
+						text: row.isIncoming ? m.received() : m.sent_2(),
+						class: 'copy-3'
 					};
 				return {
 					component: 'badge',
 					variant: v === 'BUY' ? 'success' : v === 'BURN' ? 'fire' : 'destructive',
-					text: v === 'BUY' ? 'Buy' : v === 'BURN' ? 'Burn' : 'Sell',
-					class: 'text-xs'
+					text: v === 'BUY' ? m.buy_2() : v === 'BURN' ? m.burn() : m.sell_2(),
+					class: 'copy-3'
 				};
 			}
 		},
 		{
 			key: 'coin',
-			label: 'Coin',
-			class: 'w-[20%] min-w-[100px] md:w-[12%]',
+			label: m.coin(),
+			class: 'user-username-cell-6',
 			render: (v: any, row: any) => {
 				if (row.isTransfer) {
 					if (row.isCoinTransfer && row.coin)
@@ -634,49 +622,49 @@
 		},
 		{
 			key: 'sender',
-			label: 'Sender',
-			class: 'w-[12%] min-w-[70px] md:w-[10%]',
+			label: m.sender(),
+			class: 'user-username-cell-7',
 			render: (v: any, row: any) => {
 				if (row.isTransfer)
 					return {
 						component: 'text',
-						text: row.sender || 'Unknown',
-						class: row.sender && row.sender !== 'Unknown' ? 'font-medium' : 'text-muted-foreground'
+						text: row.sender || m.unknown(),
+						class: row.sender && row.sender !== 'Unknown' ? 'copy-2' : 'tone-muted'
 					};
 				if (row.type === 'TRANSFER_IN' || row.type === 'TRANSFER_OUT')
 					return {
 						component: 'text',
-						text: row.senderUsername || 'Unknown',
-						class: row.senderUsername ? 'font-medium' : 'text-muted-foreground'
+						text: row.senderUsername || m.unknown(),
+						class: row.senderUsername ? 'copy-2' : 'tone-muted'
 					};
-				return { component: 'text', text: '-', class: 'text-muted-foreground' };
+				return { component: 'text', text: '-', class: 'tone-muted' };
 			}
 		},
 		{
 			key: 'recipient',
-			label: 'Receiver',
-			class: 'w-[12%] min-w-[70px] md:w-[10%]',
+			label: m.receiver(),
+			class: 'user-username-cell-7',
 			render: (v: any, row: any) => {
 				if (row.isTransfer)
 					return {
 						component: 'text',
-						text: row.recipient || 'Unknown',
+						text: row.recipient || m.unknown(),
 						class:
-							row.recipient && row.recipient !== 'Unknown' ? 'font-medium' : 'text-muted-foreground'
+							row.recipient && row.recipient !== 'Unknown' ? 'copy-2' : 'tone-muted'
 					};
 				if (row.type === 'TRANSFER_IN' || row.type === 'TRANSFER_OUT')
 					return {
 						component: 'text',
-						text: row.recipientUsername || 'Unknown',
-						class: row.recipientUsername ? 'font-medium' : 'text-muted-foreground'
+						text: row.recipientUsername || m.unknown(),
+						class: row.recipientUsername ? 'copy-2' : 'tone-muted'
 					};
-				return { component: 'text', text: '-', class: 'text-muted-foreground' };
+				return { component: 'text', text: '-', class: 'tone-muted' };
 			}
 		},
 		{
 			key: 'quantity',
-			label: 'Quantity',
-			class: 'w-[12%] min-w-[70px] md:w-[10%] font-mono text-sm',
+			label: m.quantity(),
+			class: 'user-username-cell-8',
 			render: (v: any, row: any) => {
 				if (
 					(row.isTransfer && v === 0) ||
@@ -688,36 +676,76 @@
 		},
 		{
 			key: 'totalBaseCurrencyAmount',
-			label: 'Amount',
-			class: 'w-[12%] min-w-[70px] md:w-[10%] font-mono text-sm font-medium',
+			label: m.amount_2(),
+			class: 'user-username-cell-9',
 			render: (v: any, row: any) =>
-				row.currencyType === 'gems' ? `${v} gems` : formatValue(parseFloat(v))
+				row.currencyType === 'gems' ? m.v_gems({ v }) : formatValue(parseFloat(v))
 		},
 		{
 			key: 'timestamp',
-			label: 'Date',
-			class: 'hidden md:table-cell md:w-[18%] text-muted-foreground text-sm',
+			label: m.date(),
+			class: 'user-username-cell-10',
 			render: (v: any) => formatDate(v)
 		},
 		{
 			key: 'note',
-			label: 'Note',
-			class: 'hidden lg:table-cell w-[20%] text-muted-foreground text-sm',
+			label: m.note(),
+			class: 'user-username-cell-11',
 			render: (v: any, row: any) => {
 				const isTransfer =
 					row.isTransfer || row.type === 'TRANSFER_IN' || row.type === 'TRANSFER_OUT';
-				if (!isTransfer || !v)
-					return { component: 'text', text: '-', class: 'text-muted-foreground' };
-				return { component: 'text', text: v, class: 'text-sm italic truncate max-w-[180px]' };
+				const note = transactionNote(row);
+				if (!isTransfer || !note)
+					return { component: 'text', text: '-', class: 'tone-muted' };
+				return { component: 'text', text: note, class: 'user-username-cell-12' };
 			}
 		}
 	];
+
+	let statGroups = $derived(
+		profileData
+			? [
+					{
+						title: m.portfolio(),
+						total: formatValue(totalPortfolioValue),
+						rows: [
+							{ label: m.cash_3(), value: formatValue(baseCurrencyBalance) },
+							{ label: m.in_holdingscount_coins({ holdingsCount: profileData.stats.holdingsCount }), value: formatValue(holdingsValue) },
+							{ label: m.buys(), value: `${buyPercentage.toFixed(1)}%` },
+							{ label: m.sells(), value: `${sellPercentage.toFixed(1)}%` }
+						]
+					},
+					{
+						title: m.trading_volume(),
+						total: formatValue(totalTradingVolumeAllTime),
+						rows: [
+							{ label: m.bought_24h_buyvolume24h({ buyVolume24h: formatValue(buyVolume24h) }), value: formatValue(totalBuyVolume) },
+							{ label: m.sold_24h_sellvolume24h({ sellVolume24h: formatValue(sellVolume24h) }), value: formatValue(totalSellVolume) },
+							{ label: m.trades(), value: profileData.stats.totalTransactions.toLocaleString() },
+							{
+								label: m.last_24h_transactions24h_trades({ transactions24h: profileData.stats.transactions24h || 0 }),
+								value: formatValue(totalTradingVolume24h)
+							}
+						]
+					},
+					{
+						title: m.arcade_result(),
+						total: `${netProfit < 0 ? '-' : ''}${formatValue(Math.abs(netProfit))}`,
+						rows: [
+							{ label: m.won(), value: formatValue(arcadeWins), tone: 'tone-up' },
+							{ label: m.lost_2(), value: formatValue(arcadeLosses), tone: 'tone-down' },
+							{ label: m.win_rate(), value: `${winRate}%` }
+						]
+					}
+				]
+			: []
+	);
 </script>
 
 <SEO
 	title={profileData?.profile?.name
-		? `${profileData.profile.name} (@${profileData.profile.username}) - Catplay`
-		: `@${username} - Catplay`}
+		? m.name_username_catplay({ name: profileData.profile.name, username: profileData.profile.username })
+		: m.username_catplay({ username })}
 	description={profileData?.profile?.bio
 		? `${profileData.profile.bio} - View ${profileData.profile.name}'s simulated trading activity and virtual portfolio in the Catplay cryptocurrency simulation game.`
 		: `View @${username}'s profile and simulated trading activity in Catplay - cryptocurrency trading simulation game platform.`}
@@ -740,35 +768,35 @@
 	/>
 {/if}
 
-<div class="container mx-auto max-w-6xl py-6 sm:px-6">
+<div class="page">
 	{#if loading}
 		<ProfileSkeleton />
 	{:else if !profileData}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">Failed to load profile</div>
-				<Button onclick={fetchProfileData}>Try Again</Button>
+		<div class="center">
+			<div class="part-2">
+				<div class="note-4">{m.failed_to_load_profile()}</div>
+				<Button onclick={fetchProfileData}>{m.try_again()}</Button>
 			</div>
 		</div>
 	{:else}
-		<Card.Root class="mb-6 py-0 {cardMotion}">
-			<Card.Content class="p-4 sm:p-6">
-				<div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-					<div class="flex-shrink-0">
-						<Avatar.Root class="size-20 sm:size-24">
+		<Card.Root class="card-2">
+			<Card.Content>
+				<div class="column-3">
+					<div class="dialog-header">
+						<Avatar.Root class="user-username-avatar">
 							<Avatar.Image
 								src={getPublicUrl(profileData.profile.image)}
 								alt={profileData.profile.name}
 							/>
-							<Avatar.Fallback class="text-xl"
+							<Avatar.Fallback class="user-username-avatar-fallback"
 								>{profileData.profile.name.charAt(0).toUpperCase()}</Avatar.Fallback
 							>
 						</Avatar.Root>
 					</div>
-					<div class="min-w-0 flex-1">
-						<div class="mb-3">
-							<div class="mb-1 flex flex-wrap items-center gap-2">
-								<h1 class="min-w-0 break-words text-2xl font-bold sm:text-3xl">
+					<div class="sized">
+						<div class="spaced">
+							<div class="inline-box-9">
+								<h1 class="title-3">
 									<UserName
 										name={profileData.profile.name}
 										nameColor={profileData.profile.nameColor}
@@ -778,15 +806,15 @@
 								</h1>
 								<ProfileBadges user={profileData.profile} />
 							</div>
-							<p class="text-muted-foreground truncate text-lg">@{profileData.profile.username}</p>
+							<p class="note-8">@{profileData.profile.username}</p>
 						</div>
 						{#if profileData.profile.bio}
-							<p class="text-muted-foreground mb-3 max-w-2xl break-words leading-relaxed">
+							<p class="note-9">
 								{profileData.profile.bio}
 							</p>
 						{/if}
-						<div class="text-muted-foreground flex items-center gap-2 text-sm">
-							<HugeiconsIcon icon={ClockIcon} class="h-4 w-4" />
+						<div class="inline-box-10">
+							<HugeiconsIcon icon={ClockIcon} class="icon-16" />
 							<span
 								><b
 									>{usersTimezone.getHours().toString().padStart(2, '0')}:{usersTimezone
@@ -794,20 +822,20 @@
 										.toString()
 										.padStart(2, '0')}h</b
 								>
-								(UTC{formatTimezone(profileData?.profile?.timezone ?? 0)})</span
+								{m.utc_timezone({ timezone: formatTimezone(profileData?.profile?.timezone ?? 0) })}</span
 							>
 						</div>
-						<div class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-							<HugeiconsIcon icon={Calendar01Icon} class="h-4 w-4 shrink-0" />
-							<span class="whitespace-nowrap">Joined {memberSince}</span>
+						<div class="inline-box-11">
+							<HugeiconsIcon icon={Calendar01Icon} class="user-username-icon-16" />
+							<span class="copy-11">{m.joined_membersince({ memberSince })}</span>
 						</div>
 						{#if profileData.profile.country || (profileData.profile.gender && profileData.profile.gender !== 'prefer_not_to_say')}
-							<div class="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+							<div class="inline-box-12">
 								{#if profileData.profile.country}
 									{@const c = getCountry(profileData.profile.country)}
 									{#if c}
-										<span class="inline-flex items-center gap-1.5" title={c.name}>
-											<span class="text-base leading-none">{c.flag}</span>
+										<span class="inline-box-13" title={c.name}>
+											<span class="copy-12">{c.flag}</span>
 											<span>{c.name}</span>
 										</span>
 									{/if}
@@ -816,64 +844,66 @@
 									{@const g = profileData.profile.gender}
 									{@const genderLabel = g === 'female' ? 'Female' : g === 'male' ? 'Male' : g}
 									{@const genderIcon = g === 'female' ? '♀' : g === 'male' ? '♂' : '✦'}
-									<span class="inline-flex items-center gap-1.5" title={genderLabel}>
-										<span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[11px] leading-none text-foreground/80">{genderIcon}</span>
+									<span class="inline-box-13" title={genderLabel}>
+										<span class="center-3">{genderIcon}</span>
 										<span>{genderLabel}</span>
 									</span>
 								{/if}
 							</div>
 						{/if}
 						{#if followData}
-							<div class="mt-3 flex items-center gap-4 text-sm">
+							<div class="inline-box-14">
 								<button
-									class="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+									class="button-3"
 									onclick={() => openFollowDialog('followers')}
 									disabled={!isOwnProfile && !$USER_DATA}
 								>
-									<b class="text-foreground">{followData.followersCount.toLocaleString()}</b>{' '}
-									Followers
+									<b class="tone-ink">{followData.followersCount.toLocaleString()}</b>
+									{m.followers()}
 								</button>
 								<button
-									class="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+									class="button-3"
 									onclick={() => openFollowDialog('following')}
 									disabled={!isOwnProfile && !$USER_DATA}
 								>
-									<b class="text-foreground">{followData.followingCount.toLocaleString()}</b>{' '}
-									Following
+									<b class="tone-ink">{followData.followingCount.toLocaleString()}</b>
+									{m.following()}
 								</button>
 							</div>
 						{/if}
 					</div>
-					<div class="flex flex-wrap items-center gap-2 self-start sm:ml-auto">
+					<div class="inline-box-15">
 						{#if $USER_DATA && !isOwnProfile}
 							<Button
 								variant={followData?.isFollowing ? 'outline' : 'default'}
 								size="sm"
-								class="h-8"
+								class="user-username-button"
 								onclick={toggleFollow}
 								disabled={followLoading || !followData}
 							>
 								<HugeiconsIcon
 									icon={followData?.isFollowing ? UserCheck01Icon : UserAdd01Icon}
-									class="h-4 w-4"
+									class=""
 								/>
-								{followData?.isFollowing ? 'Following' : (followLoading ? '…' : 'Follow')}
+								{followData?.isFollowing ? m.following() : (followLoading ? '…' : m.follow())}
 							</Button>
 							{#if friendStatus?.status === 'accepted'}
 								<Tooltip.Provider>
 									<Tooltip.Root>
 										<Tooltip.Trigger>
-											<Button
+											{#snippet child({ props })}
+												<Button {...props} data-slot="button" aria-label={m.message()}
 												variant="ghost"
 												size="icon"
 												onclick={startDM}
 												disabled={!$USER_DATA}
-												class="h-8 w-8 text-muted-foreground hover:text-primary"
+												class="user-username-button-2"
 											>
-												<HugeiconsIcon icon={Message01Icon} class="h-4 w-4" />
+												<HugeiconsIcon icon={Message01Icon} class="" />
 											</Button>
+											{/snippet}
 										</Tooltip.Trigger>
-										<Tooltip.Content>Message</Tooltip.Content>
+										<Tooltip.Content>{m.message()}</Tooltip.Content>
 									</Tooltip.Root>
 								</Tooltip.Provider>
 								<Button
@@ -882,8 +912,8 @@
 									onclick={removeFriend}
 									disabled={friendLoading}
 								>
-									<HugeiconsIcon icon={UserRemove01Icon} class="h-3.5 w-3.5" />
-									Remove
+									<HugeiconsIcon icon={UserRemove01Icon} class="" />
+									{m.remove()}
 								</Button>
 							{:else if friendStatus?.status === 'pending' && friendStatus.direction === 'incoming'}
 								<Button
@@ -901,20 +931,20 @@
 												});
 												if (res.ok) {
 													friendStatus = { status: 'accepted' };
-													toast.success('Friend request accepted');
+													toast.success(m.friend_request_accepted());
 												} else {
 													const d = await res.json();
-													toast.error(friendErrorMessage(d, 'Failed to accept'));
+													toast.error(translateText(friendErrorMessage(d, 'Failed to accept')));
 												}
 											} catch {
-												toast.error('Network error');
+												toast.error(m.network_error());
 											}
 										};
 										doAccept();
 									}}
 								>
-									<HugeiconsIcon icon={UserCheck01Icon} class="h-3.5 w-3.5" />
-									Accept
+									<HugeiconsIcon icon={UserCheck01Icon} class="" />
+									{m.accept()}
 								</Button>
 								<Button
 									size="xs"
@@ -932,31 +962,31 @@
 												});
 												if (res.ok) {
 													friendStatus = null;
-													toast.success('Request declined');
+													toast.success(m.request_declined());
 												} else {
 													const d = await res.json().catch(() => null);
-													toast.error(friendErrorMessage(d, 'Failed to decline'));
+													toast.error(translateText(friendErrorMessage(d, 'Failed to decline')));
 												}
 											} catch {
-												toast.error('Network error');
+												toast.error(m.network_error());
 											}
 										};
 										doDecline();
 									}}
-									class="text-muted-foreground"
+									class="tone-muted"
 								>
-									<HugeiconsIcon icon={UserRemove01Icon} class="h-3.5 w-3.5" />
-									Decline
+									<HugeiconsIcon icon={UserRemove01Icon} class="" />
+									{m.decline()}
 								</Button>
 							{:else if friendStatus?.status === 'pending'}
 								<Button size="xs" variant="outline" onclick={cancelRequest} disabled={friendLoading}>
-									<HugeiconsIcon icon={UserCheck01Icon} class="h-3.5 w-3.5" />
-									Request Pending
+									<HugeiconsIcon icon={UserCheck01Icon} class="" />
+									{m.request_pending()}
 								</Button>
 							{:else}
 								<Button size="xs" onclick={sendFriendRequest} disabled={friendLoading}>
-									<HugeiconsIcon icon={UserAdd01Icon} class="h-3.5 w-3.5" />
-									Add Friend
+									<HugeiconsIcon icon={UserAdd01Icon} class="" />
+									{m.add_friend()}
 								</Button>
 							{/if}
 						{/if}
@@ -965,201 +995,55 @@
 			</Card.Content>
 		</Card.Root>
 
-		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Total Portfolio</div>
-						<HugeiconsIcon icon={Wallet01Icon} class="text-muted-foreground h-4 w-4 shrink-0" />
-					</div>
-					<div class="mt-1 text-xl font-bold sm:text-2xl">{formatValue(totalPortfolioValue)}</div>
-					<p class="text-muted-foreground text-xs">{profileData.stats.holdingsCount} holdings</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Liquid Value</div>
-					</div>
-					<div class="text-success mt-1 text-xl font-bold sm:text-2xl">
-						{formatValue(baseCurrencyBalance)}
-					</div>
-					<p class="text-muted-foreground text-xs">Available cash</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Illiquid Value</div>
-					</div>
-					<div class="text-success mt-1 text-xl font-bold sm:text-2xl">
-						{formatValue(holdingsValue)}
-					</div>
-					<p class="text-muted-foreground text-xs">Coin holdings</p>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Buy/Sell Ratio</div>
-						<div class="flex gap-1">
-							<div class="bg-success h-2 w-2 rounded-full"></div>
-							<div class="h-2 w-2 rounded-full bg-red-500"></div>
-						</div>
-					</div>
-					<div class="mt-1 flex flex-wrap items-baseline gap-x-2">
-						<span class="text-success text-xl font-bold">{buyPercentage.toFixed(1)}%</span>
-						<span class="text-muted-foreground text-xs">buy</span>
-						<span class="text-xl font-bold text-red-600">{sellPercentage.toFixed(1)}%</span>
-						<span class="text-muted-foreground text-xs">sell</span>
-					</div>
-				</Card.Content>
-			</Card.Root>
-		</div>
-
-		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-foreground text-sm font-medium">Buy Activity</div>
-						<HugeiconsIcon icon={TradeUpIcon} class="text-success h-4 w-4" />
-					</div>
-					<div class="mt-1">
-						<div class="text-success text-xl font-bold sm:text-2xl">{formatValue(totalBuyVolume)}</div>
-						<div class="text-muted-foreground text-xs">Total amount spent</div>
-					</div>
-					<div class="border-muted mt-3 border-t pt-3">
-						<div class="text-success text-lg font-bold">{formatValue(buyVolume24h)}</div>
-						<div class="text-muted-foreground text-xs">24h buy volume</div>
-					</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-foreground text-sm font-medium">Sell Activity</div>
-						<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4 text-red-600" />
-					</div>
-					<div class="mt-1">
-						<div class="text-xl font-bold text-red-600 sm:text-2xl">{formatValue(totalSellVolume)}</div>
-						<div class="text-muted-foreground text-xs">Total amount received</div>
-					</div>
-					<div class="border-muted mt-3 border-t pt-3">
-						<div class="text-lg font-bold text-red-600">{formatValue(sellVolume24h)}</div>
-						<div class="text-muted-foreground text-xs">24h sell volume</div>
-					</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Total Trading Volume</div>
-						<Badge variant="outline" class="hidden shrink-0 text-xs sm:inline-flex">All Time</Badge>
-					</div>
-					<div class="mt-1 text-xl font-bold sm:text-2xl">{formatValue(totalTradingVolumeAllTime)}</div>
-					<div class="text-muted-foreground text-xs">
-						{profileData.stats.totalTransactions} total trades
-					</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">24h Trading Volume</div>
-						<Badge variant="outline" class="hidden shrink-0 text-xs sm:inline-flex">24h</Badge>
-					</div>
-					<div class="mt-1 text-xl font-bold sm:text-2xl">{formatValue(totalTradingVolume24h)}</div>
-					<div class="text-muted-foreground text-xs">
-						{profileData.stats.transactions24h || 0} trades today
-					</div>
-				</Card.Content>
-			</Card.Root>
-		</div>
-
-		<div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-foreground text-sm font-medium">Total Wins</div>
-						<HugeiconsIcon icon={TradeUpIcon} class="text-success h-4 w-4" />
-					</div>
-					<div class="text-success mt-1 text-xl font-bold sm:text-2xl">{formatValue(arcadeWins)}</div>
-					<div class="text-muted-foreground text-xs">Total arcade winnings</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-foreground text-sm font-medium">Total Losses</div>
-						<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4 text-red-600" />
-					</div>
-					<div class="mt-1 text-xl font-bold text-red-600 sm:text-2xl">{formatValue(arcadeLosses)}</div>
-					<div class="text-muted-foreground text-xs">Total arcade losses</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Win Rate</div>
-						<HugeiconsIcon icon={PercentIcon} class="text-muted-foreground h-4 w-4" />
-					</div>
-					<div class="mt-1 text-xl font-bold sm:text-2xl">{winRate}%</div>
-					<div class="text-muted-foreground text-xs">Percentage of wins</div>
-				</Card.Content>
-			</Card.Root>
-			<Card.Root class="py-0 {cardMotion} motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md">
-				<Card.Content class="p-3 sm:p-4">
-					<div class="flex items-start justify-between gap-2">
-						<div class="text-muted-foreground text-sm font-medium">Net Profit</div>
-					</div>
-					<div class="mt-1 text-xl font-bold sm:text-2xl" class:text-success={netProfit >= 0} class:text-red-600={netProfit < 0}>
-						{#if netProfit >= 0}
-							{formatValue(netProfit)}
-						{:else}
-							-{formatValue(Math.abs(netProfit))}
-						{/if}
-					</div>
-					<div class="text-muted-foreground text-xs">
-						{netProfit >= 0 ? 'Overall profit' : 'Overall loss'}
-					</div>
-				</Card.Content>
-			</Card.Root>
+		<div class="grid-box-5">
+			{#each statGroups as group (group.title)}
+				<section class="panel">
+					<h2 class="title">{group.title}</h2>
+					<p class="figure-4">{group.total}</p>
+					<dl>
+						{#each group.rows as row (row.label)}
+							<div class="bar-7">
+								<dt class="tone-muted">{row.label}</dt>
+								<dd class="copy-7 {'tone' in row ? row.tone : ''}">{row.value}</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
+			{/each}
 		</div>
 
 		{#if userAchievements.length > 0}
-			<Card.Root class="mb-6 {cardMotion}">
-				<Card.Header class="pb-3">
-					<div class="flex items-center justify-between">
-						<Card.Title class="flex items-center gap-2">
-							<HugeiconsIcon icon={Award05Icon} class="h-5 w-5 text-yellow-500" />
-							Achievements ({userAchievements.filter((a) => a.unlocked)
-								.length}/{userAchievements.length})
+			<Card.Root class="card-2">
+				<Card.Header>
+					<div class="bar">
+						<Card.Title>
+							{m.achievements_count_count2({ count: userAchievements.filter((a) => a.unlocked) .length, count2: userAchievements.length })}
 						</Card.Title>
 						<Button variant="outline" size="sm" onclick={() => goto('/achievements')}
-							>View All</Button
+							>{m.view_all()}</Button
 						>
 					</div>
 				</Card.Header>
 				<Card.Content>
-					<div class="flex flex-wrap gap-2">
+					<div class="inline-box-7">
 						{#each userAchievements as achievement}
 							<Tooltip.Root>
 								<Tooltip.Trigger>
 									<img
 										src="/achievements/{achievement.icon}"
 										alt={achievement.name}
-										class="h-8 w-8 cursor-pointer transition-all {achievement.unlocked
-											? 'hover:scale-110'
-											: 'brightness-[0.3] grayscale'}"
+										class="user-username-image {achievement.unlocked
+											? 'user-username-state'
+											: 'user-username-dimmed'}"
 									/>
 								</Tooltip.Trigger>
 								<Tooltip.Content
-									class="bg-secondary text-secondary-foreground ring-border ring-1"
-									arrowClasses="bg-secondary"
+									class="user-username-tooltip-content"
+									arrowClasses="user-username-tooltip-content-2"
 								>
-									<p class="font-semibold">{achievement.name}</p>
-									<p class="text-muted-foreground text-xs">{achievement.description}</p>
-									{#if !achievement.unlocked}<p class="mt-1 text-xs text-yellow-500">Locked</p>{/if}
+									<p class="copy-5">{achievement.name}</p>
+									<p class="fine-print">{translateText(achievement.description)}</p>
+									{#if !achievement.unlocked}<p class="copy-13">{m.locked()}</p>{/if}
 								</Tooltip.Content>
 							</Tooltip.Root>
 						{/each}
@@ -1169,48 +1053,47 @@
 		{/if}
 
 		{#if groupsLoading || userGroups.length > 0}
-			<Card.Root class="mb-6 {cardMotion}">
-				<Card.Header class="pb-3">
-					<div class="flex items-center justify-between">
-						<Card.Title class="flex items-center gap-2">
-							<HugeiconsIcon icon={UserGroupIcon} class="h-5 w-5" />
-							Groups
+			<Card.Root class="card-2">
+				<Card.Header>
+					<div class="bar">
+						<Card.Title>
+							{m.groups()}
 							{#if !groupsLoading}
-								<span class="text-muted-foreground text-sm font-normal">({userGroups.length})</span>
+								<span class="note-10">({userGroups.length})</span>
 							{/if}
 						</Card.Title>
 						<Button variant="outline" size="sm" onclick={() => goto('/groups')}
-							>Browse Groups</Button
+							>{m.browse_groups()}</Button
 						>
 					</div>
 				</Card.Header>
 				<Card.Content>
 					{#if groupsLoading}
-						<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="grid-box-6">
 							{#each Array(3) as _}
-								<div class="bg-muted h-16 animate-pulse rounded-lg"></div>
+								<div class="placeholder-2"></div>
 							{/each}
 						</div>
 					{:else}
-						<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="grid-box-6">
 							{#each userGroups as g}
 								<button
 									onclick={() => goto(`/groups/${g.id}`)}
-									class="hover:bg-muted/60 flex items-center justify-between rounded-lg border p-3 text-left transition-colors"
+									class="button-4"
 								>
-									<div class="min-w-0 flex-1">
-										<div class="flex items-center gap-2">
-											<span class="truncate text-sm font-medium">{g.name}</span>
+									<div class="sized">
+										<div class="inline-box">
+											<span class="ellipsis">{g.name}</span>
 											<HugeiconsIcon
 												icon={g.isPublic ? Globe02Icon : Locker01Icon}
-												class="text-muted-foreground h-3 w-3 shrink-0"
+												class="user-username-icon-12"
 											/>
 										</div>
-										<p class="text-muted-foreground text-xs">{g.memberCount} members</p>
+										<p class="fine-print">{m.membercount_members({ memberCount: g.memberCount })}</p>
 									</div>
 									<Badge
 										variant={(ROLE_VARIANT[g.role] as any) || 'outline'}
-										class="ml-2 shrink-0 text-xs capitalize"
+										class="user-username-badge"
 									>
 										{g.role}
 									</Badge>
@@ -1223,22 +1106,16 @@
 		{/if}
 
 		{#if holdings.length > 0}
-			<Card.Root class="group mb-6 overflow-hidden {cardMotion}">
-				<Card.Header class="pb-3">
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon
-							icon={Briefcase01Icon}
-							class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
-						/>
-						Holdings ({profileData.stats.holdingsCount})
-					</Card.Title>
+			<Card.Root class="group user-username-card">
+				<Card.Header>
+					<Card.Title>{m.holdings_holdingscount({ holdingsCount: profileData.stats.holdingsCount })}</Card.Title>
 					<Card.Description>
 						{profileData.stats.holdingsCount > holdings.length
-							? `The ${holdings.length} largest positions held by ${profileData.profile.name}`
-							: `Coins held by ${profileData.profile.name}`}
+							? m.the_count_largest_positions_held_by({ count: holdings.length, name: profileData.profile.name })
+							: m.coins_held_by_name({ name: profileData.profile.name })}
 					</Card.Description>
 				</Card.Header>
-				<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
+				<Card.Content>
 					<DataTable
 						columns={holdingsColumns}
 						mobileColumnOrder={['coin', 'value', 'change24h']}
@@ -1250,18 +1127,12 @@
 		{/if}
 
 		{#if hasCreatedCoins}
-			<Card.Root class="group mb-6 overflow-hidden {cardMotion}">
-				<Card.Header class="pb-3">
-					<Card.Title class="flex items-center gap-2">
-						<HugeiconsIcon
-							icon={Coins01Icon}
-							class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
-						/>
-						Created Coins ({profileData.createdCoins.length})
-					</Card.Title>
-					<Card.Description>Coins launched by {profileData.profile.name}</Card.Description>
+			<Card.Root class="group user-username-card">
+				<Card.Header>
+					<Card.Title>{m.created_coins_count({ count: profileData.createdCoins.length })}</Card.Title>
+					<Card.Description>{m.coins_launched_by_name({ name: profileData.profile.name })}</Card.Description>
 				</Card.Header>
-				<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
+				<Card.Content>
 					<DataTable
 						columns={createdCoinsColumns}
 						mobileColumnOrder={['coin', 'currentPrice', 'change24h']}
@@ -1272,25 +1143,19 @@
 			</Card.Root>
 		{/if}
 
-		<Card.Root class="group overflow-hidden {cardMotion}">
-			<Card.Header class="pb-3">
-				<Card.Title class="flex items-center gap-2">
-					<HugeiconsIcon
-						icon={Activity01Icon}
-						class="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
-					/>
-					Recent Trading Activity
-				</Card.Title>
-				<Card.Description>Latest transactions by {profileData.profile.name}</Card.Description>
+		<Card.Root class="group user-username-card-2">
+			<Card.Header>
+				<Card.Title>{m.recent_trading_activity()}</Card.Title>
+				<Card.Description>{m.latest_transactions_by_name({ name: profileData.profile.name })}</Card.Description>
 			</Card.Header>
-			<Card.Content class="px-3 pb-3 sm:px-4 sm:pb-4">
+			<Card.Content>
 				<DataTable
 					columns={transactionsColumns}
 					mobileColumnOrder={['type', 'coin', 'totalBaseCurrencyAmount']}
 					data={recentTransactions}
 					emptyIcon={Invoice03Icon}
-					emptyTitle="No recent activity"
-					emptyDescription="This user hasn't made any trades yet."
+					emptyTitle={m.no_recent_activity()}
+					emptyDescription={m.this_user_hasnt_made_any_trades()}
 				/>
 			</Card.Content>
 		</Card.Root>
@@ -1298,45 +1163,45 @@
 </div>
 
 <Dialog.Root open={followDialogRelation !== null} onOpenChange={(o) => { if (!o) followDialogRelation = null; }}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
 			<Dialog.Title>
-				{followDialogRelation === 'followers' ? `Followers` : `Following`} ({followDialogTotal})
+				{followDialogRelation === 'followers' ? m.followers() : m.following()} ({followDialogTotal})
 			</Dialog.Title>
 		</Dialog.Header>
-		<div class="max-h-80 space-y-1.5 overflow-y-auto pr-1">
+		<div class="user-username-stack">
 			{#if followDialogLoading && followDialogUsers.length === 0}
-				<p class="text-muted-foreground py-8 text-center text-sm">Loading…</p>
+				<p class="note-11">{m.loading_2()}</p>
 			{:else if followDialogUsers.length === 0}
-				<p class="text-muted-foreground py-8 text-center text-sm">No users yet.</p>
+				<p class="note-11">{m.no_users_yet()}</p>
 			{:else}
 				{#each followDialogUsers as u (u.id)}
 					<button
-						class="flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all hover:bg-muted/50"
+						class="button-5"
 						onclick={() => {
 							followDialogRelation = null;
 							goto(`/user/${u.username}`);
 						}}
 					>
-						<Avatar.Root class="size-9">
+						<Avatar.Root class="user-username-avatar-2">
 							<Avatar.Image src={getPublicUrl(u.image)} alt={u.name} />
 							<Avatar.Fallback>{u.name.charAt(0).toUpperCase()}</Avatar.Fallback>
 						</Avatar.Root>
-						<div class="min-w-0 flex-1">
-							<p class="truncate text-sm font-semibold">{u.name}</p>
-							<p class="text-muted-foreground truncate text-xs">@{u.username}</p>
+						<div class="sized">
+							<p class="ellipsis-4">{u.name}</p>
+							<p class="fine-print-2">@{u.username}</p>
 						</div>
 					</button>
 				{/each}
 				{#if followDialogUsers.length < followDialogTotal}
-					<div class="flex justify-center pt-1">
+					<div class="inline-box-16">
 						<Button
 							size="sm"
 							variant="outline"
 							onclick={() => loadFollowPage(followDialogRelation!, followDialogPage + 1)}
 							disabled={followDialogLoading}
 						>
-							{followDialogLoading ? 'Loading…' : 'Load more'}
+							{followDialogLoading ? m.loading_2() : m.load_more()}
 						</Button>
 					</div>
 				{/if}
@@ -1344,3 +1209,526 @@
 		</div>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: flex-start;
+		}
+	}
+
+	:global(.user-username-avatar) {
+		width: 5rem;
+		height: 5rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.user-username-avatar) {
+			width: 6rem;
+			height: 6rem;
+		}
+	}
+
+	:global(.user-username-avatar-fallback) {
+		font-size: 1.25rem;
+		line-height: 1.4;
+	}
+
+	.inline-box-9 {
+		margin-bottom: 0.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.title-3 {
+		min-width: 0;
+		overflow-wrap: break-word;
+	}
+
+	.note-8 {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		color: var(--muted-foreground);
+	}
+
+	.note-9 {
+		margin-bottom: 0.75rem;
+		max-width: 42rem;
+		line-height: 1.625;
+		overflow-wrap: break-word;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-11 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 0.5rem;
+		row-gap: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.user-username-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+	}
+
+	.copy-11 {
+		white-space: nowrap;
+	}
+
+	.inline-box-12 {
+		margin-top: 0.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 0.75rem;
+		row-gap: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-13 {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.copy-12 {
+		font-size: 1rem;
+		line-height: 1;
+	}
+
+	.center-3 {
+		display: inline-flex;
+		height: 1rem;
+		width: 1rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: var(--muted);
+		font-size: 11px;
+		line-height: 1;
+		color: color-mix(in oklab, var(--foreground) 80%, transparent);
+	}
+
+	.inline-box-14 {
+		margin-top: 0.75rem;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.button-3 {
+		cursor: pointer;
+		color: var(--muted-foreground);
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.tone-ink {
+		color: var(--foreground);
+	}
+
+	.inline-box-15 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		align-self: flex-start;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-15 {
+			margin-left: auto;
+		}
+	}
+
+	:global(.user-username-button) {
+		height: 2rem;
+	}
+
+	:global(.user-username-button-2) {
+		height: 2rem;
+		width: 2rem;
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		:global(.user-username-button-2:hover) {
+			color: var(--primary);
+		}
+	}
+
+	.grid-box-5 {
+		margin-bottom: 1.5rem;
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.figure-4 {
+		margin-bottom: 0.5rem;
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-top-style: solid;
+		border-top-width: 1px;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.user-username-image) {
+		height: 2rem;
+		width: 2rem;
+		cursor: pointer;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.user-username-tooltip-content) {
+		background-color: var(--secondary);
+		color: var(--secondary-foreground);
+		box-shadow: 0 0 0 1px var(--border);
+	}
+
+	:global(.user-username-tooltip-content-2) {
+		background-color: var(--secondary);
+	}
+
+	.copy-13 {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		color: var(--warning);
+	}
+
+	.note-10 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-6 {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.placeholder-2 {
+		height: 4rem;
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		border-radius: var(--radius);
+		background-color: var(--muted);
+	}
+
+	.button-4 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+		text-align: left;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-4:hover {
+			background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+		}
+	}
+
+	:global(.user-username-icon-12) {
+		height: 0.75rem;
+		width: 0.75rem;
+		flex-shrink: 0;
+		color: var(--muted-foreground);
+	}
+
+	:global(.user-username-badge) {
+		margin-left: 0.5rem;
+		flex-shrink: 0;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		text-transform: capitalize;
+	}
+
+	:global(.user-username-card) {
+		margin-bottom: 1.5rem;
+		overflow: hidden;
+	}
+
+	:global(.user-username-card-2) {
+		overflow: hidden;
+	}
+
+	:global(.user-username-stack) {
+		max-height: 20rem;
+		overflow-y: auto;
+		padding-right: 0.25rem;
+	}
+
+	:global(:where(.user-username-stack > :not(:last-child))) {
+		margin-bottom: 0.375rem;
+	}
+
+	.note-11 {
+		padding-block: 2rem;
+		text-align: center;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.button-5 {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding-inline: 0.75rem;
+		padding-block: 0.625rem;
+		text-align: left;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.button-5:hover {
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		}
+	}
+
+	:global(.user-username-avatar-2) {
+		width: 2.25rem;
+		height: 2.25rem;
+	}
+
+	.inline-box-16 {
+		display: flex;
+		justify-content: center;
+		padding-top: 0.25rem;
+	}
+
+	:global(.user-username-cell) {
+		display: none;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 40rem) {
+		:global(.user-username-cell) {
+			display: table-cell;
+		}
+	}
+
+	:global(.user-username-cell-2) {
+		display: none;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-2) {
+			display: table-cell;
+		}
+	}
+
+	:global(.user-username-cell-3) {
+		display: none;
+	}
+
+	@media (width >= 64rem) {
+		:global(.user-username-cell-3) {
+			display: table-cell;
+		}
+	}
+
+	:global(.user-username-cell-4) {
+		display: none;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 64rem) {
+		:global(.user-username-cell-4) {
+			display: table-cell;
+		}
+	}
+
+	:global(.user-username-cell-5) {
+		width: 12%;
+		min-width: 60px;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-5) {
+			width: 8%;
+		}
+	}
+
+	:global(.user-username-cell-6) {
+		width: 20%;
+		min-width: 100px;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-6) {
+			width: 12%;
+		}
+	}
+
+	:global(.user-username-cell-7) {
+		width: 12%;
+		min-width: 70px;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-7) {
+			width: 10%;
+		}
+	}
+
+	:global(.user-username-cell-8) {
+		width: 12%;
+		min-width: 70px;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-8) {
+			width: 10%;
+		}
+	}
+
+	:global(.user-username-cell-9) {
+		width: 12%;
+		min-width: 70px;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-9) {
+			width: 10%;
+		}
+	}
+
+	:global(.user-username-cell-10) {
+		display: none;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 48rem) {
+		:global(.user-username-cell-10) {
+			display: table-cell;
+			width: 18%;
+		}
+	}
+
+	:global(.user-username-cell-11) {
+		display: none;
+		width: 20%;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 64rem) {
+		:global(.user-username-cell-11) {
+			display: table-cell;
+		}
+	}
+
+	:global(.user-username-cell-12) {
+		max-width: 180px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-style: italic;
+	}
+
+	@media (hover: hover) {
+		:global(.user-username-state:hover) {
+			scale: 110% 110%;
+		}
+	}
+
+	:global(.user-username-dimmed) {
+		filter: brightness(0.3) grayscale(100%);
+	}
+</style>

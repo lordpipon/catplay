@@ -12,10 +12,12 @@ import {
 	comment,
 	transaction,
 	coin,
-	globalSetting
+	globalSetting,
+	groupWallPost
 } from '$lib/server/db/schema';
 import { eq, and, lte, isNull } from 'drizzle-orm';
 import { resolveQuestion, getCatplayData } from '$lib/server/ai';
+import { deleteObject } from '$lib/server/s3';
 import { createNotification } from '$lib/server/notification';
 import { formatValue } from '$lib/utils';
 import { UserFlags } from '$lib/data/flags';
@@ -322,8 +324,18 @@ export async function processAccountDeletions() {
 
 		for (const request of expiredRequests) {
 			try {
+				const [profile] = await db
+					.select({ image: user.image })
+					.from(user)
+					.where(eq(user.id, request.userId));
+
 				await db.transaction(async (tx) => {
 					const userId = request.userId;
+
+					await tx
+						.update(groupWallPost)
+						.set({ userId: null, content: '[deleted]', isDeleted: true })
+						.where(eq(groupWallPost.userId, userId));
 
 					await tx.update(transaction).set({ userId: null }).where(eq(transaction.userId, userId));
 
@@ -358,6 +370,12 @@ export async function processAccountDeletions() {
 					await tx.delete(user).where(eq(user.id, userId));
 				});
 
+				if (profile?.image && !/^https?:/.test(profile.image)) {
+					await deleteObject(profile.image).catch((e) =>
+						console.error(`Could not delete the avatar of user ${request.userId}`, e)
+					);
+				}
+
 				console.log(`✅ Successfully processed account deletion for user ID: ${request.userId}`);
 			} catch (error: any) {
 				console.error(
@@ -365,14 +383,10 @@ export async function processAccountDeletions() {
 					error
 				);
 
+				// Stays unprocessed so the next run tries again
 				await db
 					.update(accountDeletionRequest)
-					.set({
-						isProcessed: true, // Mark as processed to avoid retries, but log the failure
-						reason: request.reason
-							? `${request.reason} - FAILED: ${error.message}`
-							: `FAILED: ${error.message}`
-					})
+					.set({ reason: `FAILED: ${error.message}` })
 					.where(eq(accountDeletionRequest.id, request.id));
 			}
 		}

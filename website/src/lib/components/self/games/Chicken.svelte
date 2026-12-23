@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -26,10 +28,10 @@
 	}
 
 	const DIFFICULTIES = [
-		{ id: 'easy', label: 'Easy', lanes: 24, max: '1.87x', colorClass: 'bg-[#3f7d5a]' },
-		{ id: 'medium', label: 'Medium', lanes: 18, max: '6.07x', colorClass: 'bg-[#a3833c]' },
-		{ id: 'hard', label: 'Hard', lanes: 14, max: '22.74x', colorClass: 'bg-[#a65f3c]' },
-		{ id: 'extreme', label: 'Extreme', lanes: 10, max: '59.35x', colorClass: 'bg-[#a44643]' }
+		{ id: 'easy', label: m.easy(), lanes: 24, max: '1.87x', colorClass: 'chicken-cell' },
+		{ id: 'medium', label: m.medium(), lanes: 18, max: '6.07x', colorClass: 'chicken-cell-2' },
+		{ id: 'hard', label: m.hard(), lanes: 14, max: '22.74x', colorClass: 'chicken-cell-3' },
+		{ id: 'extreme', label: m.extreme(), lanes: 10, max: '59.35x', colorClass: 'chicken-cell-4' }
 	];
 
 	const MAX_BET_AMOUNT = 1000000000000;
@@ -89,7 +91,7 @@
 				body: JSON.stringify({ betAmount, difficulty })
 			});
 			const data = await res.json();
-			if (!res.ok) throw new Error(data.error || 'Failed to start game');
+			if (!res.ok) throw new Error(data.error || m.failed_to_start_game());
 
 			sessionToken = data.sessionToken;
 			balance = data.newBalance;
@@ -103,7 +105,7 @@
 			haptic.trigger('selection');
 			phase = 'playing';
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : 'Failed to start game');
+			toast.error(translateText(error instanceof Error ? error.message : m.failed_to_start_game()));
 		} finally {
 			busy = false;
 		}
@@ -119,7 +121,7 @@
 				body: JSON.stringify({ sessionToken })
 			});
 			const data: StepResult & { error?: string } = await res.json();
-			if (!res.ok) throw new Error((data as any).error || 'Step failed');
+			if (!res.ok) throw new Error((data as any).error || m.step_failed());
 
 			if (data.hitCar) {
 				deadLane = data.carLane ?? currentLane;
@@ -129,7 +131,7 @@
 				fetchPortfolioSummary();
 				playSound('lose', $volumeSettings);
 				haptic.trigger('error');
-				toast.error('Splat! The chicken got hit.');
+				toast.error(m.splat_the_chicken_got_hit());
 				endGame();
 			} else {
 				currentLane = data.currentLane ?? currentLane + 1;
@@ -145,12 +147,12 @@
 					fetchPortfolioSummary();
 					lastWin = { mult: currentMultiplier, payout: data.payout ?? 0 };
 					playSound('win', $volumeSettings);
-					toast.success(`Crossed the road! ${currentMultiplier.toFixed(2)}x`);
+					toast.success(m.crossed_the_road_currentmultiplier_x({ currentMultiplier: currentMultiplier.toFixed(2) }));
 					endGame();
 				}
 			}
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : 'Step failed');
+			toast.error(translateText(error instanceof Error ? error.message : m.step_failed()));
 			endGame();
 		} finally {
 			busy = false;
@@ -167,7 +169,7 @@
 				body: JSON.stringify({ sessionToken })
 			});
 			const data = await res.json();
-			if (!res.ok) throw new Error(data.error || 'Cashout failed');
+			if (!res.ok) throw new Error(data.error || m.cashout_failed());
 
 			balance = data.newBalance;
 			onBalanceUpdate?.(data.newBalance);
@@ -176,10 +178,10 @@
 			revealedCars = data.allCarLanes ?? [];
 			playSound('win', $volumeSettings);
 			haptic.trigger('success');
-			toast.success(`Cashed out ${data.multiplier.toFixed(2)}x — +${formatValue(data.payout - betAmount)}`);
+			toast.success(m.cashed_out_multiplier_x_payout({ multiplier: data.multiplier.toFixed(2), payout: formatValue(data.payout - betAmount) }));
 			endGame();
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : 'Cashout failed');
+			toast.error(translateText(error instanceof Error ? error.message : m.cashout_failed()));
 		} finally {
 			busy = false;
 		}
@@ -192,59 +194,58 @@
 </script>
 
 <Card>
-	<CardHeader class="pb-4">
-		<CardTitle class="text-base tracking-tight">Chicken Road</CardTitle>
-		<CardDescription>Cross a lane to multiply your bet. Cash out before a car gets you.</CardDescription>
+	<CardHeader class="card-header">
+		<CardTitle class="chicken-card-title">{m.chicken_road()}</CardTitle>
+		<CardDescription>{m.cross_a_lane_to_multiply_your()}</CardDescription>
 	</CardHeader>
-	<CardContent class="pt-0">
-		<div class="grid gap-5 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-6">
-			<!-- Road -->
-			<div class="flex min-w-0 flex-col gap-2.5">
-				<div class="flex items-center justify-between gap-4 rounded-md border border-border/60 bg-muted/30 px-3 py-2">
+	<CardContent class="chicken-card-content">
+		<div class="grid-box-5">
+			<div class="column-3">
+				<div class="bar-7">
 					<div>
-						<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Lane</p>
-						<p class="font-mono text-sm font-semibold tabular-nums">
-							{currentLane}<span class="text-muted-foreground/60">/{lanes}</span>
+						<p class="note-8">{m.lane()}</p>
+						<p class="copy-8">
+							{currentLane}<span class="copy-11">/{lanes}</span>
 						</p>
 					</div>
-					<span class="h-8 w-px bg-border/70"></span>
-					<div class="text-right">
-						<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Multiplier</p>
-						<p class="font-mono text-sm font-semibold tabular-nums text-success">
+					<span class="copy-12"></span>
+					<div class="part-4">
+						<p class="note-8">{m.multiplier()}</p>
+						<p class="copy-13">
 							{currentMultiplier.toFixed(2)}x
 							{#if phase === 'playing'}
-								<span class="text-[10px] font-normal text-muted-foreground">→ {nextMultiplier.toFixed(2)}x</span>
+								<span class="note-9">→ {nextMultiplier.toFixed(2)}x</span>
 							{/if}
 						</p>
 					</div>
 				</div>
 
 				<div
-					class="road relative overflow-hidden rounded-lg border border-border/70 bg-muted/20 p-1.5"
+					class="road box"
 					style="height:{Math.max(300, lanes * 17)}px;"
 				>
-					<span class="pointer-events-none absolute bottom-2 left-3 z-10 text-[9px] uppercase tracking-[0.16em] text-muted-foreground/60">Start</span>
-					<span class="pointer-events-none absolute right-3 top-2 z-10 text-[9px] uppercase tracking-[0.16em] text-muted-foreground/60">Safe</span>
+					<span class="overlay">{m.start()}</span>
+					<span class="overlay-2">{m.safe()}</span>
 
-					<div class="flex h-full flex-col-reverse gap-[2px]">
+					<div class="inline-box-9">
 						{#each Array(lanes) as _, i}
 							{@const isCurrent = phase === 'playing' && i === currentLane}
 							{@const isDead = i === deadLane}
 							{@const showCar = isDead || (revealedCars.length > 0 && revealedCars[i])}
 							{@const passed = i < currentLane}
 							<div
-								class="lane relative min-h-0 flex-1 rounded-[3px]"
+								class="lane sized-3"
 								class:lane-current={isCurrent}
 								class:lane-hit={isDead}
 							>
-								<span class="absolute left-2 top-1/2 -translate-y-1/2 font-mono text-[9px] tabular-nums text-muted-foreground/45">
+								<span class="overlay-3">
 									{String(i + 1).padStart(2, '0')}
 								</span>
 								{#if passed}
-									<span class="absolute inset-y-1 left-0 w-[2px] rounded-full bg-success/45"></span>
+									<span class="overlay-4"></span>
 								{/if}
 								{#if showCar && !(phase === 'playing' && !isDead)}
-									<div class="absolute right-3 top-1/2 -translate-y-1/2">
+									<div class="overlay-5">
 										<div class="car-body" class:car-hit={isDead}>
 											<svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true">
 												<rect x="2" y="4" width="24" height="9" rx="3" fill={isDead ? '#a44643' : '#4b5563'} />
@@ -263,7 +264,7 @@
 					</div>
 
 					{#if chickenVisible}
-						<div class="chicken pointer-events-none absolute left-8 z-20" style="bottom:{chickenBottom}%;">
+						<div class="chicken overlay-6" style="bottom:{chickenBottom}%;">
 							<div class="chicken-chip" class:chicken-hit={deadLane >= 0 && lastWin === null}>
 								<svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
 									<ellipse cx="12" cy="14" rx="8" ry="7" fill="#fafafa" />
@@ -281,25 +282,24 @@
 				<div aria-live="polite">
 					{#if lastWin}
 						<div class="outcome outcome-win">
-							<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Crossed {currentLane} lanes</p>
-							<p class="text-sm font-semibold text-success">
+							<p class="note-8">{m.crossed_currentlane_lanes({ currentLane })}</p>
+							<p class="copy-14">
 								{lastWin.mult.toFixed(2)}x · +{formatValue(lastWin.payout - betAmount)}
 							</p>
 						</div>
 					{:else if deadLane >= 0}
 						<div class="outcome outcome-loss">
-							<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Hit on lane {deadLane + 1}</p>
-							<p class="text-sm font-semibold text-destructive">Run over · -{formatValue(betAmount)}</p>
+							<p class="note-8">{m.hit_on_lane_deadlane({ deadLane: deadLane + 1 })}</p>
+							<p class="copy-15">{m.run_over_betamount({ betAmount: formatValue(betAmount) })}</p>
 						</div>
 					{/if}
 				</div>
 			</div>
 
-			<!-- Controls -->
-			<div class="flex min-w-0 flex-col gap-4">
+			<div class="column-4">
 				<div>
-					<div class="mb-1.5 text-xs font-medium">Difficulty</div>
-					<div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+					<div class="spaced-5">{m.difficulty()}</div>
+					<div class="grid-box-6">
 						{#each DIFFICULTIES as d}
 							<button
 								type="button"
@@ -313,18 +313,18 @@
 									haptic.trigger('selection');
 								}}
 							>
-								<span class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-									<span class="h-2 w-2 shrink-0 rounded-full {d.colorClass}"></span>
+								<span class="center-3">
+									<span class="chicken-dot {d.colorClass}"></span>
 									{d.label}
 								</span>
-								<span class="text-[10px] text-muted-foreground">{d.lanes} · max {d.max}</span>
+								<span class="odds note-10">{m.lanes_max_max({ lanes: d.lanes, max: d.max })}</span>
 							</button>
 						{/each}
 					</div>
 				</div>
 
 				<div>
-					<label for="chicken-bet" class="mb-1.5 block text-xs font-medium">Bet amount</label>
+					<label for="chicken-bet" class="label-2">{m.bet_amount_2()}</label>
 					<Input
 						id="chicken-bet"
 						type="text"
@@ -333,10 +333,10 @@
 						oninput={handleBetAmountInput}
 						onblur={handleBetAmountBlur}
 						disabled={phase === 'playing'}
-						placeholder="Enter bet amount"
-						class="font-mono"
+						placeholder={m.enter_bet_amount()}
+						class="badge"
 					/>
-					<div class="mt-1.5 grid grid-cols-4 gap-1.5">
+					<div class="grid-box-7">
 						{#each [0.25, 0.5, 0.75, 1] as pct}
 							<button
 								type="button"
@@ -344,34 +344,34 @@
 								disabled={phase === 'playing'}
 								onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT) * pct))}
 							>
-								{pct === 1 ? 'Max' : `${pct * 100}%`}
+								{pct === 1 ? m.max() : `${pct * 100}%`}
 							</button>
 						{/each}
 					</div>
 				</div>
 
-				<div class="mt-auto">
+				<div class="spaced-6">
 					{#if phase !== 'playing'}
-						<Button class="h-10 w-full" onclick={startGame} disabled={!canBet || busy} aria-busy={busy}>
-							{busy ? 'Starting…' : 'Cross the road'}
+						<Button class="chicken-button" onclick={startGame} disabled={!canBet || busy} aria-busy={busy}>
+							{busy ? m.starting() : m.cross_the_road()}
 						</Button>
 					{:else}
-						<div class="grid grid-cols-2 gap-2">
-							<Button class="h-10" onclick={step} disabled={busy} aria-busy={busy}>
-								Move forward <span class="text-muted-foreground">({currentLane}/{lanes})</span>
+						<div class="grid-box-2">
+							<Button class="chicken-button-2" onclick={step} disabled={busy} aria-busy={busy}>
+								{m.move_forward()} <span class="tone-muted">({currentLane}/{lanes})</span>
 							</Button>
 							<Button
-								class="h-10"
+								class="chicken-button-2"
 								variant="secondary"
 								onclick={cashOut}
 								disabled={busy || currentLane === 0}
 								aria-busy={busy}
 							>
-								Cash out {currentMultiplier.toFixed(2)}x
+								{m.cash_out_currentmultiplier_x({ currentMultiplier: currentMultiplier.toFixed(2) })}
 							</Button>
 						</div>
 					{/if}
-					<p class="mt-2 text-center text-[11px] text-muted-foreground">Cash out to lock in your current multiplier.</p>
+					<p class="note-11">{m.cash_out_to_lock_in_your()}</p>
 				</div>
 			</div>
 		</div>
@@ -379,6 +379,273 @@
 </Card>
 
 <style>
+	:global(.chicken-card-title) {
+		font-size: 1rem;
+		line-height: 1.5;
+		letter-spacing: -0.025em;
+	}
+
+	:global(.chicken-card-content) {
+		padding-top: 0;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: minmax(0,280px) minmax(0,1fr);
+			gap: 1.5rem;
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.625rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--border) 60%, transparent);
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.note-8 {
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.copy-11 {
+		color: var(--muted-foreground);
+	}
+
+	.copy-12 {
+		height: 2rem;
+		width: 1px;
+		background-color: color-mix(in oklab, var(--border) 70%, transparent);
+	}
+
+	.copy-13 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		color: var(--success);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.note-9 {
+		font-size: 10px;
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	.box {
+		position: relative;
+		overflow: hidden;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--border) 70%, transparent);
+		background-color: color-mix(in oklab, var(--muted) 20%, transparent);
+		padding: 0.375rem;
+	}
+
+	.overlay {
+		pointer-events: none;
+		position: absolute;
+		bottom: 0.5rem;
+		left: 0.75rem;
+		z-index: 10;
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.overlay-2 {
+		pointer-events: none;
+		position: absolute;
+		top: 0.5rem;
+		right: 0.75rem;
+		z-index: 10;
+		font-size: 9px;
+		letter-spacing: 0.16em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		height: 100%;
+		flex-direction: column-reverse;
+		gap: 2px;
+	}
+
+	.sized-3 {
+		position: relative;
+		min-height: 0;
+		flex: 1;
+		border-radius: 3px;
+	}
+
+	.overlay-3 {
+		position: absolute;
+		top: 50%;
+		left: 0.5rem;
+		translate: 0 -50%;
+		font-size: 9px;
+		color: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.overlay-4 {
+		position: absolute;
+		inset-block: 0.25rem;
+		left: 0;
+		width: 2px;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--success) 45%, transparent);
+	}
+
+	.overlay-5 {
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		translate: 0 -50%;
+	}
+
+	.overlay-6 {
+		pointer-events: none;
+		position: absolute;
+		left: 2rem;
+		z-index: 20;
+	}
+
+	.copy-14 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		color: var(--success);
+	}
+
+	.copy-15 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		color: var(--destructive);
+	}
+
+	.column-4 {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	.spaced-5 {
+		margin-bottom: 0.375rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.grid-box-6 {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.center-3 {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		white-space: nowrap;
+	}
+
+	:global(.chicken-dot) {
+		height: 0.5rem;
+		width: 0.5rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	.note-10 {
+		font-size: 10px;
+		color: var(--muted-foreground);
+	}
+
+	.label-2 {
+		margin-bottom: 0.375rem;
+		display: block;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.grid-box-7 {
+		margin-top: 0.375rem;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	.spaced-6 {
+		margin-top: auto;
+	}
+
+	:global(.chicken-button) {
+		height: 2.5rem;
+		width: 100%;
+	}
+
+	:global(.chicken-button-2) {
+		height: 2.5rem;
+	}
+
+	.note-11 {
+		margin-top: 0.5rem;
+		text-align: center;
+		font-size: 11px;
+		color: var(--muted-foreground);
+	}
+
+	:global(.chicken-cell) {
+		background-color: #3f7d5a;
+	}
+
+	:global(.chicken-cell-2) {
+		background-color: #a3833c;
+	}
+
+	:global(.chicken-cell-3) {
+		background-color: #a65f3c;
+	}
+
+	:global(.chicken-cell-4) {
+		background-color: #a44643;
+	}
+
 	.lane {
 		background: color-mix(in srgb, var(--muted) 28%, transparent);
 		border-top: 1px dashed color-mix(in srgb, var(--foreground) 12%, transparent);
@@ -480,7 +747,7 @@
 		background: var(--primary);
 	}
 
-	.choice-cell-active .text-muted-foreground {
+	.choice-cell-active .odds {
 		color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
 	}
 

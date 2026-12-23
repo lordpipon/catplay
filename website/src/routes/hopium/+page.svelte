@@ -1,4 +1,7 @@
-<script lang="ts">
+	<script lang="ts">
+	import { onSurface } from '$lib/utils/keyboard';
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import PullToRefresh from '$lib/components/self/PullToRefresh.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
@@ -62,11 +65,11 @@
 				const data = await response.json();
 				questions = data.questions;
 			} else {
-				toast.error('Failed to load questions');
+				toast.error(m.failed_to_load_questions());
 			}
 		} catch (e) {
 			console.error('Failed to fetch questions:', e);
-			toast.error('Failed to load questions');
+			toast.error(m.failed_to_load_questions());
 		} finally {
 			loading = false;
 		}
@@ -74,7 +77,7 @@
 
 	async function createQuestion() {
 		if (!newQuestion.trim()) {
-			toast.error('Please enter a question');
+			toast.error(m.please_enter_a_question());
 			return;
 		}
 
@@ -91,16 +94,16 @@
 			const result = await response.json();
 			if (response.ok) {
 				haptic.trigger('success');
-				toast.success('Question created successfully!');
+				toast.success(m.question_created_successfully());
 				showCreateDialog = false;
 				newQuestion = '';
 				fetchQuestions();
 				fetchPortfolioSummary();
 			} else {
-				toast.error(result.error || 'Failed to create question', { duration: 20000 });
+				toast.error(translateText(result.error || m.failed_to_create_question()), { duration: 20000 });
 			}
 		} catch (e) {
-			toast.error('Network error');
+			toast.error(m.network_error());
 		} finally {
 			creatingQuestion = false;
 		}
@@ -108,11 +111,11 @@
 
 	function handleCreateQuestion() {
 		if (!$USER_DATA) {
-			toast.error('You must be logged in to create a question');
+			toast.error(m.you_must_be_logged_in_to());
 			return;
 		}
 		if (userBalance <= 100_000) {
-			toast.error('You need at least $100,000 in your portfolio (cash) to create a question.');
+			toast.error(m.you_need_at_least_100_000());
 			return;
 		}
 		showCreateDialog = true;
@@ -127,53 +130,52 @@
 
 	// Custom tabs implementation
 	const tabs = [
-		{ value: 'active', label: 'Active' },
-		{ value: 'resolved', label: 'Resolved' },
-		{ value: 'all', label: 'All' }
+		{ value: 'active', label: m.active() },
+		{ value: 'resolved', label: m.resolved() },
+		{ value: 'all', label: m.all() }
 	];
 </script>
 
 <SEO
-	title="Hopium - Catplay"
+	title={m.hopium_catplay()}
 	description="AI-powered prediction markets in the Catplay simulation game. Create yes/no questions, predict outcomes with virtual currency, and test your forecasting skills."
 	keywords="AI prediction markets game, virtual prediction simulation, cryptocurrency prediction game, forecasting game, virtual currency predictions"
 />
 
-<!-- Create Question Dialog -->
 <Dialog.Root bind:open={showCreateDialog}>
-	<Dialog.Content class="sm:max-w-lg">
+	<Dialog.Content class="hopium-dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={SparklesIcon} class="h-5 w-5" />
-				Create
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={SparklesIcon} class="icon-20" />
+				{m.create()}
 			</Dialog.Title>
-			<Dialog.Description>Create a yes/no question that will be resolved by AI.</Dialog.Description>
+			<Dialog.Description>{m.create_a_yes_no_question_that()}</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="space-y-4">
-			<div class="space-y-2">
-				<Label for="question">Question *</Label>
+		<div class="card-content-2">
+			<div class="stack">
+				<Label for="question">{m.question()}</Label>
 				<Input
 					id="question"
 					bind:value={newQuestion}
-					placeholder="Will *SKIBIDI reach $100 price today?"
+					placeholder={m.will_skibidi_reach_100_price_today()}
 					maxlength={200}
 				/>
-				<p class="text-muted-foreground text-xs">{newQuestion.length}/200 characters</p>
-				<p class="text-muted-foreground text-xs">
-					The AI will automatically determine the appropriate resolution date and criteria.
+				<p class="fine-print">{m.count_200_characters({ count: newQuestion.length })}</p>
+				<p class="fine-print">
+					{m.the_ai_will_automatically_determine_the()}
 				</p>
 			</div>
 		</div>
 
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (showCreateDialog = false)}>Cancel</Button>
+			<Button variant="outline" onclick={() => (showCreateDialog = false)}>{m.cancel()}</Button>
 			<Button onclick={createQuestion} disabled={creatingQuestion || !newQuestion.trim()}>
 				{#if creatingQuestion}
-					<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-					Processing...
+					<HugeiconsIcon icon={Loading03Icon} class="icon" />
+					{m.processing()}
 				{:else}
-					Publish
+					{m.publish()}
 				{/if}
 			</Button>
 		</Dialog.Footer>
@@ -182,34 +184,31 @@
 
 <PullToRefresh onRefresh={fetchQuestions} />
 
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<h1 class="mb-2 flex items-center justify-center gap-2 text-3xl font-bold">
-				<HugeiconsIcon icon={SparklesIcon} class="h-8 w-8 text-purple-500" />
-				Hopium
+<div class="page">
+	<header class="header">
+		<div>
+			<h1 class="input">
+				{m.hopium()}
 			</h1>
-			<p class="text-muted-foreground mb-6">
-				AI-powered prediction markets. Create questions and predict outcomes.
+			<p class="note-3">
+				{m.bet_yes_or_no_on_what()}
 			</p>
 		</div>
 	</header>
 
-	<!-- Custom Tabs Implementation -->
-	<div class="w-full">
-		<div class="mb-6 flex items-center justify-center gap-2">
-			<!-- Custom Tabs List -->
+	<div class="button">
+		<div class="inline-box-9">
 			<div
-				class="bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]"
+				class="center-3"
 			>
-				<div class="grid w-full max-w-md grid-cols-3">
+				<div class="grid-box-5">
 					{#each tabs as tab}
 						<button
 							onclick={() => {
 								haptic.trigger('selection');
 								activeTab = tab.value;
 							}}
-							class="data-[state=active]:bg-background data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring text-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm"
+							class="hopium-button"
 							data-state={activeTab === tab.value ? 'active' : 'inactive'}
 						>
 							{tab.label}
@@ -219,66 +218,60 @@
 			</div>
 			{#if $USER_DATA}
 				<Button onclick={handleCreateQuestion}>
-					<HugeiconsIcon icon={Add01Icon} class="h-4 w-4" />
-					Ask
+					<HugeiconsIcon icon={Add01Icon} class="" />
+					{m.ask()}
 				</Button>
 			{/if}
 		</div>
 
-		<!-- Custom Tabs Content -->
-		<div class="flex-1 outline-none">
+		<div class="part-9">
 			{#if loading}
 				<HopiumSkeleton />
 			{:else if questions.length === 0}
-				<div class="py-16 text-center">
-					<h3 class="mb-2 text-lg font-semibold">No questions yet</h3>
-					<p class="text-muted-foreground mb-6">Be the first to create a prediction question!</p>
+				<div class="spaced-3">
+					<h3 class="title-2">{m.no_questions_yet()}</h3>
+					<p class="note-3">{m.be_the_first_to_create_a()}</p>
 				</div>
 			{:else}
-				<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+				<div class="grid-box-6">
 					{#each questions as question}
-						<Card.Root
-							class="bg-card hover:bg-card/90 pointer-coarse:active:scale-[0.98] pointer-coarse:active:bg-muted/40 flex cursor-pointer flex-col overflow-hidden transition-all"
-							onclick={() => goto(`/hopium/${question.id}`)}
+						<Card.Root class="hopium-card"
+							onclick={onSurface(() => goto(`/hopium/${question.id}`))}
 						>
-							<Card.Header class="pb-4">
-								<div class="flex items-start justify-between gap-3">
-									<div class="min-w-0 flex-1">
-										<h3 class="break-words text-lg font-medium">
-											{question.question}
+							<Card.Header>
+								<div class="bar-4">
+									<div class="sized">
+										<h3 class="title-3">
+											<a href="/hopium/{question.id}">{question.question}</a>
 										</h3>
 									</div>
 
-									<div class="flex shrink-0 flex-col items-end gap-2">
+									<div class="column-3">
 										{#if question.status === 'RESOLVED'}
 											<Badge
-												variant="destructive"
-												class="flex flex-shrink-0 items-center gap-1 {question.aiResolution
-													? 'bg-success/80!'
-													: ''}"
+												variant={question.aiResolution ? 'success' : 'destructive'}
+												class="hopium-badge"
 											>
 												{#if question.aiResolution}
-													<HugeiconsIcon icon={Tick01Icon} class="h-3 w-3" />
-													YES
+													<HugeiconsIcon icon={Tick01Icon} class="" />
+													{m.yes()}
 												{:else}
-													<HugeiconsIcon icon={Cancel01Icon} class="h-3 w-3" />
-													NO
+													<HugeiconsIcon icon={Cancel01Icon} class="" />
+													{m.no()}
 												{/if}
 											</Badge>
 										{:else if question.status === 'CANCELLED'}
 											<Badge
 												variant="outline"
-												class="text-muted-foreground border-muted-foreground flex flex-shrink-0 items-center gap-1"
+												class="hopium-badge-3"
 											>
-												<HugeiconsIcon icon={Cancel01Icon} class="h-3 w-3" />
-												SKIP
+												<HugeiconsIcon icon={Cancel01Icon} class="" />
+												{m.skip_2()}
 											</Badge>
 										{/if}
 
-										<!-- Probability Meter -->
-										<div class="relative flex h-12 w-16 items-end justify-center">
-											<svg class="h-10 w-16" viewBox="0 0 64 32">
-												<!-- Background arc -->
+										<div class="inline-box-10">
+											<svg class="icon-4" viewBox="0 0 64 32">
 												<path
 													d="M 8 28 A 24 24 0 0 1 56 28"
 													fill="none"
@@ -287,7 +280,6 @@
 													stroke-linecap="round"
 													opacity="0.3"
 												/>
-												<!-- Progress arc -->
 												<path
 													d="M 8 28 A 24 24 0 0 1 56 28"
 													fill="none"
@@ -297,53 +289,53 @@
 													stroke-dasharray={Math.PI * 24}
 													stroke-dashoffset={Math.PI * 24 -
 														(question.yesPercentage / 100) * Math.PI * 24}
-													class="transition-all duration-300 ease-in-out"
+													class="part-10"
 												/>
 											</svg>
-											<div class="absolute bottom-0 text-sm font-medium">
+											<div class="overlay">
 												{question.yesPercentage.toFixed(0)}%
 											</div>
 										</div>
 									</div>
 								</div>
 
-								<div class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-									<div class="flex items-center gap-1">
-										<HugeiconsIcon icon={Clock01Icon} class="h-3 w-3" />
+								<div class="inline-box-11">
+									<div class="inline-box-4">
+										<HugeiconsIcon icon={Clock01Icon} class="icon-12" />
 										{#if question.status === 'ACTIVE'}
 											{formatTimeUntil(question.resolutionDate).startsWith('Ended')
-												? 'Resolving'
-												: `${formatTimeUntil(question.resolutionDate)} remaining`}
+												? m.resolving()
+												: m.resolutiondate_remaining({ resolutionDate: formatTimeUntil(question.resolutionDate) })}
 										{:else}
-											Resolved {formatDateWithYear(question.resolvedAt || '')}
+											{m.resolved_resolvedat({ resolvedAt: formatDateWithYear(question.resolvedAt || '') })}
 										{/if}
 									</div>
 									<span>•</span>
-									<div class="flex items-center gap-1">
+									<div class="inline-box-4">
 										{formatValue(question.totalAmount)}
 									</div>
 									{#if question.requiresWebSearch}
 										<span>•</span>
-										<HugeiconsIcon icon={Globe02Icon} class="h-3 w-3 text-blue-500" />
+										<HugeiconsIcon icon={Globe02Icon} class="hopium-icon-12" />
 									{/if}
 								</div>
 
-								<div class="mt-2 mb-2 flex items-center gap-2 text-sm">
+								<div class="inline-box-12">
 									<HoverCard.Root>
 										<HoverCard.Trigger>
 											<button
-												class="flex cursor-pointer items-center gap-2 text-left hover:underline"
+												class="button-3"
 											>
-												<Avatar.Root class="h-5 w-5">
+												<Avatar.Root class="icon-20">
 													<Avatar.Image
 														src={getPublicUrl(question.creator.image)}
 														alt={question.creator.name}
 													/>
-													<Avatar.Fallback class="text-xs"
+													<Avatar.Fallback class="copy-3"
 														>{question.creator.name.charAt(0)}</Avatar.Fallback
 													>
 												</Avatar.Root>
-												<span class="text-muted-foreground"
+												<span class="tone-muted"
 													><UserName
 														name={question.creator.name}
 														nameColor={question.creator.nameColor}
@@ -352,29 +344,28 @@
 												>
 											</button>
 										</HoverCard.Trigger>
-										<HoverCard.Content class="w-80">
+										<HoverCard.Content class="hover-card-content">
 											<UserProfilePreview userId={question.creator.id} />
 										</HoverCard.Content>
 									</HoverCard.Root>
 								</div>
 
-								<!-- User's bet amounts if they have any -->
 								{#if question.userBets && (question.userBets.yesAmount > 0 || question.userBets.noAmount > 0)}
-									<div class="text-muted-foreground flex items-center gap-4 text-sm">
-										<span>Your stakes:</span>
+									<div class="inline-box-13">
+										<span>{m.your_stakes()}</span>
 										{#if question.userBets.yesAmount > 0}
-											<div class="flex items-center gap-1">
-												<HugeiconsIcon icon={TradeUpIcon} class="h-3 w-3 text-green-600" />
-												<span class="text-green-600"
-													>YES: ${question.userBets.yesAmount.toFixed(2)}</span
+											<div class="inline-box-4">
+												<HugeiconsIcon icon={TradeUpIcon} class="hopium-icon-12-2" />
+												<span class="tone-up"
+													>{m.yes_yesamount({ yesAmount: question.userBets.yesAmount.toFixed(2) })}</span
 												>
 											</div>
 										{/if}
 										{#if question.userBets.noAmount > 0}
-											<div class="flex items-center gap-1">
-												<HugeiconsIcon icon={TradeDownIcon} class="h-3 w-3 text-red-600" />
-												<span class="text-red-600"
-													>NO: ${question.userBets.noAmount.toFixed(2)}</span
+											<div class="inline-box-4">
+												<HugeiconsIcon icon={TradeDownIcon} class="hopium-icon-12-3" />
+												<span class="tone-down"
+													>{m.no_noamount({ noAmount: question.userBets.noAmount.toFixed(2) })}</span
 												>
 											</div>
 										{/if}
@@ -388,3 +379,234 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	@media (width >= 40rem) {
+		:global(.hopium-dialog-content) {
+			max-width: 32rem;
+		}
+	}
+
+	.inline-box-9 {
+		margin-bottom: 1.5rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.center-3 {
+		display: inline-flex;
+		height: 2.25rem;
+		width: fit-content;
+		align-items: center;
+		justify-content: center;
+		border-radius: var(--radius);
+		background-color: var(--muted);
+		padding: 3px;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-5 {
+		display: grid;
+		width: 100%;
+		max-width: 28rem;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	:global(.hopium-button) {
+		display: inline-flex;
+		height: calc(100% - 1px);
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: transparent;
+		padding-inline: 0.5rem;
+		padding-block: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		white-space: nowrap;
+		color: var(--foreground);
+		transition-property: color,box-shadow;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	:global(.hopium-button:focus-visible) {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		outline-style: solid;
+		outline-width: 1px;
+		outline-color: var(--ring);
+	}
+
+	:global(.hopium-button:disabled) {
+		pointer-events: none;
+		opacity: 50%;
+	}
+
+	:global(.hopium-button[data-state="active"]) {
+		background-color: var(--background);
+		color: var(--foreground);
+		box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	}
+
+	.part-9 {
+		flex: 1;
+		outline-style: none;
+	}
+
+	.grid-box-6 {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-6 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	:global(.hopium-card) {
+		display: flex;
+		cursor: pointer;
+		flex-direction: column;
+	}
+
+	@media (hover: hover) {
+		:global(.hopium-card:hover) {
+			background-color: var(--muted);
+		}
+	}
+
+	.title-3 {
+		font-size: 1.125rem;
+		line-height: 1.5556;
+		font-weight: 500;
+		overflow-wrap: break-word;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.5rem;
+	}
+
+	:global(.hopium-badge) {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	:global(.hopium-badge-3) {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+		border-color: var(--muted-foreground);
+		color: var(--muted-foreground);
+	}
+
+	.inline-box-10 {
+		position: relative;
+		display: flex;
+		height: 3rem;
+		width: 4rem;
+		align-items: flex-end;
+		justify-content: center;
+	}
+
+	.icon-4 {
+		height: 2.5rem;
+		width: 4rem;
+	}
+
+	.part-10 {
+		transition-property: all;
+		transition-duration: 300ms;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.overlay {
+		position: absolute;
+		bottom: 0;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+	}
+
+	.inline-box-11 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.hopium-icon-12) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: var(--info);
+	}
+
+	.inline-box-12 {
+		margin-top: 0.5rem;
+		margin-bottom: 0.5rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.button-3 {
+		display: flex;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.5rem;
+		text-align: left;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			text-decoration-line: underline;
+		}
+	}
+
+	.inline-box-13 {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.hopium-icon-12-2) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: var(--success);
+	}
+
+	:global(.hopium-icon-12-3) {
+		height: 0.75rem;
+		width: 0.75rem;
+		color: var(--destructive);
+	}
+
+</style>

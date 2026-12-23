@@ -147,10 +147,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			})
 			.where(eq(user.id, currentUser.id));
 
-		checkAndAwardAchievements(userId, ['streaks'], {
-			newStreak,
-			totalRewardsClaimed: newTotalRewards
-		});
+		checkAndAwardAchievements(userId, ['streaks']);
 
 		return json({
 			success: true,

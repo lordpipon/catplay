@@ -12,9 +12,37 @@ import {
 	commentLike,
 	promoCodeRedemption,
 	promoCode,
-	session as sessionTable
+	session as sessionTable,
+	account,
+	passkey,
+	apikey,
+	notifications,
+	gemTransactions,
+	userInventory,
+	userAchievement,
+	userBlock,
+	userFollow,
+	profileReaction,
+	groups,
+	groupMember,
+	groupJoinRequest,
+	groupWallPost,
+	groupTreasuryTx,
+	lotteryTicket,
+	weeklyLotteryTicket,
+	battlepassProgress,
+	questProgress,
+	friendship,
+	directMessage,
+	chatMessage,
+	chatChannelMember,
+	userStake,
+	pushSubscription,
+	seasonParticipant,
+	seasonTrophy,
+	userWatchlist
 } from '$lib/server/db/schema';
-import { eq, and, lte } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { SITE_NAME } from '$lib/site';
 
 function filename(userId: number) {
@@ -105,7 +133,7 @@ export async function GET({ request }) {
 				ipAddress: sessionTable.ipAddress, userAgent: sessionTable.userAgent
 			})
 			.from(sessionTable)
-			.where(and(eq(sessionTable.userId, userId), lte(sessionTable.expiresAt, new Date())));
+			.where(eq(sessionTable.userId, userId));
 
 		const createdCoins = await db
 			.select({
@@ -120,10 +148,80 @@ export async function GET({ request }) {
 		const createdQuestions = await db.select().from(predictionQuestion)
 			.where(eq(predictionQuestion.creatorId, userId));
 
+		const own = (table: any, column = table.userId) =>
+			db.select().from(table).where(eq(column, userId));
+		// Credentials stay out of the file: anyone holding it could sign in as this user
+		const [linkedAccounts, passkeys, apiKeys, pushSubscriptions] = await Promise.all([
+			db
+				.select({
+					provider: account.providerId,
+					accountId: account.accountId,
+					scope: account.scope,
+					createdAt: account.createdAt
+				})
+				.from(account)
+				.where(eq(account.userId, userId)),
+			db
+				.select({ name: passkey.name, deviceType: passkey.deviceType, createdAt: passkey.createdAt })
+				.from(passkey)
+				.where(eq(passkey.userId, userId)),
+			db
+				.select({ name: apikey.name, start: apikey.start, createdAt: apikey.createdAt })
+				.from(apikey)
+				.where(eq(apikey.userId, userId)),
+			db
+				.select({ endpoint: pushSubscription.endpoint, createdAt: pushSubscription.createdAt })
+				.from(pushSubscription)
+				.where(eq(pushSubscription.userId, userId))
+		]);
+		const [
+			notificationList, gemPurchases, inventory, achievements, blockedUsers, following, followers,
+			reactionsGiven, ownedGroups, groupMemberships, groupJoinRequests, groupPosts, groupTreasury,
+			lotteryTickets, weeklyLotteryTickets, battlepass, quests, friendships, directMessages,
+			chatMessages, chatMemberships, stakes, seasons, seasonTrophies, watchlist
+		] = await Promise.all([
+			own(notifications),
+			own(gemTransactions),
+			own(userInventory),
+			own(userAchievement),
+			own(userBlock, userBlock.blockerId),
+			own(userFollow, userFollow.followerId),
+			own(userFollow, userFollow.followingId),
+			own(profileReaction, profileReaction.reactorUserId),
+			own(groups, groups.ownerId),
+			own(groupMember),
+			own(groupJoinRequest),
+			own(groupWallPost),
+			own(groupTreasuryTx),
+			own(lotteryTicket),
+			own(weeklyLotteryTicket),
+			own(battlepassProgress),
+			own(questProgress),
+			db
+				.select()
+				.from(friendship)
+				.where(or(eq(friendship.requesterId, userId), eq(friendship.addresseeId, userId))),
+			db
+				.select()
+				.from(directMessage)
+				.where(or(eq(directMessage.senderId, userId), eq(directMessage.recipientId, userId))),
+			own(chatMessage, chatMessage.senderId),
+			own(chatChannelMember),
+			own(userStake),
+			own(seasonParticipant),
+			own(seasonTrophy),
+			own(userWatchlist)
+		]);
+
 		const exportData = {
 			exportInfo: { userId, exportedAt: new Date().toISOString(), dataType: 'complete_user_data' },
 			user: userData[0], transactions, portfolio, predictionBets, comments,
-			commentLikes, promoCodeRedemptions: promoRedemptions, sessions, createdCoins, createdQuestions
+			commentLikes, promoCodeRedemptions: promoRedemptions, sessions, createdCoins, createdQuestions,
+			linkedAccounts, passkeys, apiKeys, pushSubscriptions, notifications: notificationList,
+			gemPurchases, inventory, achievements, blockedUsers, following, followers, reactionsGiven,
+			ownedGroups, groupMemberships, groupJoinRequests, groupPosts, groupTreasury, lotteryTickets,
+			weeklyLotteryTickets, battlepass, quests, friendships, directMessages, chatMessages,
+			chatMemberships, stakes, seasons, seasonTrophies, watchlist
 		};
 
 		// drizzle bigint columns (e.g. user.flags) are not JSON-serializable

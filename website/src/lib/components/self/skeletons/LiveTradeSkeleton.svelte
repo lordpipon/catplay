@@ -2,46 +2,226 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 </script>
 
-<Skeleton class="h-6 w-20 rounded-full sm:ml-auto" />
+<Skeleton class="live-trade-skeleton-skeleton" />
 
-<!-- Trade items skeleton -->
 {#each Array(8) as _}
 	<div
-		class="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+		class="column-3"
 	>
-		<div class="flex items-center gap-3 sm:gap-4">
-			<div class="min-w-0 flex-1">
-				<div class="flex flex-wrap items-center gap-1 sm:gap-2">
-					<!-- Coin icon and symbol -->
-					<div class="flex items-center gap-1.5">
-						<Skeleton class="h-5 w-5 rounded-full sm:h-6 sm:w-6" />
-						<Skeleton class="h-4 w-20 sm:h-5 sm:w-24" />
+		<div class="inline-box-9">
+			<div class="sized">
+				<div class="inline-box-10">
+					<div class="inline-box-11">
+						<Skeleton class="live-trade-skeleton-skeleton-2" />
+						<Skeleton class="live-trade-skeleton-skeleton-3" />
 					</div>
-					<!-- "bought by" / "sold by" text -->
-					<Skeleton class="h-3 w-12 sm:h-4 sm:w-16" />
-					<!-- User avatar and username -->
-					<div class="flex items-center gap-1">
-						<Skeleton class="h-4 w-4 rounded-full sm:h-5 sm:w-5" />
-						<Skeleton class="h-3 w-16 sm:h-4 sm:w-20" />
+					<Skeleton class="live-trade-skeleton-skeleton-4" />
+					<div class="inline-box-4">
+						<Skeleton class="live-trade-skeleton-skeleton-5" />
+						<Skeleton class="live-trade-skeleton-skeleton-6" />
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<div class="flex items-center justify-between gap-2">
-			<!-- Trade type and value -->
-			<div class="flex items-center gap-2">
-				<Skeleton class="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-				<Skeleton class="h-4 w-8 sm:h-4 sm:w-10" />
-				<Skeleton class="h-4 w-1" />
-				<Skeleton class="h-4 w-12 sm:h-4 sm:w-16" />
+		<div class="bar-7">
+			<div class="inline-box">
+				<Skeleton class="live-trade-skeleton-skeleton-7" />
+				<Skeleton class="live-trade-skeleton-skeleton-8" />
+				<Skeleton class="live-trade-skeleton-skeleton-9" />
+				<Skeleton class="live-trade-skeleton-skeleton-10" />
 			</div>
 
-			<!-- Timestamp -->
-			<div class="flex items-center gap-1">
-				<Skeleton class="h-3 w-3 sm:h-4 sm:w-4" />
-				<Skeleton class="h-3 w-12 sm:h-4 sm:w-16" />
+			<div class="inline-box-4">
+				<Skeleton class="live-trade-skeleton-skeleton-11" />
+				<Skeleton class="live-trade-skeleton-skeleton-4" />
 			</div>
 		</div>
 	</div>
 {/each}
+
+<style>
+	:global(.live-trade-skeleton-skeleton) {
+		height: 1.5rem;
+		width: 5rem;
+		border-radius: 9999px;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton) {
+			margin-left: auto;
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		.column-3 {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+			padding: 1rem;
+		}
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-9 {
+			gap: 1rem;
+		}
+	}
+
+	.inline-box-10 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-10 {
+			gap: 0.5rem;
+		}
+	}
+
+	.inline-box-11 {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	:global(.live-trade-skeleton-skeleton-2) {
+		height: 1.25rem;
+		width: 1.25rem;
+		border-radius: 9999px;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-2) {
+			height: 1.5rem;
+			width: 1.5rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-3) {
+		height: 1rem;
+		width: 5rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-3) {
+			height: 1.25rem;
+			width: 6rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-4) {
+		height: 0.75rem;
+		width: 3rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-4) {
+			height: 1rem;
+			width: 4rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-5) {
+		height: 1rem;
+		width: 1rem;
+		border-radius: 9999px;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-5) {
+			height: 1.25rem;
+			width: 1.25rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-6) {
+		height: 0.75rem;
+		width: 4rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-6) {
+			height: 1rem;
+			width: 5rem;
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	:global(.live-trade-skeleton-skeleton-7) {
+		height: 0.875rem;
+		width: 0.875rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-7) {
+			height: 1rem;
+			width: 1rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-8) {
+		height: 1rem;
+		width: 2rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-8) {
+			height: 1rem;
+			width: 2.5rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-9) {
+		height: 1rem;
+		width: 0.25rem;
+	}
+
+	:global(.live-trade-skeleton-skeleton-10) {
+		height: 1rem;
+		width: 3rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-10) {
+			height: 1rem;
+			width: 4rem;
+		}
+	}
+
+	:global(.live-trade-skeleton-skeleton-11) {
+		height: 0.75rem;
+		width: 0.75rem;
+	}
+
+	@media (width >= 40rem) {
+		:global(.live-trade-skeleton-skeleton-11) {
+			height: 1rem;
+			width: 1rem;
+		}
+	}
+</style>

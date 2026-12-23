@@ -192,7 +192,7 @@ export async function GET({ params, url }) {
 					timestamp: transaction.timestamp
 				})
 				.from(transaction)
-				.where(and(eq(transaction.coinId, coinData.id), gte(transaction.timestamp, sinceDate)))
+				.where(and(eq(transaction.coinId, coinData.id), gte(transaction.timestamp, sinceDate), eq(transaction.viaPromo, false)))
 				.orderBy(desc(transaction.timestamp))
 				.limit(5000)
 		]);
@@ -226,7 +226,7 @@ export async function GET({ params, url }) {
 							timestamp: transaction.timestamp
 						})
 						.from(transaction)
-						.where(and(eq(transaction.coinId, coinData.id), gte(transaction.timestamp, sinceDate)))
+						.where(and(eq(transaction.coinId, coinData.id), gte(transaction.timestamp, sinceDate), eq(transaction.viaPromo, false)))
 						.orderBy(desc(transaction.timestamp))
 						.limit(5000)
 				]);

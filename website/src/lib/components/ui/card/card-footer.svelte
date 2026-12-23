@@ -13,8 +13,21 @@
 <div
 	bind:this={ref}
 	data-slot="card-footer"
-	class={cn('flex items-center px-6 [.border-t]:pt-6', className)}
+	class={cn('card-footer-inline', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.card-footer-inline) {
+			display: flex;
+			align-items: center;
+		}
+
+		:global(.card-footer-inline:is(.border-t)) {
+			padding-top: 1rem;
+		}
+	}
+</style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { translateText } from '$lib/i18n';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
@@ -72,11 +74,11 @@
 
 		try {
 			const response = await fetch('/api/prestige');
-			if (!response.ok) throw new Error('Failed to fetch prestige data');
+			if (!response.ok) throw new Error(m.failed_to_fetch_prestige_data());
 			prestigeData = await response.json();
 		} catch (e) {
 			console.error('Failed to fetch prestige data:', e);
-			toast.error('Failed to load prestige data');
+			toast.error(m.failed_to_load_prestige_data());
 		}
 	}
 
@@ -97,17 +99,17 @@
 			const result = await response.json();
 
 			if (!response.ok) {
-				throw new Error(result.message || 'Failed to prestige');
+				throw new Error(result.message || m.failed_to_prestige());
 			}
 
 			haptic.trigger('heavy');
-			toast.success(`Congratulations! You've reached ${prestigeName}!`);
+			toast.success(m.congratulations_youve_reached_prestigename({ prestigeName: translateText(prestigeName ?? '') }));
 			await fetchPrestigeData();
 		} catch (err) {
-			const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+			const errorMessage = err instanceof Error ? err.message : m.an_error_occurred();
 			error = errorMessage;
 			haptic.trigger('error');
-			toast.error(errorMessage);
+			toast.error(translateText(errorMessage));
 		} finally {
 			isPrestiging = false;
 			showConfirmDialog = false;
@@ -132,142 +134,137 @@
 </script>
 
 <SEO
-	title="Prestige - Catplay"
+	title={m.prestige_catplay()}
 	description="Advance your trading status and reset your progress for prestige rewards in the Catplay cryptocurrency simulation."
 	noindex={true}
 />
 
 <SignInConfirmDialog bind:open={shouldSignIn} />
 
-<!-- Prestige Confirmation Dialog -->
 <Dialog.Root bind:open={showConfirmDialog}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="dialog-content">
 		<Dialog.Header>
-			<Dialog.Title class="flex items-center gap-2">
-				<HugeiconsIcon icon={Alert02Icon} class="text-destructive h-5 w-5" />
-				Confirm
+			<Dialog.Title class="inline-box">
+				<HugeiconsIcon icon={Alert02Icon} class="prestige-icon-20" />
+				{m.confirm()}
 			</Dialog.Title>
 			<Dialog.Description>
-				This action is permanent and cannot be undone. Please review the consequences carefully.
+				{m.this_action_is_permanent_and_cannot()}
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="space-y-4">
+		<div class="card-content-2">
 			<Alert variant="destructive">
-				<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
+				<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
 				<AlertDescription>
-					<strong>You will lose:</strong>
-					<ul class="mt-2 list-disc space-y-1 pl-4">
-						<li>Cash balance: {formatValue(currentBalance)}</li>
+					<strong>{m.you_will_lose()}</strong>
+					<ul class="prestige-list">
+						<li>{m.cash_balance_currentbalance({ currentBalance: formatValue(currentBalance) })}</li>
 						{#if holdingsValue > 0}
-							<li>All coin holdings worth {formatValue(holdingsValue)}</li>
+							<li>{m.all_coin_holdings_worth_holdingsvalue({ holdingsValue: formatValue(holdingsValue) })}</li>
 						{/if}
-						<li>Total portfolio value: {formatValue(totalValue)}</li>
+						<li>{m.total_portfolio_value_totalvalue({ totalValue: formatValue(totalValue) })}</li>
 					</ul>
-					<strong class="mt-2 block text-green-600">You will gain:</strong>
-					<ul class="mt-1 list-disc space-y-1 pl-4">
-						<li>More money in daily rewards</li>
-						<li>A daily reward cooldown reset (streak preserved)</li>
-						<li>Prestige badge and status</li>
+					<strong class="strong">{m.you_will_gain()}</strong>
+					<ul class="prestige-list-2">
+						<li>{m.more_money_in_daily_rewards()}</li>
+						<li>{m.a_daily_reward_cooldown_reset_streak()}</li>
+						<li>{m.prestige_badge_and_status()}</li>
 					</ul>
-					We will automatically sell all your coin holdings.
+					{m.we_will_automatically_sell_all_your()}
 				</AlertDescription>
 			</Alert>
 
-			<div class="space-y-2">
-				<Label for="confirmation" class="text-sm font-medium">Type "PRESTIGE" to confirm:</Label>
+			<div class="stack">
+				<Label for="confirmation" class="user-name">{m.type_prestige_to_confirm()}</Label>
 				<Input
 					id="confirmation"
 					bind:value={confirmationText}
-					placeholder="Type PRESTIGE here"
-					class="uppercase"
+					placeholder={m.type_prestige_here()}
+					class="prestige-input"
 				/>
 			</div>
 		</div>
 
 		<Dialog.Footer>
-			<Button variant="ghost" onclick={closeConfirmDialog}>Cancel</Button>
+			<Button variant="ghost" onclick={closeConfirmDialog}>{m.cancel()}</Button>
 			<Button onclick={handlePrestige} disabled={!canConfirmPrestige || isPrestiging}>
 				{#if isPrestiging}
-					<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-					Advancing...
+					<HugeiconsIcon icon={Loading03Icon} class="icon" />
+					{m.advancing()}
 				{:else}
-					Proceed
+					{m.proceed()}
 				{/if}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
 
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
-	<header class="mb-8">
-		<div class="text-center">
-			<div class="mb-2 flex items-center justify-center gap-3">
-				<HugeiconsIcon icon={StarIcon} class="h-8 w-8 text-yellow-500" />
-				<h1 class="text-3xl font-bold">Prestige</h1>
+<div class="page">
+	<header class="header">
+		<div>
+			<div class="input">
+				<h1>{m.prestige()}</h1>
 			</div>
-			<p class="text-muted-foreground mb-6">Reset your progress to advance your trading status</p>
+			<p class="note-3">{m.reset_your_progress_to_advance_your()}</p>
 		</div>
 	</header>
 
 	{#if loading}
 		<PrestigeSkeleton />
 	{:else if !userData}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">Sign in to prestige</div>
-				<p class="text-muted-foreground mb-4 text-sm">You need an account to prestige</p>
-				<Button onclick={() => (shouldSignIn = true)}>Sign In</Button>
+		<div class="center">
+			<div class="part-2">
+				<div class="note-4">{m.sign_in_to_prestige()}</div>
+				<p class="note-7">{m.you_need_an_account_to_prestige()}</p>
+				<Button onclick={() => (shouldSignIn = true)}>{m.sign_in()}</Button>
 			</div>
 		</div>
 	{:else}
-		<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-			<!-- Main Content Column -->
-			<div class="flex flex-col lg:col-span-2">
-				<!-- How -->
-				<Card.Root class="mb-6 gap-1">
-					<Card.Header class="pb-2">
-						<Card.Title class="text-base">How</Card.Title>
+		<div class="grid-box-4">
+			<div class="column-3">
+				<Card.Root class="prestige-card">
+					<Card.Header>
+						<Card.Title>{m.how()}</Card.Title>
 					</Card.Header>
-					<Card.Content class="space-y-4">
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-							<div class="flex gap-3">
+					<Card.Content class="card-content-2">
+						<div class="grid-box-5">
+							<div class="inline-box-5">
 								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+									class="center-3"
 								>
 									1
 								</div>
 								<div>
-									<p class="font-medium">Meet Requirements</p>
-									<p class="text-muted-foreground text-sm">
-										Accumulate enough cash to afford the prestige cost
+									<p class="copy-2">{m.meet_requirements()}</p>
+									<p class="note">
+										{m.accumulate_enough_cash_to_afford_the()}
 									</p>
 								</div>
 							</div>
-							<div class="flex gap-3">
+							<div class="inline-box-5">
 								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+									class="center-3"
 								>
 									2
 								</div>
 								<div>
-									<p class="font-medium">Reset Progress</p>
-									<p class="text-muted-foreground text-sm">
-										All cash and holdings are erased, but history remains
+									<p class="copy-2">{m.reset_progress()}</p>
+									<p class="note">
+										{m.all_cash_and_holdings_are_erased()}
 									</p>
 								</div>
 							</div>
-							<div class="flex gap-3">
+							<div class="inline-box-5">
 								<div
-									class="bg-primary/10 text-primary flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+									class="center-3"
 								>
 									3
 								</div>
 								<div>
-									<p class="font-medium">Gain Status</p>
-									<p class="text-muted-foreground text-sm">
-										Earn an exclusive prestige title, enhanced daily rewards, and reset your daily
-										reward cooldown (streak preserved)
+									<p class="copy-2">{m.gain_status()}</p>
+									<p class="note">
+										{m.earn_an_exclusive_prestige_title_enhanced()}
 									</p>
 								</div>
 							</div>
@@ -276,49 +273,43 @@
 				</Card.Root>
 
 				{#if !hasMaxPrestige}
-					<!-- Prestige Requirements -->
-					<Card.Root class="flex flex-1 flex-col gap-1">
+					<Card.Root class="prestige-card-2">
 						<Card.Header>
-							<Card.Title class="flex items-center gap-2">
-								<HugeiconsIcon icon={StarIcon} class="h-5 w-5" />
-								Progress
-							</Card.Title>
+							<Card.Title>{m.progress()}</Card.Title>
 						</Card.Header>
-						<Card.Content class="flex flex-1 flex-col space-y-6">
-							<!-- Progress Section -->
-							<div class="space-y-6">
-								<div class="space-y-2">
-									<div class="flex items-center justify-between text-sm">
-										<span class="font-medium">Progress to {prestigeName}</span>
-										<span class="font-mono">{progressPercentage.toFixed(1)}%</span>
+						<Card.Content class="prestige-card-content">
+							<div class="card-content-3">
+								<div class="stack">
+									<div class="bar-7">
+										<span class="copy-2">{m.progress_to_prestigename({ prestigeName: translateText(prestigeName ?? '') })}</span>
+										<span class="badge">{progressPercentage.toFixed(1)}%</span>
 									</div>
-									<Progress value={progressPercentage} class="h-2" />
+									<Progress aria-label={m.progress()} value={progressPercentage} class="prestige-progress" />
 								</div>
 
-								<!-- Financial Details Table -->
-								<div class="overflow-hidden rounded-xl border">
-									<table class="w-full text-sm">
-										<tbody class="divide-y">
+								<div class="part-9">
+									<table class="table-box">
+										<tbody class="part-8">
 											<tr>
-												<td class="text-muted-foreground px-3 py-2 font-medium">Required:</td>
-												<td class="px-3 py-2 text-right font-mono font-bold">
+												<td class="cell">{m.required()}</td>
+												<td class="cell-2">
 													{formatValue(prestigeCost || 0)}
 												</td>
 											</tr>
 											<tr>
-												<td class="text-muted-foreground px-3 py-2 font-medium">Your Cash:</td>
+												<td class="cell">{m.your_cash()}</td>
 												<td
-													class="px-3 py-2 text-right font-mono font-bold"
-													class:text-green-600={canAfford}
-													class:text-red-600={!canAfford}
+													class="cell-2"
+													class:tone-up-2={canAfford}
+													class:tone-down-2={!canAfford}
 												>
 													{formatValue(currentBalance)}
 												</td>
 											</tr>
 											{#if !canAfford}
 												<tr>
-													<td class="text-muted-foreground px-3 py-2 font-medium">Still needed:</td>
-													<td class="px-3 py-2 text-right font-mono font-bold text-red-600">
+													<td class="cell">{m.still_needed()}</td>
+													<td class="cell-3">
 														{formatValue(amountNeeded)}
 													</td>
 												</tr>
@@ -329,79 +320,73 @@
 							</div>
 
 							{#if !canAfford}
-								<Label>Tip: sell coin holdings</Label>
+								<Label>{m.tip_sell_coin_holdings()}</Label>
 							{:else}
 								<Alert variant="destructive">
-									<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
-									<AlertDescription>Prestiging is permanent and cannot be undone!</AlertDescription>
+									<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
+									<AlertDescription>{m.prestiging_is_permanent_and_cannot_be()}</AlertDescription>
 								</Alert>
 							{/if}
 
-							<!-- Prestige Button -->
 							<Button
 								onclick={canAfford ? openConfirmDialog : undefined}
 								disabled={!canAfford || isPrestiging}
-								class="w-full"
+								class="button"
 								size="lg"
 								variant={canAfford ? 'default' : 'secondary'}
 							>
 								{#if isPrestiging}
-									<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-									Advancing to {prestigeName}...
+									<HugeiconsIcon icon={Loading03Icon} class="icon" />
+									{m.advancing_to_prestigename({ prestigeName: translateText(prestigeName ?? '') })}
 								{:else if !canAfford}
-									Need {formatValue(amountNeeded)} more to prestige
+									{m.need_amountneeded_more_to_prestige({ amountNeeded: formatValue(amountNeeded) })}
 								{:else}
-									Let's go
+									{m.lets_go()}
 								{/if}
 							</Button>
 						</Card.Content>
 					</Card.Root>
 				{:else}
-					<!-- Max Prestige Card -->
-					<Card.Root class="flex flex-1 flex-col gap-1">
-						<Card.Content class="py-16 text-center">
-							<HugeiconsIcon icon={StarIcon} class="mx-auto mb-6 h-20 w-20 text-yellow-500" />
-							<h3 class="mb-3 text-2xl font-bold">You're a star!</h3>
-							<p class="text-muted-foreground">
-								You have reached the highest prestige level available.
+					<Card.Root class="prestige-card-2">
+						<Card.Content class="spaced-3">
+							<HugeiconsIcon icon={StarIcon} class="prestige-icon-80" />
+							<h3 class="title-3">{m.youre_a_star()}</h3>
+							<p class="tone-muted">
+								{m.you_have_reached_the_highest_prestige()}
 							</p>
 						</Card.Content>
 					</Card.Root>
 				{/if}
 
-				<!-- Error Messages -->
 				{#if error}
-					<Alert class="mt-6">
-						<HugeiconsIcon icon={Alert02Icon} class="h-4 w-4" />
-						<AlertDescription class="text-red-600">
-							{error}
+					<Alert class="prestige-alert">
+						<HugeiconsIcon icon={Alert02Icon} class="icon-16" />
+						<AlertDescription class="tone-down">
+							{translateText(error)}
 						</AlertDescription>
 					</Alert>
 				{/if}
 			</div>
 
-			<!-- Right Column - Info -->
-			<div class="flex flex-col space-y-4">
-				<!-- Profile Preview Card -->
+			<div class="column">
 				{#if userData}
-					<Card.Root class="flex-1 gap-1">
-						<Card.Header class="pb-2">
-							<Card.Title class="text-base">Preview</Card.Title>
+					<Card.Root class="prestige-card-3">
+						<Card.Header>
+							<Card.Title>{m.preview()}</Card.Title>
 						</Card.Header>
-						<Card.Content class="space-y-4">
-							<!-- Current Profile -->
-							<div class="space-y-2">
-								<Label class="text-muted-foreground text-xs">Current</Label>
-								<div class="flex items-center gap-3 rounded-lg border p-3">
-									<Avatar.Root class="h-10 w-10 shrink-0">
+						<Card.Content class="card-content-2">
+							<div class="stack">
+								<Label class="fine-print">{m.current()}</Label>
+								<div class="inline-box-9">
+									<Avatar.Root class="prestige-avatar">
 										<Avatar.Image src={getPublicUrl(userData.image)} alt={userData.name} />
-										<Avatar.Fallback class="text-sm"
+										<Avatar.Fallback class="title"
 											>{userData.name?.charAt(0) || '?'}</Avatar.Fallback
 										>
 									</Avatar.Root>
-									<div class="min-w-0 flex-1">
-										<div class="flex min-w-0 items-center gap-2">
-											<h4 class="truncate text-sm font-medium">{userData.name}</h4>
+									<div class="sized">
+										<div class="inline-box-6">
+											<h4 class="ellipsis">{userData.name}</h4>
 											<ProfileBadges
 												user={{
 													...userData,
@@ -417,26 +402,25 @@
 												size="sm"
 											/>
 										</div>
-										<p class="text-muted-foreground truncate text-xs">@{userData.username}</p>
+										<p class="fine-print-2">@{userData.username}</p>
 									</div>
 								</div>
 							</div>
 
-							<!-- Prestige Preview -->
-							<div class="space-y-2">
-								<Label class="text-muted-foreground text-xs">After</Label>
+							<div class="stack">
+								<Label class="fine-print">{m.after()}</Label>
 								<div
-									class="flex items-center gap-3 rounded-lg border-2 border-yellow-500/30 bg-yellow-50/50 p-3 dark:bg-yellow-950/20"
+									class="prestige-inline"
 								>
-									<Avatar.Root class="h-10 w-10 shrink-0">
+									<Avatar.Root class="prestige-avatar">
 										<Avatar.Image src={getPublicUrl(userData.image)} alt={userData.name} />
-										<Avatar.Fallback class="text-sm"
+										<Avatar.Fallback class="title"
 											>{userData.name?.charAt(0) || '?'}</Avatar.Fallback
 										>
 									</Avatar.Root>
-									<div class="min-w-0 flex-1">
-										<div class="flex min-w-0 items-center gap-2">
-											<h4 class="truncate text-sm font-medium">{userData.name}</h4>
+									<div class="sized">
+										<div class="inline-box-6">
+											<h4 class="ellipsis">{userData.name}</h4>
 											<ProfileBadges
 												user={{
 													...userData,
@@ -452,19 +436,18 @@
 												size="sm"
 											/>
 										</div>
-										<p class="text-muted-foreground truncate text-xs">@{userData.username}</p>
+										<p class="fine-print-2 after-name">@{userData.username}</p>
 									</div>
 								</div>
 							</div>
-							<p class="text-xs">You also get 25% more daily rewards.</p>
+							<p class="copy-3">{m.you_also_get_25_more_daily()}</p>
 						</Card.Content>
 					</Card.Root>
 				{/if}
 
-				<!-- All Prestige Levels -->
-				<Card.Root class="flex-1 gap-1">
-					<Card.Header class="pb-2">
-						<Card.Title class="text-base">Levels</Card.Title>
+				<Card.Root class="prestige-card-3">
+					<Card.Header>
+						<Card.Title>{m.levels()}</Card.Title>
 					</Card.Header>
 					<Card.Content>
 						{#each Object.entries(PRESTIGE_COSTS) as [level, cost]}
@@ -472,25 +455,25 @@
 							{@const isCurrentNext = levelNum === nextPrestige && !hasMaxPrestige}
 							{@const isAchieved = levelNum <= currentPrestige}
 							<div
-								class="flex items-center justify-between py-1"
-								class:opacity-50={!isAchieved && !isCurrentNext}
+								class="bar-8"
+								class:dimmed={!isAchieved && !isCurrentNext}
 							>
-								<div class="flex items-center gap-2">
+								<div class="inline-box">
 									{#if isAchieved}
 										<HugeiconsIcon
 											icon={StarIcon}
-											class="h-4 w-4 {PRESTIGE_COLORS[levelNum as 1] as string}"
+											class="icon-16 {PRESTIGE_COLORS[levelNum as 1] as string}"
 										/>
 									{:else if isCurrentNext}
-										<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4 text-blue-500" />
+										<HugeiconsIcon icon={ArrowRight01Icon} class="prestige-icon-16" />
 									{:else}
-										<div class="h-4 w-4"></div>
+										<div class="icon-16"></div>
 									{/if}
-									<span class="text-sm font-medium" class:text-yellow-600={isAchieved}>
+									<span class="user-name" class:prestige-tone-warning={isAchieved}>
 										{PRESTIGE_NAMES[levelNum as keyof typeof PRESTIGE_NAMES]}
 									</span>
 								</div>
-								<span class="font-mono text-xs">{formatValue(cost)}</span>
+								<span class="copy-11">{formatValue(cost)}</span>
 							</div>
 						{/each}
 					</Card.Content>
@@ -501,7 +484,245 @@
 </div>
 
 <style>
-	.container {
-		min-height: calc(100vh - 4rem);
+	/* Sits on the gold preview box. */
+	.after-name {
+		color: inherit;
 	}
+
+	:global(.prestige-icon-20) {
+		height: 1.25rem;
+		width: 1.25rem;
+		color: var(--destructive);
+	}
+
+	:global(.prestige-list) {
+		margin-top: 0.5rem;
+		list-style-type: disc;
+		padding-left: 1rem;
+	}
+
+	:global(:where(.prestige-list > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	.strong {
+		margin-top: 0.5rem;
+		display: block;
+		color: var(--success);
+	}
+
+	:global(.prestige-list-2) {
+		margin-top: 0.25rem;
+		list-style-type: disc;
+		padding-left: 1rem;
+	}
+
+	:global(:where(.prestige-list-2 > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	:global(.prestige-input) {
+		text-transform: uppercase;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+	}
+
+	@media (width >= 64rem) {
+		.column-3 {
+			grid-column: span 2 / span 2;
+		}
+	}
+
+	:global(.prestige-card) {
+		margin-bottom: 1.5rem;
+		gap: 0.25rem;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.center-3 {
+		display: flex;
+		height: 1.5rem;
+		width: 1.5rem;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		color: var(--primary);
+	}
+
+	:global(.prestige-card-2) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	:global(.prestige-card-content) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	:global(:where(.prestige-card-content > :not(:last-child))) {
+		margin-bottom: 1.5rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	:global(.prestige-progress) {
+		height: 0.5rem;
+	}
+
+	.part-9 {
+		overflow: hidden;
+		border-radius: var(--radius-xl);
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.table-box {
+		width: 100%;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.cell {
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+		font-weight: 500;
+		color: var(--muted-foreground);
+	}
+
+	.cell-2 {
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+		text-align: right;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cell-3 {
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+		text-align: right;
+		font-weight: 700;
+		color: var(--destructive);
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.prestige-icon-80) {
+		margin-inline: auto;
+		margin-bottom: 1.5rem;
+		height: 5rem;
+		width: 5rem;
+		color: var(--warning);
+	}
+
+	.title-3 {
+		margin-bottom: 0.75rem;
+		font-size: 1.5rem;
+		line-height: 1.3333;
+		font-weight: 700;
+	}
+
+	:global(.prestige-alert) {
+		margin-top: 1.5rem;
+	}
+
+	:global(.prestige-card-3) {
+		flex: 1;
+		gap: 0.25rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+		padding: 0.75rem;
+	}
+
+	:global(.prestige-avatar) {
+		height: 2.5rem;
+		width: 2.5rem;
+		flex-shrink: 0;
+	}
+
+	:global(.prestige-inline) {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 2px;
+		border-color: color-mix(in oklab, var(--warning) 30%, transparent);
+		background-color: color-mix(in oklab, var(--warning) 50%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(.prestige-inline:is(.dark *)) {
+		background-color: color-mix(in oklab, var(--warning) 20%, transparent);
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-block: 0.25rem;
+	}
+
+	:global(.prestige-icon-16) {
+		height: 1rem;
+		width: 1rem;
+		color: var(--info);
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.tone-up-2 {
+		color: var(--success);
+	}
+
+	.tone-down-2 {
+		color: var(--destructive);
+	}
+
+	.dimmed {
+		opacity: 80%;
+	}
+
+	:global(.prestige-tone-warning) {
+		color: var(--warning);
+	}
+
 </style>

@@ -25,7 +25,13 @@ export async function calculate24hMetrics(coinId: number, currentPrice: number) 
 	const volumeData = await db
 		.select({ totalBaseCurrencyAmount: transaction.totalBaseCurrencyAmount })
 		.from(transaction)
-		.where(and(eq(transaction.coinId, coinId), gte(transaction.timestamp, twentyFourHoursAgo)));
+		.where(
+			and(
+				eq(transaction.coinId, coinId),
+				gte(transaction.timestamp, twentyFourHoursAgo),
+				eq(transaction.viaPromo, false)
+			)
+		);
 
 	const volume24h = volumeData.reduce((sum, tx) => sum + Number(tx.totalBaseCurrencyAmount), 0);
 

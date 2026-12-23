@@ -14,6 +14,16 @@
 	bind:ref
 	data-slot="sidebar-separator"
 	data-sidebar="separator"
-	class={cn('bg-sidebar-border mx-2 w-auto', className)}
+	class={cn('sidebar-separator-separator', className)}
 	{...restProps}
 />
+
+<style>
+	@layer components {
+		:global(.sidebar-separator-separator) {
+			margin-inline: 0.5rem;
+			width: auto;
+			background-color: var(--sidebar-border);
+		}
+	}
+</style>

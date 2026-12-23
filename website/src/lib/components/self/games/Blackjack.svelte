@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -118,7 +119,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Request failed');
+				throw new Error(errorData.error || m.request_failed());
 			}
 
 			const data: GameState = await response.json();
@@ -144,8 +145,8 @@
 
 			return data;
 		} catch (err) {
-			toast.error('Action failed', {
-				description: err instanceof Error ? err.message : 'Unknown error occurred'
+			toast.error(m.action_failed(), {
+				description: err instanceof Error ? err.message : m.unknown_error_occurred()
 			});
 			return null;
 		} finally {
@@ -201,23 +202,23 @@
 
 <Card>
 	<CardHeader>
-		<div class="flex items-start justify-between">
+		<div class="bar-7">
 			<div>
-				<CardTitle>Blackjack</CardTitle>
-				<CardDescription>Classic Vegas rules · Blackjack pays 3:2</CardDescription>
+				<CardTitle>{m.blackjack()}</CardTitle>
+				<CardDescription>{m.classic_vegas_rules_blackjack_pays_3()}</CardDescription>
 			</div>
-			<div class="text-right">
-				<p class="text-muted-foreground text-xs">Balance</p>
-				<p class="text-lg font-bold">{formatValue(balance)}</p>
+			<div class="part-4">
+				<p class="fine-print">{m.balance()}</p>
+				<p class="figure-3">{formatValue(balance)}</p>
 			</div>
 		</div>
 	</CardHeader>
 
-	<CardContent class="space-y-4 p-0">
+	<CardContent class="blackjack-card-content">
 		<div class="bj-table">
 			<div class="bj-zone">
 				<div class="bj-zone-label-row">
-					<span class="bj-zone-label">Dealer</span>
+					<span class="bj-zone-label">{m.dealer()}</span>
 					{#if gameState?.dealerValue !== null && gameState?.dealerValue !== undefined}
 						<span class="bj-score">{gameState.dealerValue}</span>
 					{/if}
@@ -255,23 +256,23 @@
 
 			<div class="bj-zone">
 				<div class="bj-zone-label-row">
-					<span class="bj-zone-label">You</span>
+					<span class="bj-zone-label">{m.you()}</span>
 				</div>
 				{#if gameState}
-					<div class="space-y-3">
+					<div class="stack-3">
 						{#each gameState.playerHands as hand, i}
 							{@const isActive = i === gameState.currentHandIndex && gameState.status === 'active'}
 							<div class="bj-hand" class:bj-hand-active={isActive}>
 								<div class="bj-hand-meta">
-									<div class="flex items-center gap-2">
+									<div class="inline-box">
 										<span class="bj-score">{hand.value}</span>
 										{#if gameState.playerHands.length > 1}
-											<span class="text-muted-foreground text-xs">Hand {i + 1}</span>
+											<span class="fine-print">{m.hand_i({ i: i + 1 })}</span>
 										{/if}
 										{#if hand.doubled}
 											<span class="bj-tag-doubled">2×</span>
 										{/if}
-										<span class="text-muted-foreground text-xs">{formatValue(hand.bet)}</span>
+										<span class="fine-print">{formatValue(hand.bet)}</span>
 									</div>
 									{#if getHandStatusLabel(hand.status)}
 										<span class="bj-result bj-result-{hand.status}">
@@ -307,20 +308,18 @@
 			</div>
 		</div>
 
-		<div class="space-y-3 px-6 pb-6">
+		<div class="blackjack-stack">
 			{#if gameState?.status === 'insurance_pending'}
 				<div class="bj-insurance">
-					<div class="flex-1">
-						<p class="text-sm font-semibold">Dealer shows Ace</p>
-						<p class="text-muted-foreground text-xs">
-							Insurance pays 2:1 · Cost {formatValue(
-								Math.floor(gameState.betAmount * 0.5 * 100) / 100
-							)}
+					<div class="part">
+						<p class="copy-11">{m.dealer_shows_ace()}</p>
+						<p class="fine-print">
+							{m.insurance_pays_2_1_cost_betamount({ betAmount: formatValue( Math.floor(gameState.betAmount * 0.5 * 100) / 100 ) })}
 						</p>
 					</div>
-					<div class="flex gap-2">
+					<div class="inline-box-3">
 						<Button size="sm" onclick={() => takeInsurance(true)} disabled={isLoading}>
-							Take Insurance
+							{m.take_insurance()}
 						</Button>
 						<Button
 							size="sm"
@@ -328,23 +327,23 @@
 							onclick={() => takeInsurance(false)}
 							disabled={isLoading}
 						>
-							Skip
+							{m.skip()}
 						</Button>
 					</div>
 				</div>
 			{:else if gameState?.status === 'active'}
-				<div class="grid grid-cols-4 gap-2">
-					<Button onclick={hit} disabled={!canHit}>Hit</Button>
-					<Button variant="outline" onclick={stand} disabled={!canStand}>Stand</Button>
-					<Button variant="outline" onclick={doubleDown} disabled={!canDouble}>Double</Button>
-					<Button variant="outline" onclick={split} disabled={!canSplit}>Split</Button>
+				<div class="grid-box">
+					<Button onclick={hit} disabled={!canHit}>{m.hit()}</Button>
+					<Button variant="outline" onclick={stand} disabled={!canStand}>{m.stand()}</Button>
+					<Button variant="outline" onclick={doubleDown} disabled={!canDouble}>{m.double()}</Button>
+					<Button variant="outline" onclick={split} disabled={!canSplit}>{m.split()}</Button>
 				</div>
 			{:else if gameState?.status === 'done'}
-				<Button class="w-full" onclick={playAgain}>Play Again</Button>
+				<Button class="button" onclick={playAgain}>{m.play_again()}</Button>
 			{:else}
-				<div class="space-y-3">
+				<div class="stack-3">
 					<div>
-						<label for="bj-bet" class="mb-2 block text-sm font-medium">Bet Amount</label>
+						<label for="bj-bet" class="label">{m.bet_amount()}</label>
 						<Input
 							id="bj-bet"
 							type="text"
@@ -352,13 +351,13 @@
 							oninput={handleBetInput}
 							onblur={handleBetBlur}
 							disabled={isLoading}
-							placeholder="Enter bet amount"
+							placeholder={m.enter_bet_amount()}
 						/>
-						<p class="text-muted-foreground mt-1 text-xs">
-							Max bet: {maxBetAmount.toLocaleString()}
+						<p class="fine-print-3">
+							{m.max_bet_maxbetamount({ maxBetAmount: maxBetAmount.toLocaleString() })}
 						</p>
 					</div>
-					<div class="grid grid-cols-4 gap-2">
+					<div class="grid-box">
 						<Button
 							size="sm"
 							variant="outline"
@@ -381,11 +380,11 @@
 							size="sm"
 							variant="outline"
 							onclick={() => setBetAmount(Math.floor(Math.min(balance || 0, maxBetAmount)))}
-							disabled={isLoading}>Max</Button
+							disabled={isLoading}>{m.max()}</Button
 						>
 					</div>
-					<Button class="h-12 w-full text-lg" onclick={deal} disabled={!canDeal}>
-						{isLoading ? 'Dealing…' : 'Deal'}
+					<Button class="button-2" onclick={deal} disabled={!canDeal}>
+						{isLoading ? m.dealing() : m.deal()}
 					</Button>
 				</div>
 			{/if}
@@ -394,6 +393,35 @@
 </Card>
 
 <style>
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+
+	:global(.blackjack-card-content) {
+		padding: 0;
+	}
+
+	:global(:where(.blackjack-card-content > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	:global(.blackjack-stack) {
+		padding-inline: 1.5rem;
+		padding-bottom: 1.5rem;
+	}
+
+	:global(:where(.blackjack-stack > :not(:last-child))) {
+		margin-bottom: 0.75rem;
+	}
+
+	.copy-11 {
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
 	.bj-table {
 		background: var(--muted);
 		border-top: 1px solid var(--border);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 
@@ -117,7 +118,7 @@
 			});
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to reveal tile');
+				throw new Error(errorData.error || m.failed_to_reveal_tile());
 			}
 			const result = await response.json();
 			if (result.hitMine) {
@@ -158,8 +159,8 @@
 			}
 		} catch (error) {
 			console.error('Mines error:', error);
-			toast.error('Failed to reveal tile', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.failed_to_reveal_tile(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 		} finally {
 			revealing = false;
@@ -179,7 +180,7 @@
 			if (!response.ok) {
 				const errorData = await response.json();
 				if (!isAutoCashout || errorData.error !== 'Invalid session') {
-					throw new Error(errorData.error || 'Failed to cash out');
+					throw new Error(errorData.error || m.failed_to_cash_out());
 				}
 				return;
 			}
@@ -200,8 +201,8 @@
 			}
 		} catch (error) {
 			console.error('Cashout error:', error);
-			toast.error('Failed to cash out', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.failed_to_cash_out(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 		} finally {
 			revealing = false;
@@ -223,7 +224,7 @@
 				const errorData = await response.json();
 				balance += betAmount;
 				onBalanceUpdate?.(balance);
-				throw new Error(errorData.error || 'Failed to start game');
+				throw new Error(errorData.error || m.failed_to_start_game());
 			}
 			const result = await response.json();
 			isPlaying = true;
@@ -235,8 +236,8 @@
 			minePositions = [];
 		} catch (error) {
 			console.error('Start game error:', error);
-			toast.error('Failed to start game', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.failed_to_start_game(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 		}
 	}
@@ -259,22 +260,19 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Mines</CardTitle>
+		<CardTitle>{m.mines()}</CardTitle>
 		<CardDescription>
-			Navigate through the minefield and cash out before hitting a mine!
+			{m.navigate_through_the_minefield_and_cash()}
 		</CardDescription>
 	</CardHeader>
 	<CardContent>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<!-- Left Side: Grid and Stats -->
-			<div class="flex flex-col space-y-4">
-				<!-- Balance Display -->
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+		<div class="grid-box-3">
+			<div class="column">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
-				<!-- Mines Grid -->
 				<div class="mines-grid" class:pulse-warning={isPlaying && autoCashoutTimer >= 7}>
 					{#each Array(TOTAL_TILES) as _, index}
 						<ModeWatcher />
@@ -290,16 +288,16 @@
 								!minePositions.includes(index) &&
 								clickedSafeTiles.includes(index)}
 							class:light={document.documentElement.classList.contains('light')}
-							aria-label="Tile"
+							aria-label={m.tile()}
 						>
 							{#if revealedTiles.includes(index)}
 								{#if minePositions.includes(index)}
-									<img src="/facedev/avif/bussin.avif" alt="Mine" class="h-8 w-8 object-contain" />
+									<img src="/facedev/avif/bussin.avif" alt={m.mine()} class="image" />
 								{:else}
 									<img
 										src="/facedev/avif/twoblade.avif"
-										alt="Safe"
-										class="h-8 w-8 object-contain"
+										alt={m.safe()}
+										class="image"
 									/>
 								{/if}
 							{/if}
@@ -307,17 +305,16 @@
 					{/each}
 				</div>
 			</div>
-			<!-- Right Side: Controls -->
-			<div class="space-y-4">
+			<div class="card-content-2">
 				<div>
-					<label for="mine-count" class="mb-2 block text-sm font-medium">Number of Mines</label>
-					<div class="flex items-center gap-2">
+					<label for="mine-count" class="label">{m.number_of_mines()}</label>
+					<div class="inline-box">
 						<Button
 							variant="secondary"
 							size="sm"
 							onclick={() => (mineCount = Math.max(mineCount - 1, MIN_MINES))}
 							disabled={isPlaying || mineCount <= MIN_MINES}
-							aria-label="Decrease mines">-</Button
+							aria-label={m.decrease_mines()}>-</Button
 						>
 						<Input
 							id="mine-count"
@@ -335,36 +332,36 @@
 								mineCount = val;
 							}}
 							disabled={isPlaying}
-							class="w-12 [appearance:textfield] text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+							class="mines-input"
 						/>
 						<Button
 							variant="secondary"
 							size="sm"
 							onclick={() => (mineCount = Math.min(mineCount + 1, 24))}
 							disabled={isPlaying || mineCount >= 24}
-							aria-label="Increase mines">+</Button
+							aria-label={m.increase_mines()}>+</Button
 						>
 					</div>
-					<p class="text-muted-foreground mt-1 text-xs">
-						You will get
-						<span class="text-success font-semibold">
+					<p class="fine-print-3">
+						{m.you_will_get()}
+						<span class="copy-6">
 							{calculateMinesMultiplier(
 								isPlaying ? revealedTiles.length + 1 : 1,
 								mineCount,
 								betAmount
 							).toFixed(2)}x
 						</span>
-						per tile, probability of winning:
-						<span class="text-success font-semibold">
+						{m.per_tile_probability_of_winning()}
+						<span class="copy-6">
 							{calculateProbability(isPlaying ? 1 : 1, mineCount)}%
 						</span>
 					</p>
-					<span class="text-muted-foreground text-xs">
-						Note: Maximum payout per game is capped at $2,000,000.
+					<span class="fine-print">
+						{m.note_maximum_payout_per_game_is()}
 					</span>
 				</div>
 				<div>
-					<label for="bet-amount" class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label for="bet-amount" class="label">{m.bet_amount()}</label>
 					<Input
 						id="bet-amount"
 						type="text"
@@ -376,14 +373,14 @@
 						}}
 						onblur={handleBetAmountBlur}
 						disabled={isPlaying}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">
-						Max bet: {MAX_BET_AMOUNT.toLocaleString()}
+					<p class="fine-print-3">
+						{m.max_bet_max_bet_amount({ MAX_BET_AMOUNT: MAX_BET_AMOUNT.toLocaleString() })}
 					</p>
 				</div>
 				<div>
-					<div class="grid grid-cols-4 gap-2">
+					<div class="grid-box">
 						<Button
 							size="sm"
 							variant="outline"
@@ -406,46 +403,45 @@
 							size="sm"
 							variant="outline"
 							onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT)))}
-							disabled={isPlaying}>Max</Button
+							disabled={isPlaying}>{m.max()}</Button
 						>
 					</div>
 				</div>
-				<div class="flex flex-col gap-2">
+				<div class="column-3">
 					{#if !isPlaying}
-						<Button class="h-12 flex-1 text-lg" onclick={startGame} disabled={!canBet}>
-							Start Game
+						<Button class="mines-button" onclick={startGame} disabled={!canBet}>
+							{m.start_game()}
 						</Button>
 					{:else}
 						{#if hasRevealedTile}
-							<div class="space-y-1">
-								<div class="bg-border h-px w-full"></div>
-								<div class="text-muted-foreground text-center text-xs">
-									Auto Cashout in {Math.ceil(AUTO_CASHOUT_TIME - autoCashoutTimer)}s
+							<div class="stack-2">
+								<div class="sized-3"></div>
+								<div class="fine-print-4">
+									{m.auto_cashout_in_auto_cashout_time({ AUTO_CASHOUT_TIME: Math.ceil(AUTO_CASHOUT_TIME - autoCashoutTimer) })}
 								</div>
-								<div class="bg-muted h-1 w-full overflow-hidden rounded-full">
+								<div class="dot-2">
 									<div
-										class="bg-primary h-full transition-all duration-100"
+										class="sized-4"
 										class:urgent={autoCashoutTimer >= 7}
 										style="width: {autoCashoutProgress}%"
 									></div>
 								</div>
-								<div class="bg-border h-px w-full"></div>
+								<div class="sized-3"></div>
 							</div>
 						{/if}
-						<Button class="h-12 flex-1 text-lg" onclick={cashOut} disabled={!isPlaying}>
-							{hasRevealedTile ? 'Cash Out' : 'Abort Bet'}
+						<Button class="mines-button" onclick={cashOut} disabled={!isPlaying}>
+							{hasRevealedTile ? m.cash_out() : m.abort_bet()}
 						</Button>
-						<!-- Current Stats -->
 						{#if hasRevealedTile}
-							<div class="bg-muted/50 space-y-2 rounded-lg p-3">
-								<div class="flex justify-between">
-									<span>Current Profit:</span>
-									<span class="text-success">
+							<div class="mines-stack">
+								<div class="bar-2">
+									<span>{m.current_profit()}</span>
+									<span class="tone-up">
 										+{formatValue(betAmount * (currentMultiplier - 1))}
 									</span>
 								</div>
-								<div class="flex justify-between">
-									<span>Next Tile:</span>
+								<div class="bar-2">
+									<span>{m.next_tile()}</span>
 									<span>
 										+{formatValue(
 											betAmount *
@@ -454,8 +450,8 @@
 										)}
 									</span>
 								</div>
-								<div class="flex justify-between">
-									<span>Current Multiplier:</span>
+								<div class="bar-2">
+									<span>{m.current_multiplier()}</span>
 									<span>{currentMultiplier.toFixed(2)}x</span>
 								</div>
 							</div>
@@ -468,6 +464,71 @@
 </Card>
 
 <style>
+	.image {
+		height: 2rem;
+		width: 2rem;
+		object-fit: contain;
+	}
+
+	:global(.mines-input) {
+		width: 3rem;
+		appearance: textfield;
+		text-align: center;
+	}
+
+	:global(.mines-input::-webkit-inner-spin-button) {
+		appearance: none;
+	}
+
+	:global(.mines-input::-webkit-outer-spin-button) {
+		appearance: none;
+	}
+
+	.column-3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	:global(.mines-button) {
+		height: 3rem;
+		flex: 1;
+		font-size: 1.125rem;
+		line-height: 1.5556;
+	}
+
+	.sized-3 {
+		height: 1px;
+		width: 100%;
+		background-color: var(--border);
+	}
+
+	.dot-2 {
+		height: 0.25rem;
+		width: 100%;
+		overflow: hidden;
+		border-radius: 9999px;
+		background-color: var(--muted);
+	}
+
+	.sized-4 {
+		height: 100%;
+		background-color: var(--primary);
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 100ms;
+	}
+
+	:global(.mines-stack) {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding: 0.75rem;
+	}
+
+	:global(:where(.mines-stack > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
 	.mines-grid {
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);

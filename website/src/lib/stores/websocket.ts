@@ -21,6 +21,8 @@ export interface LiveTrade {
 	timestamp: number;
 	userId: string;
 	userImage?: string;
+	viaPromo?: boolean;
+	promoCreator?: string | null;
 }
 
 export interface PriceUpdate {

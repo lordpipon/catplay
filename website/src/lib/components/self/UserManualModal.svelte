@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import { Badge } from '$lib/components/ui/badge';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
 		ArrowLeft01Icon,
@@ -31,129 +31,129 @@
 	const tips: Tip[] = [
 		{
 			id: 1,
-			title: 'Welcome to Catplay!',
+			title: m.welcome_to_catplay(),
 			description:
-				'Catplay is a cryptocurrency trading simulator where you can practice trading without real financial risk. Start with virtual money, create coins, make predictions on markets, and most importantly, rugpull!',
+				m.catplay_is_a_cryptocurrency_trading_simulator(),
 			icon: BookOpen01Icon,
 			image: '/tips/cover.avif'
 		},
 		{
 			id: 2,
-			title: 'Creating Your First Coin',
+			title: m.creating_your_first_coin(),
 			description:
-				'Click "Create coin" in the sidebar to launch your own cryptocurrency. Choose a unique name, symbol, and upload an icon. Each coin starts at $0.000001',
+				m.click_create_coin_in_the_sidebar(),
 			icon: Coins01Icon,
 			image: '/tips/coin.avif'
 		},
 		{
 			id: 3,
-			title: 'Understanding Liquidity Pools',
+			title: m.understanding_liquidity_pools(),
 			description:
-				'Each coin has a "liquidity pool," with your coin and base currency ($). Prices are determined by the ratio between these amounts. When you buy, the price goes up; when you sell, it goes down.',
+				m.each_coin_has_a_liquidity_pool(),
 			icon: BarChartIcon,
 			image: '/tips/liquidity-pools.avif'
 		},
 		{
 			id: 4,
-			title: 'AMM - Automated Market Maker',
+			title: m.amm_automated_market_maker(),
 			description:
-				'Catplay uses an AMM system where prices are calculated automatically based on supply and demand. The more you buy, the higher the price goes. The more you sell, the lower it drops. Large trades create "slippage" - the price change during your trade.',
+				m.catplay_uses_an_amm_system_where(),
 			icon: BarChartIcon,
 			image: '/tips/amm.avif'
 		},
 		{
 			id: 5,
-			title: 'Buying Coins',
+			title: m.buying_coins(),
 			description:
-				'Navigate to any coin page and click "Buy". Enter the amount you want to spend. The AMM (Automated Market Maker) will show you exactly how many coins you\'ll receive, including slippage.',
+				m.navigate_to_any_coin_page_and(),
 			icon: TradeUpIcon,
 			image: '/tips/buying.avif'
 		},
 		{
 			id: 6,
-			title: 'Selling Coins',
+			title: m.selling_coins(),
 			description:
-				'On a coin page, click "Sell" and enter how many coins you want to sell. You can see your holdings in your Portfolio. Remember: selling large amounts can significantly impact the price!',
+				m.on_a_coin_page_click_sell(),
 			icon: TradeDownIcon,
 			image: '/tips/selling.avif'
 		},
 		{
 			id: 7,
-			title: 'What is a "Rug Pull"?',
+			title: m.what_is_a_rug_pull(),
 			description:
-				'A "rug pull" happens when large holders (including coin creators) sell their holdings all at once, crashing the price.',
+				m.a_rug_pull_happens_when_large(),
 			icon: Target01Icon,
 			image: '/tips/rugpull.avif'
 		},
 		{
 			id: 8,
-			title: 'Portfolio Management',
+			title: m.portfolio_management(),
 			description:
-				'Check your Portfolio page to see all your holdings, their current values, and recent transactions. Track your performance and see which investments are doing well.',
+				m.check_your_portfolio_page_to_see(),
 			icon: BarChartIcon,
 			image: '/tips/portfolio.avif'
 		},
 		{
 			id: 9,
-			title: 'Market Overview',
+			title: m.market_overview(),
 			description:
-				'The Market page shows all available coins sorted by market cap, volume, and price changes. Use this to discover trending coins and investment opportunities.',
+				m.the_market_page_shows_all_available(),
 			icon: Award01Icon,
 			image: '/tips/market.avif'
 		},
 		{
 			id: 10,
-			title: 'Hopium - Prediction Markets',
+			title: m.hopium_prediction_markets(),
 			description:
-				'Hopium lets you predict on yes/no questions about the future. AI automatically resolves questions based on real-world data. Test your prediction skills and earn from correct forecasts. Hold $100,000 in cash to create your own Hopium question :)',
+				m.hopium_lets_you_predict_on_yes(),
 			icon: Target01Icon,
 			image: '/tips/hopium.avif'
 		},
 		{
 			id: 11,
-			title: 'Arcade Games',
+			title: m.arcade_games(),
 			description:
-				'Visit the Arcade section for high-risk, high-reward games. Remember: these are pure chance games. Only play with what you can afford to lose, even in this simulation!',
+				m.visit_the_arcade_section_for_high(),
 			icon: DiceFaces01Icon,
 			image: '/tips/arcade.avif'
 		},
 		{
 			id: 12,
-			title: 'Live Trades Feed',
+			title: m.live_trades_feed(),
 			description:
-				'Watch the Live Trades page to see real-time trading activity across all coins. This helps you spot trending coins and understand market sentiment. The sidebar shows $1,000+ trades, while the main feed displays every transaction.',
+				m.watch_the_live_trades_page_to(),
 			icon: BarChartIcon,
 			image: '/tips/live.avif'
 		},
 		{
 			id: 13,
-			title: 'Treemap Visualization',
+			title: m.treemap_visualization(),
 			description:
-				'The Treemap page shows a visual representation of the entire market. Larger squares represent higher market caps, and colors show price performance.',
+				m.the_treemap_page_shows_a_visual(),
 			icon: BarChartIcon,
 			image: '/tips/treemap.avif'
 		},
 		{
 			id: 14,
-			title: 'Leaderboards',
+			title: m.leaderboards(),
 			description:
-				'Compete with other users on the Leaderboard. Climb the ranks by making smart investment decisions!',
+				m.compete_with_other_users_on_the(),
 			icon: Award01Icon,
 			image: '/tips/leaderboard.avif'
 		},
 		{
 			id: 15,
-			title: 'Daily Rewards',
+			title: m.daily_rewards(),
 			description:
-				'Log in daily to claim free money! Your login streak increases your daily bonus. Consistent players get more virtual cash to invest.',
+				m.log_in_daily_to_claim_free(),
 			icon: Coins01Icon,
 			image: '/tips/daily.avif'
 		},
 		{
 			id: 16,
-			title: 'Concluding',
+			title: m.concluding(),
 			description:
-				"Start small, diversify your holdings, and don't invest everything in one coin. Watch for coins with diversified holders to avoid absolute rug pulls. People get smart!",
+				m.start_small_diversify_your_holdings_and(),
 			icon: TradeUpIcon,
 			image: '/tips/ender.avif'
 		}
@@ -180,58 +180,55 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="flex max-h-[90vh] w-full max-w-[calc(100%-2rem)] flex-col sm:max-w-2xl">
-		<div class="min-h-0 flex-1 space-y-6 overflow-y-auto">
-			<!-- Main content -->
-			<div class="space-y-4">
-				<div class="flex items-center gap-3">
-					<div class="bg-muted rounded-lg p-3">
-						<HugeiconsIcon icon={currentTip.icon} class="h-8 w-8" />
+	<Dialog.Content class="user-manual-modal-dialog-content">
+		<div class="user-manual-modal-stack">
+			<div class="card-content-2">
+				<div class="inline-box-2">
+					<div class="spaced-5">
+						<HugeiconsIcon icon={currentTip.icon} class="user-manual-modal-icon-32" />
 					</div>
-					<h3 class="text-xl font-semibold">{currentTip.title}</h3>
+					<h3 class="title-3">{currentTip.title}</h3>
 				</div>
 
-				<p class="text-muted-foreground leading-relaxed">
+				<p class="note-8">
 					{currentTip.description}
 				</p>
 
 				{#if currentTip.image}
-					<div class="overflow-hidden rounded-lg border">
-						<img src={currentTip.image} alt={currentTip.title} class="h-auto w-full" />
+					<div class="part-9">
+						<img src={currentTip.image} alt={currentTip.title} class="image" />
 					</div>
 				{/if}
 			</div>
 
-			<!-- Page dots -->
-			<div class="flex items-center justify-center gap-2">
+			<div class="center-3">
 				{#each tips as tip, index}
 					<button
-						aria-label={`Go to page ${index + 1}`}
+						aria-label={m.go_to_page_index({ index: index + 1 })}
 						onclick={() => goToPage(index)}
-						class="h-2 w-2 rounded-full transition-colors {index === currentPage
-							? 'bg-primary'
-							: 'bg-muted-foreground/30 hover:bg-muted-foreground/50'}"
+						class="button-3 {index === currentPage
+							? 'fill-primary-box'
+							: 'highlighted'}"
 						aria-current={index === currentPage ? 'page' : undefined}
 					></button>
 				{/each}
 			</div>
 		</div>
 
-		<!-- Navigation -->
-		<div class="flex items-center justify-between border-t pt-4">
+		<div class="bar-7">
 			<Button
 				variant="outline"
 				onclick={previousTip}
 				disabled={currentPage === 0}
-				class="flex items-center gap-2"
+				class="inline-box"
 			>
-				<HugeiconsIcon icon={ArrowLeft01Icon} class="h-4 w-4" />
-				Previous
+				<HugeiconsIcon icon={ArrowLeft01Icon} class="" />
+				{m.previous()}
 			</Button>
 
-			<div class="flex items-center gap-2">
-				<span class="text-muted-foreground text-sm">
-					Tip {currentPage + 1} of {tips.length}
+			<div class="inline-box">
+				<span class="note">
+					{m.tip_currentpage_of_count({ currentPage: currentPage + 1, count: tips.length })}
 				</span>
 			</div>
 
@@ -239,11 +236,110 @@
 				variant="outline"
 				onclick={nextTip}
 				disabled={currentPage === tips.length - 1}
-				class="flex items-center gap-2"
+				class="inline-box"
 			>
-				Next
-				<HugeiconsIcon icon={ArrowRight01Icon} class="h-4 w-4" />
+				{m.next()}
+				<HugeiconsIcon icon={ArrowRight01Icon} class="" />
 			</Button>
 		</div>
 	</Dialog.Content>
 </Dialog.Root>
+
+<style>
+	:global(.user-manual-modal-dialog-content) {
+		display: flex;
+		max-height: 90vh;
+		width: 100%;
+		max-width: calc(100% - 2rem);
+		flex-direction: column;
+	}
+
+	@media (width >= 40rem) {
+		:global(.user-manual-modal-dialog-content) {
+			max-width: 42rem;
+		}
+	}
+
+	:global(.user-manual-modal-stack) {
+		min-height: 0;
+		flex: 1;
+		overflow-y: auto;
+	}
+
+	:global(:where(.user-manual-modal-stack > :not(:last-child))) {
+		margin-bottom: 1.5rem;
+	}
+
+	.spaced-5 {
+		border-radius: var(--radius);
+		background-color: var(--muted);
+		padding: 0.75rem;
+	}
+
+	:global(.user-manual-modal-icon-32) {
+		height: 2rem;
+		width: 2rem;
+	}
+
+	.title-3 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+	}
+
+	.note-8 {
+		line-height: 1.625;
+		color: var(--muted-foreground);
+	}
+
+	.part-9 {
+		overflow: hidden;
+		border-radius: var(--radius);
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.image {
+		height: auto;
+		width: 100%;
+	}
+
+	.center-3 {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+
+	.button-3 {
+		height: 0.5rem;
+		width: 0.5rem;
+		border-radius: 9999px;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	.bar-7 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-top-style: solid;
+		border-top-width: 1px;
+		padding-top: 1rem;
+	}
+
+	.fill-primary-box {
+		background-color: var(--primary);
+	}
+
+	.highlighted {
+		background-color: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+	}
+
+	@media (hover: hover) {
+		.highlighted:hover {
+			background-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
+		}
+	}
+</style>

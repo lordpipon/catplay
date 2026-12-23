@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { translateText } from '$lib/i18n';
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -127,7 +129,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to place bet');
+				throw new Error(errorData.error || m.failed_to_place_bet());
 			}
 
 			const result: SlotsResult = await response.json();
@@ -189,8 +191,8 @@
 		} catch (error) {
 			console.error('Slots error:', error);
 			haptic.trigger('error');
-			toast.error('Bet failed', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.bet_failed(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 			isSpinning = false;
 		}
@@ -234,20 +236,17 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Slots</CardTitle>
-		<CardDescription>Match 3 symbols to win big!</CardDescription>
+		<CardTitle>{m.slots()}</CardTitle>
+		<CardDescription>{m.match_3_symbols_to_win_big()}</CardDescription>
 	</CardHeader>
 	<CardContent>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<!-- Left Side: Slots Machine -->
-			<div class="flex flex-col space-y-4">
-				<!-- Balance Display -->
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+		<div class="grid-box-3">
+			<div class="column">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
-				<!-- Slots Machine -->
 				<div class="slots-machine">
 					<div class="slots-container">
 						{#each reelSymbols as logicalCycleData, reelIndex}
@@ -274,21 +273,20 @@
 					<div class="payline"></div>
 				</div>
 
-				<!-- Result Display -->
-				<div class="flex items-center justify-center text-center">
+				<div class="center-2">
 					{#if lastResult && !isSpinning}
-						<div class="bg-muted/50 w-full rounded-lg p-3">
+						<div class="spaced-4">
 							{#if lastResult.won}
-								<p class="text-success font-semibold">
-									WIN - {lastResult.winType}
+								<p class="copy-6">
+									{m.win_wintype({ winType: translateText(lastResult.winType ?? '') })}
 								</p>
-								<p class="text-sm">
-									Won {formatValue(lastResult.payout)}
+								<p class="title">
+									{m.won_payout({ payout: formatValue(lastResult.payout) })}
 								</p>
 							{:else}
-								<p class="text-destructive font-semibold">NO MATCH</p>
-								<p class="text-sm">
-									Lost {formatValue(lastResult.amountWagered)}
+								<p class="copy-9">{m.no_match()}</p>
+								<p class="title">
+									{m.lost_amountwagered({ amountWagered: formatValue(lastResult.amountWagered) })}
 								</p>
 							{/if}
 						</div>
@@ -296,26 +294,23 @@
 				</div>
 			</div>
 
-			<!-- Right Side: Betting Controls -->
-			<div class="space-y-4">
-				<!-- Paytable -->
+			<div class="card-content-2">
 				<div>
-					<div class="mb-2 block text-sm font-medium">Paytable</div>
-					<div class="bg-muted/50 space-y-1 rounded-lg p-3 text-xs">
-						<div class="flex justify-between">
-							<span>3 Same Symbols:</span>
-							<span class="text-success">5x</span>
+					<div class="label">{m.paytable()}</div>
+					<div class="slots-stack">
+						<div class="bar-2">
+							<span>{m.n_3_same_symbols()}</span>
+							<span class="tone-up">5x</span>
 						</div>
-						<div class="flex justify-between">
-							<span>2 Same Symbols:</span>
-							<span class="text-success">2x</span>
+						<div class="bar-2">
+							<span>{m.n_2_same_symbols()}</span>
+							<span class="tone-up">2x</span>
 						</div>
 					</div>
 				</div>
 
-				<!-- Bet Amount -->
 				<div>
-					<label for="bet-amount" class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label for="bet-amount" class="label">{m.bet_amount()}</label>
 					<Input
 						id="bet-amount"
 						type="text"
@@ -327,16 +322,15 @@
 						}}
 						onblur={handleBetAmountBlur}
 						disabled={isSpinning}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">
-						Max bet: {MAX_BET_AMOUNT.toLocaleString()}
+					<p class="fine-print-3">
+						{m.max_bet_max_bet_amount({ MAX_BET_AMOUNT: MAX_BET_AMOUNT.toLocaleString() })}
 					</p>
 				</div>
 
-				<!-- Percentage Quick Actions -->
 				<div>
-					<div class="grid grid-cols-4 gap-2">
+					<div class="grid-box">
 						<Button
 							size="sm"
 							variant="outline"
@@ -359,14 +353,13 @@
 							size="sm"
 							variant="outline"
 							onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT)))}
-							disabled={isSpinning}>Max</Button
+							disabled={isSpinning}>{m.max()}</Button
 						>
 					</div>
 				</div>
 
-				<!-- Spin Button -->
-				<Button class="h-12 w-full text-lg" onclick={spin} disabled={!canBet}>
-					{isSpinning ? 'Spinning...' : 'Spin'}
+				<Button class="button-2" onclick={spin} disabled={!canBet}>
+					{isSpinning ? m.spinning_2() : m.spin()}
 				</Button>
 			</div>
 		</div>
@@ -374,6 +367,18 @@
 </Card>
 
 <style>
+	:global(.slots-stack) {
+		border-radius: var(--radius);
+		background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+		padding: 0.75rem;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+	}
+
+	:global(:where(.slots-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
 	.slots-machine {
 		position: relative;
 		background: var(--card);

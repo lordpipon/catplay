@@ -1,13 +1,8 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		GiftIcon,
-		Clock01Icon,
-		Loading03Icon,
-		Tick01Icon,
-		StarIcon
-	} from '@hugeicons/core-free-icons';
+	import { GiftIcon, Clock01Icon, Loading03Icon, Tick01Icon } from '@hugeicons/core-free-icons';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import { fetchPortfolioSummary } from '$lib/stores/portfolio-data';
 	import { toast } from 'svelte-sonner';
@@ -63,10 +58,10 @@
 				claimableAt = status.canClaim ? null : now + status.timeRemaining;
 				error = null;
 			} else {
-				error = 'Failed to fetch reward status';
+				error = m.failed_to_fetch_reward_status();
 			}
 		} catch (err) {
-			error = 'Network error';
+			error = m.network_error();
 			console.error('Error fetching reward status:', err);
 		}
 	}
@@ -91,14 +86,14 @@
 				const prestigeBonus = result.prestigeBonus || 0;
 				const hasPrestigeBonus = prestigeBonus > 0;
 
-				toast.success(`Daily reward claimed! +$${formatCurrency(result.rewardAmount)}`, {
+				toast.success(m.daily_reward_claimed_rewardamount({ rewardAmount: formatCurrency(result.rewardAmount) }), {
 					description: hasPrestigeBonus
-						? `Base: $${formatCurrency(result.baseReward)} + Prestige bonus: $${formatCurrency(prestigeBonus)} | Streak: ${rewardStatus.loginStreak} days`
+						? m.base_basereward_prestige_bonus_prestigebonus_str({ baseReward: formatCurrency(result.baseReward), prestigeBonus: formatCurrency(prestigeBonus), loginStreak: rewardStatus.loginStreak })
 						: rewardStatus.loginStreak > 0
-							? `Login streak: ${rewardStatus.loginStreak} days`
+							? m.login_streak_loginstreak_days({ loginStreak: rewardStatus.loginStreak })
 							: undefined,
 					action: {
-						label: 'View Portfolio',
+						label: m.view_portfolio(),
 						onClick: () => {
 							goto('/portfolio');
 						}
@@ -125,22 +120,22 @@
 
 					const streakDescription =
 						rewardStatus?.loginStreak > 0
-							? `Login streak: ${rewardStatus.loginStreak} days. Next reward available in ${timeText}. Come back later!`
-							: `Next reward available in ${timeText}. Come back later!`;
+							? m.login_streak_loginstreak_days_next_reward({ loginStreak: rewardStatus.loginStreak, timeText })
+							: m.next_reward_available_in_timetext_come({ timeText });
 
-					toast.info('Daily reward on cooldown', {
+					toast.info(m.daily_reward_on_cooldown(), {
 						description: streakDescription
 					});
 				} else {
-					error = errorData.error || errorData.message || 'Failed to claim reward';
-					toast.error('Failed to claim reward');
+					error = errorData.error || errorData.message || m.failed_to_claim_reward();
+					toast.error(m.failed_to_claim_reward());
 				}
 			}
 		} catch (err) {
-			error = 'Network error';
+			error = m.network_error();
 			haptic.trigger('error');
-			toast.error('Network error', {
-				description: 'Please check your connection and try again.'
+			toast.error(m.network_error(), {
+				description: m.please_check_your_connection_and_try()
 			});
 			console.error('Error claiming reward:', err);
 		} finally {
@@ -161,21 +156,30 @@
 <Button
 	onclick={claimReward}
 	disabled={claimState === 'loading' || !rewardStatus?.canClaim}
-	class="w-full transition-all duration-300"
+	class="daily-rewards-button"
 	size="sm"
 	variant={claimState === 'success' ? 'secondary' : rewardStatus?.canClaim ? 'default' : 'outline'}
 >
 	{#if !rewardStatus || claimState === 'loading'}
-		<HugeiconsIcon icon={Loading03Icon} class="h-4 w-4 animate-spin" />
-		<span>{!rewardStatus ? 'Loading...' : 'Claiming...'}</span>
+		<HugeiconsIcon icon={Loading03Icon} class="icon" />
+		<span>{!rewardStatus ? m.loading() : m.claiming()}</span>
 	{:else if claimState === 'success'}
-		<HugeiconsIcon icon={Tick01Icon} class="h-4 w-4" />
-		<span>Claimed!</span>
+		<HugeiconsIcon icon={Tick01Icon} class="" />
+		<span>{m.claimed()}</span>
 	{:else if rewardStatus.canClaim}
-		<HugeiconsIcon icon={GiftIcon} class="h-4 w-4" />
-		<span>Claim ${formatCurrency(rewardStatus.rewardAmount)}</span>
+		<HugeiconsIcon icon={GiftIcon} class="" />
+		<span>{m.claim_rewardamount({ rewardAmount: formatCurrency(rewardStatus.rewardAmount) })}</span>
 	{:else}
-		<HugeiconsIcon icon={Clock01Icon} class="h-4 w-4" />
-		<span>Next in {formatTimeRemaining(timeRemaining)}</span>
+		<HugeiconsIcon icon={Clock01Icon} class="" />
+		<span>{m.next_in_timeremaining({ timeRemaining: formatTimeRemaining(timeRemaining) })}</span>
 	{/if}
 </Button>
+
+<style>
+	:global(.daily-rewards-button) {
+		width: 100%;
+		transition-property: all;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 300ms;
+	}
+</style>

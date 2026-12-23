@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 
 	import { cn } from '$lib/utils.js';
@@ -18,11 +19,22 @@
 	bind:ref
 	bind:page
 	role="navigation"
-	aria-label="pagination"
+	aria-label={m.pagination()}
 	data-slot="pagination"
-	class={cn('mx-auto flex w-full justify-center', className)}
+	class={cn('pagination', className)}
 	{count}
 	{perPage}
 	{siblingCount}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.pagination) {
+			margin-inline: auto;
+			display: flex;
+			width: 100%;
+			justify-content: center;
+		}
+	}
+</style>

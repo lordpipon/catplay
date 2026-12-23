@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import {
@@ -38,11 +39,11 @@
 	const MAX_BET_AMOUNT = 1000000000000;
 
 	const BET_OPTIONS = [
-		{ id: 'red',   label: 'Red',    payout: '1.8x', colorClass: 'bg-[#b9463f]' },
-		{ id: 'black', label: 'Black',  payout: '1.8x', colorClass: 'bg-[#22242a] ring-1 ring-white/25' },
-		{ id: 'green', label: 'Green',  payout: '8x',   colorClass: 'bg-[#2f6b50]' },
-		{ id: 'odd',   label: 'Odd',    payout: '1.8x', colorClass: '' },
-		{ id: 'even',  label: 'Even',   payout: '1.8x', colorClass: '' },
+		{ id: 'red',   label: m.red(),    payout: '1.8x', colorClass: 'roulette-cell' },
+		{ id: 'black', label: m.black(),  payout: '1.8x', colorClass: 'roulette-cell-2' },
+		{ id: 'green', label: m.green(),  payout: '8x',   colorClass: 'roulette-cell-3' },
+		{ id: 'odd',   label: m.odd(),    payout: '1.8x', colorClass: '' },
+		{ id: 'even',  label: m.even(),   payout: '1.8x', colorClass: '' },
 		{ id: '1-18',  label: '1–18',   payout: '1.8x', colorClass: '' },
 		{ id: '19-36', label: '19–36',  payout: '1.8x', colorClass: '' },
 		{ id: '1st12', label: '1st 12', payout: '2.5x', colorClass: '' },
@@ -109,7 +110,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to place bet');
+				throw new Error(errorData.error || m.failed_to_place_bet());
 			}
 
 			const resultData: RouletteResult = await response.json();
@@ -141,8 +142,8 @@
 		} catch (error) {
 			console.error('Roulette error:', error);
 			haptic.trigger('error');
-			toast.error('Spin failed', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.spin_failed(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 			isSpinning = false;
 		}
@@ -163,27 +164,26 @@
 </script>
 
 <Card>
-	<CardHeader class="pb-4">
-		<CardTitle class="text-base tracking-tight">Roulette</CardTitle>
-		<CardDescription>Red or black pays 1.8x · green 8x · a single number 25x.</CardDescription>
+	<CardHeader class="card-header">
+		<CardTitle class="roulette-card-title">{m.roulette()}</CardTitle>
+		<CardDescription>{m.red_or_black_pays_1_8x()}</CardDescription>
 	</CardHeader>
-	<CardContent class="pt-0">
-		<div class="grid gap-5 md:grid-cols-[minmax(0,232px)_minmax(0,1fr)] md:gap-7">
-			<!-- Wheel + outcome -->
-			<div class="flex min-w-0 flex-col items-center gap-3">
-				<div class="flex w-full items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2">
-					<span class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Balance</span>
-					<span class="font-mono text-sm font-semibold tabular-nums">{formatValue(balance)}</span>
+	<CardContent class="roulette-card-content">
+		<div class="grid-box-5">
+			<div class="column-3">
+				<div class="bar-7">
+					<span class="note-8">{m.balance()}</span>
+					<span class="copy-8">{formatValue(balance)}</span>
 				</div>
 
-				<div class="relative shrink-0" style="width:188px;height:188px;">
-					<div class="absolute inset-0 rounded-full bg-[#24262b] ring-1 ring-white/10"></div>
-					<div class="absolute inset-[7px] rounded-full border" style="border-color:{WHEEL_COLORS.accent}80;"></div>
+				<div class="part-9" style="width:188px;height:188px;">
+					<div class="overlay"></div>
+					<div class="overlay-2" style="border-color:{WHEEL_COLORS.accent}80;"></div>
 					<div
-						class="wheel-disc absolute inset-[10px] overflow-hidden rounded-full"
+						class="wheel-disc overlay-3"
 						style="transform:rotate({wheelRotation}deg);"
 					>
-						<svg viewBox="0 0 200 200" class="h-full w-full" aria-hidden="true">
+						<svg viewBox="0 0 200 200" class="icon-4" aria-hidden="true">
 							{#each WHEEL_ORDER as num, i}
 								{@const angle = (360 / WHEEL_ORDER.length) * i}
 								{@const startAngle = (angle - 90) * (Math.PI / 180)}
@@ -220,47 +220,46 @@
 							<circle cx="100" cy="100" r="3" fill={WHEEL_COLORS.accent} />
 						</svg>
 					</div>
-					<div class="pointer absolute left-1/2 top-0 z-10" class:settled={!!lastResult && !isSpinning}>
-						<div class="h-0 w-0 border-x-[6px] border-t-[14px] border-x-transparent" style="border-top-color:{WHEEL_COLORS.accent};"></div>
+					<div class="pointer overlay-4" class:settled={!!lastResult && !isSpinning}>
+						<div class="sized-3" style="border-top-color:{WHEEL_COLORS.accent};"></div>
 					</div>
 				</div>
 
-				<div class="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-					<span class="status-dot h-1.5 w-1.5 rounded-full bg-current" class:active={isSpinning}></span>
-					{isSpinning ? 'Wheel in motion' : lastResult ? 'Result locked' : 'Ready to spin'}
+				<div class="inline-box-9">
+					<span class="status-dot dot-2" class:active={isSpinning}></span>
+					{isSpinning ? m.wheel_in_motion() : lastResult ? m.result_locked() : m.ready_to_spin()}
 				</div>
 
-				<div class="w-full" aria-live="polite">
+				<div class="button" aria-live="polite">
 					{#if lastResult && !isSpinning}
 						{@const resultColor = lastResult.color === 'red' ? WHEEL_COLORS.red : lastResult.color === 'green' ? WHEEL_COLORS.green : WHEEL_COLORS.black}
 						<div class="result-card {lastResult.won ? 'result-win' : 'result-loss'}">
 							<span class="result-number" style="background:{resultColor};">{lastResult.spinResult}</span>
-							<div class="min-w-0">
-								<p class="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{lastResult.color} pocket</p>
-								<p class="truncate text-sm font-semibold">
-									{lastResult.won ? `Win · ${lastResult.multiplier}x` : 'No win'}
+							<div class="sized-2">
+								<p class="note-9">{m.color_pocket({ color: lastResult.color })}</p>
+								<p class="ellipsis-4">
+									{lastResult.won ? m.win_multiplier_x({ multiplier: lastResult.multiplier }) : m.no_win()}
 								</p>
 							</div>
 							<span
-								class="ml-auto shrink-0 font-mono text-sm font-semibold tabular-nums {lastResult.won ? 'text-success' : 'text-destructive'}"
+								class="roulette-copy {lastResult.won ? 'roulette-tone-up' : 'roulette-tone-down'}"
 							>
 								{lastResult.won ? '+' : '-'}{formatValue(lastResult.won ? lastResult.payout - lastResult.amountWagered : lastResult.amountWagered)}
 							</span>
 						</div>
 					{:else}
-						<div class="h-[58px] rounded-md border border-dashed border-border/60"></div>
+						<div class="sized-4"></div>
 					{/if}
 				</div>
 			</div>
 
-			<!-- Controls -->
-			<div class="flex min-w-0 flex-col gap-3.5">
+			<div class="column-4">
 				<div>
-					<div class="mb-1.5 flex items-baseline justify-between">
-						<span class="text-xs font-medium">Bet type</span>
-						<span class="text-[10px] text-muted-foreground">Odds shown</span>
+					<div class="bar-8">
+						<span class="copy-11">{m.bet_type()}</span>
+						<span class="note-10">{m.odds_shown()}</span>
 					</div>
-					<div class="grid grid-cols-5 gap-1.5">
+					<div class="grid-box-6">
 						{#each BET_OPTIONS as opt, i}
 							<button
 								type="button"
@@ -270,22 +269,22 @@
 								class:bet-cell-active={selectedBet === opt.id}
 								onclick={() => { if (!isSpinning) { selectedBet = opt.id; numberBetInput = ''; haptic.trigger('selection'); } }}
 							>
-								<span class="flex items-center justify-center gap-1 whitespace-nowrap">
+								<span class="center-3">
 									{#if i < 3}
-										<span class="h-2 w-2 shrink-0 rounded-full {opt.colorClass}"></span>
+										<span class="roulette-dot {opt.colorClass}"></span>
 									{/if}
 									{opt.label}
 								</span>
-								<span class="text-[10px] text-muted-foreground">{opt.payout}</span>
+								<span class="odds note-10">{opt.payout}</span>
 							</button>
 						{/each}
 					</div>
 				</div>
 
-				<div class="grid gap-2.5 sm:grid-cols-2">
-					<div class="min-w-0">
-						<label for="roulette-number" class="mb-1 block text-xs font-medium">
-							Number <span class="font-normal text-muted-foreground">0–36 · 25x</span>
+				<div class="grid-box-7">
+					<div class="sized-2">
+						<label for="roulette-number" class="label-2">
+							{m.number()} <span class="note-11">0–36 · 25x</span>
 						</label>
 						<Input
 							id="roulette-number"
@@ -298,11 +297,11 @@
 							oninput={handleNumberInput}
 						/>
 						{#if /^\d+$/.test(selectedBet)}
-							<p class="mt-1 text-[10px] text-muted-foreground">Selected number: {selectedBet}</p>
+							<p class="note-12">{m.selected_number_selectedbet({ selectedBet })}</p>
 						{/if}
 					</div>
-					<div class="min-w-0">
-						<label for="roulette-amount" class="mb-1 block text-xs font-medium">Bet amount</label>
+					<div class="sized-2">
+						<label for="roulette-amount" class="label-2">{m.bet_amount_2()}</label>
 						<Input
 							id="roulette-amount"
 							type="text"
@@ -311,14 +310,14 @@
 							oninput={handleBetAmountInput}
 							onblur={handleBetAmountBlur}
 							disabled={isSpinning}
-							placeholder="Enter bet amount"
-							class="font-mono"
+							placeholder={m.enter_bet_amount()}
+							class="badge"
 						/>
-						<p class="mt-1 text-[10px] text-muted-foreground">Max {formatValue(MAX_BET_AMOUNT)}</p>
+						<p class="note-12">{m.max_max_bet_amount({ MAX_BET_AMOUNT: formatValue(MAX_BET_AMOUNT) })}</p>
 					</div>
 				</div>
 
-				<div class="grid grid-cols-4 gap-1.5">
+				<div class="grid-box-8">
 					{#each [0.25, 0.5, 0.75, 1] as pct}
 						<button
 							type="button"
@@ -326,13 +325,13 @@
 							disabled={isSpinning}
 							onclick={() => setBetAmount(Math.floor(Math.min(balance, MAX_BET_AMOUNT) * pct))}
 						>
-							{pct === 1 ? 'Max' : `${pct * 100}%`}
+							{pct === 1 ? m.max() : `${pct * 100}%`}
 						</button>
 					{/each}
 				</div>
 
-				<Button class="h-10 w-full text-sm font-semibold" onclick={spin} disabled={!canBet} aria-busy={isSpinning}>
-					{isSpinning ? 'Spinning…' : 'Spin'}
+				<Button class="roulette-button" onclick={spin} disabled={!canBet} aria-busy={isSpinning}>
+					{isSpinning ? m.spinning() : m.spin()}
 				</Button>
 			</div>
 		</div>
@@ -340,6 +339,259 @@
 </Card>
 
 <style>
+	:global(.roulette-card-title) {
+		font-size: 1rem;
+		line-height: 1.5;
+		letter-spacing: -0.025em;
+	}
+
+	:global(.roulette-card-content) {
+		padding-top: 0;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	@media (width >= 48rem) {
+		.grid-box-5 {
+			grid-template-columns: minmax(0,232px) minmax(0,1fr);
+			gap: 1.75rem;
+		}
+	}
+
+	.column-3 {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.bar-7 {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		justify-content: space-between;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: color-mix(in oklab, var(--border) 60%, transparent);
+		background-color: color-mix(in oklab, var(--muted) 30%, transparent);
+		padding-inline: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.note-8 {
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.part-9 {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.overlay {
+		position: absolute;
+		inset: 0;
+		border-radius: 9999px;
+		background-color: #24262b;
+		box-shadow: 0 0 0 1px color-mix(in oklab, #fff 10%, transparent);
+	}
+
+	.overlay-2 {
+		position: absolute;
+		inset: 7px;
+		border-radius: 9999px;
+		border-style: solid;
+		border-width: 1px;
+	}
+
+	.overlay-3 {
+		position: absolute;
+		inset: 10px;
+		overflow: hidden;
+		border-radius: 9999px;
+	}
+
+	.icon-4 {
+		height: 100%;
+		width: 100%;
+	}
+
+	.overlay-4 {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		z-index: 10;
+	}
+
+	.sized-3 {
+		height: 0;
+		width: 0;
+		border-inline-style: solid;
+		border-inline-width: 6px;
+		border-top-style: solid;
+		border-top-width: 14px;
+		border-inline-color: transparent;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	.dot-2 {
+		height: 0.375rem;
+		width: 0.375rem;
+		border-radius: 9999px;
+		background-color: currentcolor;
+	}
+
+	.note-9 {
+		font-size: 10px;
+		letter-spacing: 0.14em;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+	}
+
+	:global(.roulette-copy) {
+		margin-left: auto;
+		flex-shrink: 0;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sized-4 {
+		height: 58px;
+		border-radius: var(--radius-md);
+		border-width: 1px;
+		border-style: dashed;
+		border-color: color-mix(in oklab, var(--border) 60%, transparent);
+	}
+
+	.column-4 {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.875rem;
+	}
+
+	.bar-8 {
+		margin-bottom: 0.375rem;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+
+	.copy-11 {
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.note-10 {
+		font-size: 10px;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-6 {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	.center-3 {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		white-space: nowrap;
+	}
+
+	:global(.roulette-dot) {
+		height: 0.5rem;
+		width: 0.5rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	.grid-box-7 {
+		display: grid;
+		gap: 0.625rem;
+	}
+
+	@media (width >= 40rem) {
+		.grid-box-7 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.label-2 {
+		margin-bottom: 0.25rem;
+		display: block;
+		font-size: 0.75rem;
+		line-height: 1.3333;
+		font-weight: 500;
+	}
+
+	.note-11 {
+		font-weight: 400;
+		color: var(--muted-foreground);
+	}
+
+	.note-12 {
+		margin-top: 0.25rem;
+		font-size: 10px;
+		color: var(--muted-foreground);
+	}
+
+	.grid-box-8 {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+
+	:global(.roulette-button) {
+		height: 2.5rem;
+		width: 100%;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	:global(.roulette-cell) {
+		background-color: #b9463f;
+	}
+
+	:global(.roulette-cell-2) {
+		background-color: #22242a;
+		box-shadow: 0 0 0 1px color-mix(in oklab, #fff 25%, transparent);
+	}
+
+	:global(.roulette-cell-3) {
+		background-color: #2f6b50;
+	}
+
+	:global(.roulette-tone-up) {
+		color: var(--success);
+	}
+
+	:global(.roulette-tone-down) {
+		color: var(--destructive);
+	}
+
 	.wheel-disc {
 		transition: transform 4s cubic-bezier(0.12, 0.72, 0.1, 1);
 		will-change: transform;
@@ -437,7 +689,7 @@
 		background: var(--primary);
 	}
 
-	.bet-cell-active .text-muted-foreground {
+	.bet-cell-active .odds {
 		color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
 	}
 

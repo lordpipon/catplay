@@ -24,7 +24,7 @@
 			{sideOffset}
 			{side}
 			class={cn(
-				'bg-primary text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--bits-tooltip-content-transform-origin) rounded-md px-3 py-1.5 text-xs text-balance',
+				'tooltip-content',
 				className
 			)}
 			{...restProps}
@@ -34,11 +34,11 @@
 				{#snippet child({ props })}
 					<div
 						class={cn(
-							'bg-primary z-50 size-2.5 rotate-45 rounded-[2px]',
-							side === 'top' && 'translate-x-1/2 translate-y-[calc(-50%_+_2px)]',
-							side === 'bottom' && '-translate-x-1/2 -translate-y-[calc(-50%_+_1px)]',
-							side === 'right' && 'translate-x-[calc(50%_+_2px)] translate-y-1/2',
-							side === 'left' && '-translate-y-[calc(50%_-_3px)]',
+							'tooltip-content-part',
+							side === 'top' && 'tooltip-content-state',
+							side === 'bottom' && 'tooltip-content-state-2',
+							side === 'right' && 'tooltip-content-state-3',
+							side === 'left' && 'tooltip-content-state-4',
 							arrowClasses
 						)}
 						{...props}
@@ -48,3 +48,76 @@
 		</TooltipPrimitive.Content>
 	</TooltipPrimitive.Portal>
 {/if}
+
+<style>
+	@layer ui {
+		:global(.tooltip-content) {
+			z-index: 50;
+			width: fit-content;
+			transform-origin: var(--bits-tooltip-content-transform-origin);
+			animation: enter .15s ease 0s 1 normal none;
+			border-radius: var(--radius-md);
+			background-color: var(--primary);
+			padding-inline: 0.75rem;
+			padding-block: 0.375rem;
+			font-size: 0.75rem;
+			line-height: 1.3333;
+			font-weight: 700;
+			text-wrap: balance;
+			color: var(--primary-foreground);
+			--enter-opacity: 0;
+			--enter-opacity: 0;
+			--enter-scale: 95%;
+			--enter-scale: .95;
+		}
+
+		:global(.tooltip-content[data-side="bottom"]) {
+			--enter-translate-y: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.tooltip-content[data-side="left"]) {
+			--enter-translate-x: calc(2*var(--spacing));
+		}
+
+		:global(.tooltip-content[data-side="right"]) {
+			--enter-translate-x: calc(2*var(--spacing)*-1);
+		}
+
+		:global(.tooltip-content[data-side="top"]) {
+			--enter-translate-y: calc(2*var(--spacing));
+		}
+
+		:global(.tooltip-content[data-state="closed"]) {
+			animation: exit .15s ease 0s 1 normal none;
+			--exit-opacity: 0;
+			--exit-opacity: 0;
+			--exit-scale: 95%;
+			--exit-scale: .95;
+		}
+
+		:global(.tooltip-content-part) {
+			z-index: 50;
+			width: 0.625rem;
+			height: 0.625rem;
+			rotate: 45deg;
+			border-radius: 2px;
+			background-color: var(--primary);
+		}
+
+		:global(.tooltip-content-state) {
+			translate: 50% calc(-50% + 2px);
+		}
+
+		:global(.tooltip-content-state-2) {
+			translate: -50% calc((-50% + 1px) * -1);
+		}
+
+		:global(.tooltip-content-state-3) {
+			translate: calc(50% + 2px) 50%;
+		}
+
+		:global(.tooltip-content-state-4) {
+			translate: 0 calc((50% - 3px) * -1);
+		}
+	}
+</style>

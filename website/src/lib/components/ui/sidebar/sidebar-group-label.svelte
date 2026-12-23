@@ -15,8 +15,8 @@
 
 	const mergedProps = $derived({
 		class: cn(
-			'text-sidebar-foreground/70 ring-sidebar-ring outline-hidden flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
-			'group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0',
+			'sidebar-group-label-part',
+			'sidebar-group-label-part-2',
 			className
 		),
 		'data-slot': 'sidebar-group-label',
@@ -32,3 +32,46 @@
 		{@render children?.()}
 	</div>
 {/if}
+
+<style>
+	@layer ui {
+		:global(.sidebar-group-label-part) {
+			display: flex;
+			height: 2rem;
+			flex-shrink: 0;
+			align-items: center;
+			border-radius: var(--radius-md);
+			padding-inline: 0.5rem;
+			font-size: 0.75rem;
+			line-height: 1.3333;
+			font-weight: 500;
+			color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
+			outline-style: none;
+			transition-property: margin,opacity;
+			transition-duration: 200ms;
+			transition-timing-function: linear;
+		}
+
+		@media (forced-colors: active) {
+			:global(.sidebar-group-label-part) {
+				outline: 2px solid transparent;
+				outline-offset: 2px;
+			}
+		}
+
+		:global(.sidebar-group-label-part:focus-visible) {
+			box-shadow: 0 0 0 2px var(--sidebar-ring);
+		}
+
+		:global(.sidebar-group-label-part>svg) {
+			width: 1rem;
+			height: 1rem;
+			flex-shrink: 0;
+		}
+
+		:global(.sidebar-group-label-part-2:is(:where(.group)[data-collapsible="icon"] *)) {
+			margin-top: -2rem;
+			opacity: 0%;
+		}
+	}
+</style>

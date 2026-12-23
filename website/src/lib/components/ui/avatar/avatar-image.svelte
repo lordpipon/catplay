@@ -12,6 +12,16 @@
 <AvatarPrimitive.Image
 	bind:ref
 	data-slot="avatar-image"
-	class={cn('aspect-square size-full', className)}
+	class={cn('avatar-image', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.avatar-image) {
+			aspect-ratio: 1 / 1;
+			width: 100%;
+			height: 100%;
+		}
+	}
+</style>

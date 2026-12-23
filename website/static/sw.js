@@ -1,3 +1,58 @@
+// [English, translated] pairs saved by savePushTexts() in src/lib/i18n/index.ts.
+async function loadTexts() {
+	try {
+		const cache = await caches.open('push-texts');
+		const saved = await cache.match('/push-texts.json');
+		return saved ? await saved.json() : [];
+	} catch {
+		return [];
+	}
+}
+
+// Same rules as translateText() in src/lib/i18n/index.ts; keep the two in step.
+const TRANSLATED_PARTS = ['reward', 'task', 'season'];
+
+function translate(text, texts) {
+	const known = texts.find(([english]) => english === text);
+	if (known) return known[1];
+	for (const [english, translated] of texts) {
+		const names = [];
+		const source = english
+			.split(/(\{\w+\})/)
+			.map((part) => {
+				const name = /^\{(\w+)\}$/.exec(part);
+				if (!name) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+				names.push(name[1]);
+				return '([^]+?)';
+			})
+			.join('');
+		if (!names.length) continue;
+		const match = new RegExp(`^${source}$`).exec(text);
+		if (!match) continue;
+		return translated.replace(/\{(\w+)\}/g, (whole, name) => {
+			const index = names.indexOf(name);
+			if (index < 0) return whole;
+			const value = match[index + 1];
+			return TRANSLATED_PARTS.includes(name) ? translate(value, texts) : value;
+		});
+	}
+	return text;
+}
+
+async function show(data) {
+	const texts = await loadTexts();
+	// The body of these is what another player wrote.
+	const fromPlayer = data.type === 'DM' || data.type === 'MENTION';
+	const message = data.message || '';
+	await self.registration.showNotification(translate(data.title || 'Catplay', texts), {
+		body: fromPlayer ? message : translate(message, texts),
+		icon: '/catplay.png',
+		badge: '/favicon-48x48.png',
+		data: { url: data.url || '/' },
+		tag: data.tag || 'catplay-notification'
+	});
+}
+
 self.addEventListener('push', (event) => {
 	let data = {};
 	try {
@@ -6,16 +61,7 @@ self.addEventListener('push', (event) => {
 		data = { title: 'Catplay', message: 'New notification' };
 	}
 
-	const title = data.title || 'Catplay';
-	const options = {
-		body: data.message || '',
-		icon: '/catplay.png',
-		badge: '/favicon-48x48.png',
-		data: { url: data.url || '/' },
-		tag: data.tag || 'catplay-notification'
-	};
-
-	event.waitUntil(self.registration.showNotification(title, options));
+	event.waitUntil(show(data));
 });
 
 self.addEventListener('notificationclick', (event) => {

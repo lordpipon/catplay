@@ -20,11 +20,92 @@
 	data-slot="select-trigger"
 	data-size={size}
 	class={cn(
-		"border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		"select-trigger",
 		className
 	)}
 	{...restProps}
 >
 	{@render children?.()}
-	<HugeiconsIcon icon={ArrowDown01Icon} class="size-4 opacity-50" />
+	<HugeiconsIcon icon={ArrowDown01Icon} class="select-trigger-icon-16" />
 </SelectPrimitive.Trigger>
+
+<style>
+	@layer ui {
+		:global(.select-trigger) {
+			display: flex;
+			width: fit-content;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			border-radius: var(--radius-md);
+			border-style: solid;
+			border-width: 1px;
+			border-color: var(--input);
+			background-color: transparent;
+			padding-inline: 0.75rem;
+			padding-block: 0.5rem;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			white-space: nowrap;
+			transition-property: color,box-shadow;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+			transition-duration: 150ms;
+			outline-style: none;
+		}
+
+		:global(.select-trigger:focus-visible) {
+			border-color: var(--ring);
+			box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		}
+
+		:global(.select-trigger:disabled) {
+			cursor: not-allowed;
+			opacity: 50%;
+		}
+
+		:global(.select-trigger[aria-invalid="true"]) {
+			border-color: var(--destructive);
+		}
+
+		:global(.select-trigger[data-placeholder]) {
+			color: var(--muted-foreground);
+		}
+
+		:global(.select-trigger[data-size="default"]) {
+			height: 2.25rem;
+		}
+
+		:global(.select-trigger[data-size="sm"]) {
+			height: 2rem;
+		}
+
+		:global(:is(.select-trigger > *)[data-slot="select-value"]) {
+			overflow: hidden;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		:global(.select-trigger svg) {
+			pointer-events: none;
+			flex-shrink: 0;
+		}
+
+		:global(:where(.select-trigger svg)) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		:global(.select-trigger svg:not([class*='tone-'])) {
+			color: var(--muted-foreground);
+		}
+
+		:global(.select-trigger-icon-16) {
+			width: 1rem;
+			height: 1rem;
+			opacity: 50%;
+		}
+	}
+</style>

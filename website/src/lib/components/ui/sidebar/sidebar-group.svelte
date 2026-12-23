@@ -14,8 +14,21 @@
 	bind:this={ref}
 	data-slot="sidebar-group"
 	data-sidebar="group"
-	class={cn('relative flex w-full min-w-0 flex-col p-2', className)}
+	class={cn('sidebar-group-column', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sidebar-group-column) {
+			position: relative;
+			display: flex;
+			width: 100%;
+			min-width: 0;
+			flex-direction: column;
+			padding: 0.5rem;
+		}
+	}
+</style>

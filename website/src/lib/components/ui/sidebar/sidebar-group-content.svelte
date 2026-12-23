@@ -14,8 +14,18 @@
 	bind:this={ref}
 	data-slot="sidebar-group-content"
 	data-sidebar="group-content"
-	class={cn('w-full text-sm', className)}
+	class={cn('sidebar-group-content-sized', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.sidebar-group-content-sized) {
+			width: 100%;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+		}
+	}
+</style>

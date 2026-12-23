@@ -13,8 +13,25 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-header"
-	class={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+	class={cn('dialog-header-column', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.dialog-header-column) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+			text-align: center;
+		}
+
+		@media (width >= 40rem) {
+			:global(.dialog-header-column) {
+				text-align: left;
+			}
+		}
+	}
+</style>

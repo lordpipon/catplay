@@ -4,64 +4,226 @@
 </script>
 
 <div>
-	<header class="mb-6">
-		<div class="flex items-start justify-between gap-4">
-			<div class="flex min-w-0 items-center gap-2">
-				<Skeleton class="h-8 w-48" />
-				<Skeleton class="h-6 w-14 rounded-full" />
+	<header class="card-2">
+		<div class="bar-7">
+			<div class="inline-box-6">
+				<Skeleton class="season-skeleton-skeleton" />
+				<Skeleton class="season-skeleton-skeleton-2" />
 			</div>
-			<div class="shrink-0 space-y-1">
-				<Skeleton class="h-8 w-32" />
-				<Skeleton class="ml-auto h-3 w-16" />
+			<div class="season-skeleton-stack">
+				<Skeleton class="season-skeleton-skeleton-3" />
+				<Skeleton class="season-skeleton-skeleton-4" />
 			</div>
 		</div>
-		<Skeleton class="mt-2 h-4 w-full" />
+		<Skeleton class="season-skeleton-skeleton-5" />
 	</header>
 
-	<Card.Root class="mb-6">
-		<Card.Content class="pt-6">
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div class="min-w-0 flex-1 space-y-2">
-					<Skeleton class="h-5 w-52" />
-					<Skeleton class="h-4 w-full max-w-lg" />
-					<Skeleton class="h-4 w-2/3 max-w-sm" />
+	<Card.Root class="card-2">
+		<Card.Content class="season-skeleton-card-content">
+			<div class="column-2">
+				<div class="season-skeleton-stack-2">
+					<Skeleton class="season-skeleton-skeleton-6" />
+					<Skeleton class="season-skeleton-skeleton-7" />
+					<Skeleton class="season-skeleton-skeleton-8" />
 				</div>
-				<Skeleton class="h-9 w-full shrink-0 sm:w-32" />
+				<Skeleton class="season-skeleton-skeleton-9" />
 			</div>
 		</Card.Content>
 	</Card.Root>
 
 	<Card.Root>
 		<Card.Header>
-			<Skeleton class="h-6 w-28" />
+			<Skeleton class="season-skeleton-skeleton-10" />
 		</Card.Header>
 		<Card.Content>
-			<div class="space-y-1">
+			<div class="stack-2">
 				{#each Array(10) as _}
-					<div class="flex items-center gap-3 px-2 py-2">
-						<Skeleton class="h-4 w-4 shrink-0 rounded-full" />
-						<Skeleton class="h-7 w-7 shrink-0 rounded-full" />
-						<Skeleton class="h-4 min-w-0 flex-1 max-w-[220px]" />
-						<Skeleton class="h-4 w-14 shrink-0" />
-						<Skeleton class="h-4 w-20 shrink-0" />
+					<div class="inline-box-9">
+						<Skeleton class="season-skeleton-skeleton-11" />
+						<Skeleton class="season-skeleton-skeleton-12" />
+						<Skeleton class="season-skeleton-skeleton-13" />
+						<Skeleton class="season-skeleton-skeleton-14" />
+						<Skeleton class="season-skeleton-skeleton-15" />
 					</div>
 				{/each}
 			</div>
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root class="mt-6">
+	<Card.Root class="season-skeleton-card">
 		<Card.Header>
-			<Skeleton class="h-6 w-32" />
+			<Skeleton class="season-skeleton-skeleton-16" />
 		</Card.Header>
-		<Card.Content class="space-y-2">
+		<Card.Content class="stack">
 			{#each Array(3) as _}
-				<div class="flex items-center gap-3 px-2 py-1.5">
-					<Skeleton class="h-4 w-4 shrink-0 rounded-full" />
-					<Skeleton class="h-4 flex-1 max-w-[180px]" />
-					<Skeleton class="h-3 w-20 shrink-0" />
+				<div class="inline-box-10">
+					<Skeleton class="season-skeleton-skeleton-11" />
+					<Skeleton class="season-skeleton-skeleton-17" />
+					<Skeleton class="season-skeleton-skeleton-18" />
 				</div>
 			{/each}
 		</Card.Content>
 	</Card.Root>
 </div>
+
+<style>
+	.bar-7 {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	:global(.season-skeleton-skeleton) {
+		height: 2rem;
+		width: 12rem;
+	}
+
+	:global(.season-skeleton-skeleton-2) {
+		height: 1.5rem;
+		width: 3.5rem;
+		border-radius: 9999px;
+	}
+
+	:global(.season-skeleton-stack) {
+		flex-shrink: 0;
+	}
+
+	:global(:where(.season-skeleton-stack > :not(:last-child))) {
+		margin-bottom: 0.25rem;
+	}
+
+	:global(.season-skeleton-skeleton-3) {
+		height: 2rem;
+		width: 8rem;
+	}
+
+	:global(.season-skeleton-skeleton-4) {
+		margin-left: auto;
+		height: 0.75rem;
+		width: 4rem;
+	}
+
+	:global(.season-skeleton-skeleton-5) {
+		margin-top: 0.5rem;
+		height: 1rem;
+		width: 100%;
+	}
+
+	:global(.season-skeleton-card-content) {
+		padding-top: 1.5rem;
+	}
+
+	:global(.season-skeleton-stack-2) {
+		min-width: 0;
+		flex: 1;
+	}
+
+	:global(:where(.season-skeleton-stack-2 > :not(:last-child))) {
+		margin-bottom: 0.5rem;
+	}
+
+	:global(.season-skeleton-skeleton-6) {
+		height: 1.25rem;
+		width: 13rem;
+	}
+
+	:global(.season-skeleton-skeleton-7) {
+		height: 1rem;
+		width: 100%;
+		max-width: 32rem;
+	}
+
+	:global(.season-skeleton-skeleton-8) {
+		height: 1rem;
+		width: 66.6667%;
+		max-width: 24rem;
+	}
+
+	:global(.season-skeleton-skeleton-9) {
+		height: 2.25rem;
+		width: 100%;
+		flex-shrink: 0;
+	}
+
+	@media (width >= 40rem) {
+		:global(.season-skeleton-skeleton-9) {
+			width: 8rem;
+		}
+	}
+
+	:global(.season-skeleton-skeleton-10) {
+		height: 1.5rem;
+		width: 7rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding-inline: 0.5rem;
+		padding-block: 0.5rem;
+	}
+
+	:global(.season-skeleton-skeleton-11) {
+		height: 1rem;
+		width: 1rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	:global(.season-skeleton-skeleton-12) {
+		height: 1.75rem;
+		width: 1.75rem;
+		flex-shrink: 0;
+		border-radius: 9999px;
+	}
+
+	:global(.season-skeleton-skeleton-13) {
+		height: 1rem;
+		max-width: 220px;
+		min-width: 0;
+		flex: 1;
+	}
+
+	:global(.season-skeleton-skeleton-14) {
+		height: 1rem;
+		width: 3.5rem;
+		flex-shrink: 0;
+	}
+
+	:global(.season-skeleton-skeleton-15) {
+		height: 1rem;
+		width: 5rem;
+		flex-shrink: 0;
+	}
+
+	:global(.season-skeleton-card) {
+		margin-top: 1.5rem;
+	}
+
+	:global(.season-skeleton-skeleton-16) {
+		height: 1.5rem;
+		width: 8rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding-inline: 0.5rem;
+		padding-block: 0.375rem;
+	}
+
+	:global(.season-skeleton-skeleton-17) {
+		height: 1rem;
+		max-width: 180px;
+		flex: 1;
+	}
+
+	:global(.season-skeleton-skeleton-18) {
+		height: 0.75rem;
+		width: 5rem;
+		flex-shrink: 0;
+	}
+</style>

@@ -13,8 +13,23 @@
 <div
 	bind:this={ref}
 	data-slot="alert-title"
-	class={cn('col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight', className)}
+	class={cn('alert-title-sized', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.alert-title-sized) {
+			grid-column-start: 2;
+			overflow: hidden;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 1;
+			min-height: 1rem;
+			font-weight: 500;
+			letter-spacing: -0.025em;
+		}
+	}
+</style>

@@ -26,7 +26,7 @@ type EmailRow = { label: string; value: string };
 /**
  * Inline-styled HTML mail that mirrors Catplay's UI: Inter text, light canvas,
  * rounded bordered card, muted labels, and a solid primary action button.
- * Email clients do not support Tailwind, so everything is intentionally inline.
+ * Email clients ignore stylesheets, so everything is intentionally inline.
  */
 export function catplayEmail(options: {
 	eyebrow?: string;

@@ -21,7 +21,7 @@ export async function getActivityCounts(userId: number, userData: any) {
 			volume: sql<string>`COALESCE(SUM(CASE WHEN ${transaction.type} IN ('BUY','SELL') THEN CAST(${transaction.totalBaseCurrencyAmount} AS NUMERIC) ELSE 0 END), 0)`
 		})
 		.from(transaction)
-		.where(eq(transaction.userId, userId));
+		.where(and(eq(transaction.userId, userId), eq(transaction.viaPromo, false)));
 
 	const [holdingsRes] = await db
 		.select({ cnt: count() })

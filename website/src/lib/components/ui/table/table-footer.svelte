@@ -13,8 +13,24 @@
 <tfoot
 	bind:this={ref}
 	data-slot="table-footer"
-	class={cn('bg-muted/50 border-t font-medium [&>tr]:last:border-b-0', className)}
+	class={cn('table-footer-part', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </tfoot>
+
+<style>
+	@layer ui {
+		:global(.table-footer-part) {
+			border-top-style: solid;
+			border-top-width: 1px;
+			background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+			font-weight: 500;
+		}
+
+		:global(.table-footer-part>tr:last-child) {
+			border-bottom-style: solid;
+			border-bottom-width: 0px;
+		}
+	}
+</style>

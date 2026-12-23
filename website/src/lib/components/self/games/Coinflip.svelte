@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	// https://github.com/gre/bezier-easing
 	// BezierEasing - use bezier curve for transition easing function
 	// by Gaëtan Renaudeau 2014 - 2015 – MIT License
@@ -250,7 +251,7 @@
 
 			if (!response.ok) {
 				const errorData = await response.json();
-				throw new Error(errorData.error || 'Failed to place bet');
+				throw new Error(errorData.error || m.failed_to_place_bet());
 			}
 
 			const resultData: CoinflipResult = await response.json();
@@ -311,8 +312,8 @@
 		} catch (error) {
 			console.error('Coinflip error:', error);
 			haptic.trigger('error');
-			toast.error('Bet failed', {
-				description: error instanceof Error ? error.message : 'Unknown error occurred'
+			toast.error(m.bet_failed(), {
+				description: error instanceof Error ? error.message : m.unknown_error_occurred()
 			});
 			isFlipping = false;
 			activeSoundTimeouts.forEach(clearTimeout);
@@ -337,55 +338,50 @@
 
 <Card>
 	<CardHeader>
-		<CardTitle>Coinflip</CardTitle>
-		<CardDescription>Choose heads or tails and double your money!</CardDescription>
+		<CardTitle>{m.coinflip()}</CardTitle>
+		<CardDescription>{m.choose_heads_or_tails_and_double()}</CardDescription>
 	</CardHeader>
 	<CardContent>
-		<!-- Main Layout: Coin/Balance Left, Controls Right -->
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			<!-- Left Side: Coin, Balance, and Result -->
-			<div class="flex flex-col space-y-4">
-				<!-- Balance Display -->
-				<div class="text-center">
-					<p class="text-muted-foreground text-sm">Balance</p>
-					<p class="text-2xl font-bold">{formatValue(balance)}</p>
+		<div class="grid-box-3">
+			<div class="column">
+				<div class="part-2">
+					<p class="note">{m.balance()}</p>
+					<p class="figure-2">{formatValue(balance)}</p>
 				</div>
 
-				<!-- Coin Animation -->
-				<div class="flex justify-center">
+				<div class="inline-box-9">
 					<div class="coin-container">
 						<div class="coin" style="transform: rotateY({coinRotation}deg)">
 							<div class="coin-face coin-heads">
 								<img
 									src="/facedev/avif/bliptext.avif"
-									alt="Heads"
-									class="h-32 w-32 object-contain"
+									alt={m.heads()}
+									class="image"
 								/>
 							</div>
 							<div class="coin-face coin-tails">
 								<img
 									src="/facedev/avif/wattesigma.avif"
-									alt="Tails"
-									class="h-32 w-32 object-contain"
+									alt={m.tails()}
+									class="image"
 								/>
 							</div>
 						</div>
 					</div>
 				</div>
 
-				<!-- Result Display (Reserve Space) -->
-				<div class="flex items-center justify-center text-center">
+				<div class="center-2">
 					{#if lastResult && !isFlipping}
-						<div class="bg-muted/50 w-full rounded-lg p-3">
+						<div class="spaced-4">
 							{#if lastResult.won}
-								<p class="text-success font-semibold">WIN</p>
-								<p class="text-sm">
-									Won {formatValue(lastResult.payout - lastResult.amountWagered)} on {lastResult.result}
+								<p class="copy-6">{m.win()}</p>
+								<p class="title">
+									{m.won_payout_on_result({ payout: formatValue(lastResult.payout - lastResult.amountWagered), result: lastResult.result })}
 								</p>
 							{:else}
-								<p class="text-destructive font-semibold">LOSS</p>
-								<p class="text-sm">
-									Lost {formatValue(lastResult.amountWagered)} on {lastResult.result}
+								<p class="copy-9">{m.loss()}</p>
+								<p class="title">
+									{m.lost_amountwagered_on_result({ amountWagered: formatValue(lastResult.amountWagered), result: lastResult.result })}
 								</p>
 							{/if}
 						</div>
@@ -393,48 +389,45 @@
 				</div>
 			</div>
 
-			<!-- Right Side: Betting Controls -->
-			<div class="space-y-4">
-				<!-- Side Selection (Inline) -->
+			<div class="card-content-2">
 				<div>
-					<div class="mb-2 block text-sm font-medium">Choose Side</div>
-					<div class="flex gap-3">
+					<div class="label">{m.choose_side()}</div>
+					<div class="inline-box-5">
 						<Button
 							variant={selectedSide === 'heads' ? 'default' : 'outline'}
 							onclick={() => selectSide('heads')}
 							disabled={isFlipping}
-							class="side-button h-16 flex-1"
+							class="side-button coinflip-button"
 						>
-							<div class="text-center">
+							<div class="part-2">
 								<img
 									src="/facedev/avif/bliptext.avif"
-									alt="Heads"
-									class="mx-auto mb-1 h-8 w-8 object-contain"
+									alt={m.heads()}
+									class="image-2"
 								/>
-								<div>Heads</div>
+								<div>{m.heads()}</div>
 							</div>
 						</Button>
 						<Button
 							variant={selectedSide === 'tails' ? 'default' : 'outline'}
 							onclick={() => selectSide('tails')}
 							disabled={isFlipping}
-							class="side-button h-16 flex-1"
+							class="side-button coinflip-button"
 						>
-							<div class="text-center">
+							<div class="part-2">
 								<img
 									src="/facedev/avif/wattesigma.avif"
-									alt="Tails"
-									class="mx-auto mb-1 h-8 w-8 object-contain"
+									alt={m.tails()}
+									class="image-2"
 								/>
-								<div>Tails</div>
+								<div>{m.tails()}</div>
 							</div>
 						</Button>
 					</div>
 				</div>
 
-				<!-- Bet Amount -->
 				<div>
-					<label for="bet-amount" class="mb-2 block text-sm font-medium">Bet Amount</label>
+					<label for="bet-amount" class="label">{m.bet_amount()}</label>
 					<Input
 						id="bet-amount"
 						type="text"
@@ -446,16 +439,15 @@
 						}}
 						onblur={handleBetAmountBlur}
 						disabled={isFlipping}
-						placeholder="Enter bet amount"
+						placeholder={m.enter_bet_amount()}
 					/>
-					<p class="text-muted-foreground mt-1 text-xs">
-						Max bet: {MAX_BET_AMOUNT.toLocaleString()}
+					<p class="fine-print-3">
+						{m.max_bet_max_bet_amount({ MAX_BET_AMOUNT: MAX_BET_AMOUNT.toLocaleString() })}
 					</p>
 				</div>
 
-				<!-- Percentage Quick Actions -->
 				<div>
-					<div class="grid grid-cols-4 gap-2">
+					<div class="grid-box">
 						<Button
 							size="sm"
 							variant="outline"
@@ -480,14 +472,13 @@
 							size="sm"
 							variant="outline"
 							onclick={() => setBetAmount(Math.floor(Math.min(balance || 0, MAX_BET_AMOUNT)))}
-							disabled={isFlipping}>Max</Button
+							disabled={isFlipping}>{m.max()}</Button
 						>
 					</div>
 				</div>
 
-				<!-- Flip Button -->
-				<Button class="h-12 w-full text-lg" onclick={flipCoin} disabled={!canBet}>
-					{isFlipping ? 'Flipping...' : 'Flip'}
+				<Button class="button-2" onclick={flipCoin} disabled={!canBet}>
+					{isFlipping ? m.flipping() : m.flip()}
 				</Button>
 			</div>
 		</div>
@@ -495,6 +486,30 @@
 </Card>
 
 <style>
+	.inline-box-9 {
+		display: flex;
+		justify-content: center;
+	}
+
+	.image {
+		height: 8rem;
+		width: 8rem;
+		object-fit: contain;
+	}
+
+	:global(.coinflip-button) {
+		height: 4rem;
+		flex: 1;
+	}
+
+	.image-2 {
+		margin-inline: auto;
+		margin-bottom: 0.25rem;
+		height: 2rem;
+		width: 2rem;
+		object-fit: contain;
+	}
+
 	.coin-container {
 		position: relative;
 		width: 8rem; /* 128px */

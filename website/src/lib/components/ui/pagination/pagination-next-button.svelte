@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
@@ -14,21 +15,43 @@
 </script>
 
 {#snippet Fallback()}
-	<span>Next</span>
-	<HugeiconsIcon icon={ArrowRight01Icon} class="size-4" />
+	<span>{m.next()}</span>
+	<HugeiconsIcon icon={ArrowRight01Icon} class="pagination-next-button-icon-16" />
 {/snippet}
 
 <PaginationPrimitive.NextButton
 	bind:ref
-	aria-label="Go to next page"
+	aria-label={m.go_to_next_page()}
 	class={cn(
 		buttonVariants({
 			size: 'default',
-			variant: 'ghost',
-			class: 'gap-1 px-2.5 sm:pr-2.5'
+			variant: 'ghost'
 		}),
+		'pagination-next-button',
 		className
 	)}
 	children={children || Fallback}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.pagination-next-button-icon-16) {
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+
+	@layer components {
+		:global(.pagination-next-button) {
+			gap: 0.25rem;
+			padding-inline: 0.625rem;
+		}
+
+		@media (width >= 40rem) {
+			:global(.pagination-next-button) {
+				padding-right: 0.625rem;
+			}
+		}
+	}
+</style>

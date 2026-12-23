@@ -21,12 +21,12 @@
 <ScrollAreaPrimitive.Root
 	bind:ref
 	data-slot="scroll-area"
-	class={cn('relative', className)}
+	class={cn('scroll-area', className)}
 	{...restProps}
 >
 	<ScrollAreaPrimitive.Viewport
 		data-slot="scroll-area-viewport"
-		class="ring-ring/10 dark:ring-ring/20 dark:outline-ring/40 outline-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] focus-visible:ring-4 focus-visible:outline-1"
+		class="scroll-area-viewport"
 	>
 		{@render children?.()}
 	</ScrollAreaPrimitive.Viewport>
@@ -38,3 +38,31 @@
 	{/if}
 	<ScrollAreaPrimitive.Corner />
 </ScrollAreaPrimitive.Root>
+
+<style>
+	@layer ui {
+		:global(.scroll-area) {
+			position: relative;
+		}
+
+		:global(.scroll-area-viewport) {
+			width: 100%;
+			height: 100%;
+			border-radius: inherit;
+			outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+			transition-property: color,box-shadow;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+			transition-duration: 150ms;
+		}
+
+		:global(.scroll-area-viewport:focus-visible) {
+			box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 10%, transparent);
+			outline-style: solid;
+			outline-width: 1px;
+		}
+
+		:global(.scroll-area-viewport:is(.dark *)) {
+			outline-color: color-mix(in oklab, var(--ring) 40%, transparent);
+		}
+	}
+</style>

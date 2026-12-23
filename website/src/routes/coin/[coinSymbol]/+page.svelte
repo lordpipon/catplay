@@ -1,29 +1,20 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card';
-	import * as Select from '$lib/components/ui/select';
+	import { handleChartKey } from '$lib/utils/keyboard';
+	import { translateText } from '$lib/i18n';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import * as Avatar from '$lib/components/ui/avatar';
 	import * as HoverCard from '$lib/components/ui/hover-card';
-	import * as Dialog from '$lib/components/ui/dialog';
+	import TradeTicket from '$lib/components/self/TradeTicket.svelte';
 	import TradeModal from '$lib/components/self/TradeModal.svelte';
 	import CommentSection from '$lib/components/self/CommentSection.svelte';
 	import UserProfilePreview from '$lib/components/self/UserProfilePreview.svelte';
 	import UserName from '$lib/components/self/UserName.svelte';
 	import TopHolders from '$lib/components/self/TopHolders.svelte';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import {
-		TradeUpIcon,
-		TradeDownIcon,
-		MoneyBag02Icon,
-		Coins01Icon,
-		Analytics01Icon,
-		StarIcon
-	} from '@hugeicons/core-free-icons';
+	import { StarIcon } from '@hugeicons/core-free-icons';
 	import { mode } from 'mode-watcher';
 	import { browser } from '$app/environment';
 	import { haptic } from '$lib/stores/haptics';
-	import Kbd from '$lib/components/self/Kbd.svelte';
 	import {
 		createChart,
 		ColorType,
@@ -32,24 +23,23 @@
 		HistogramSeries
 	} from 'lightweight-charts';
 	import { onMount, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import CoinIcon from '$lib/components/self/CoinIcon.svelte';
 	import { USER_DATA } from '$lib/stores/user-data';
 	import { fetchPortfolioSummary } from '$lib/stores/portfolio-data';
 	import { getPublicUrl, getTimeframeInSeconds, timeToLocal } from '$lib/utils.js';
-	import { websocketController, type PriceUpdate, isConnectedStore } from '$lib/stores/websocket';
+	import { websocketController, type PriceUpdate } from '$lib/stores/websocket';
 	import SEO from '$lib/components/self/SEO.svelte';
 	import SignInConfirmDialog from '$lib/components/self/SignInConfirmDialog.svelte';
-	import { _ } from 'svelte-i18n';
+	import { m } from '$lib/paraglide/messages';
 	const { data } = $props();
 	let coinSymbol = $derived(data.coinSymbol);
-	let coin = $state(data.coin);
+	let coin = $state(untrack(() => data.coin));
 	let chartLoading = $state(false);
 	let holdersRefreshKey = $state(0);
-	let chartData = $state(data.chartData);
-	let volumeData = $state(data.volumeData);
-	let oldestTimestamp = $state<number | null>(data.oldestTimestamp ?? null);
+	let chartData = $state(untrack(() => data.chartData));
+	let volumeData = $state(untrack(() => data.volumeData));
+	let oldestTimestamp = $state<number | null>(untrack(() => data.oldestTimestamp ?? null));
 	let isLoadingHistory = $state(false);
 	let noMoreHistory = $state(false);
 	let userHolding = $state(0);
@@ -57,13 +47,18 @@
 	let chartRevision = $state(0);
 	let burnModalOpen = $state(false);
 	let tradeOpen = $state(false);
+	let ticketElement = $state<HTMLDivElement>();
 	let tradeType = $state<'BUY' | 'SELL'>('BUY');
 
 	function openTrade(side: 'BUY' | 'SELL') {
 		tradeType = side;
-		tradeOpen = true;
+		if (window.matchMedia('(min-width: 1024px)').matches) {
+			ticketElement?.querySelector('input')?.focus();
+		} else {
+			tradeOpen = true;
+		}
 	}
-	let selectedTimeframe = $state(data.timeframe || '1m');
+	let selectedTimeframe = $state(untrack(() => data.timeframe || '1m'));
 	let lastPriceUpdateTime = 0;
 	let shouldSignIn = $state(false);
 
@@ -75,12 +70,12 @@
 	let countdownInterval = $state<NodeJS.Timeout | null>(null);
 
 	const timeframeOptions = [
-		{ value: '1m', label: $_('coin.priceChart.1') },
-		{ value: '5m', label: $_('coin.priceChart.2') },
-		{ value: '15m', label: $_('coin.priceChart.3') },
-		{ value: '1h', label: $_('coin.priceChart.4') },
-		{ value: '4h', label: $_('coin.priceChart.5') },
-		{ value: '1d', label: $_('coin.priceChart.6') }
+		{ value: '1m', label: m.n_1_minute() },
+		{ value: '5m', label: m.n_5_minutes() },
+		{ value: '15m', label: m.n_15_minutes() },
+		{ value: '1h', label: m.n_1_hour() },
+		{ value: '4h', label: m.n_4_hours() },
+		{ value: '1d', label: m.n_1_day() }
 	];
 
 	$effect(() => {
@@ -148,18 +143,18 @@
 			});
 			if (!response.ok) {
 				const result = await response.json().catch(() => null);
-				throw new Error(result?.message || 'Failed to update watchlist');
+				throw new Error(result?.message || m.failed_to_update_watchlist());
 			}
 			if (symbol === coinSymbol) {
 				toast.success(
-					next
-						? `Added *${coin.symbol} to your watchlist`
-						: `Removed *${coin.symbol} from your watchlist`
+					translateText(next
+						? m.added_symbol_to_your_watchlist({ symbol: coin.symbol })
+						: m.removed_symbol_from_your_watchlist({ symbol: coin.symbol }))
 				);
 			}
 		} catch (e) {
 			if (symbol === coinSymbol) watched = !next;
-			toast.error((e as Error).message);
+			toast.error(translateText((e as Error).message));
 		} finally {
 			watchBusy = false;
 		}
@@ -214,7 +209,7 @@
 			const response = await fetch(`/api/coin/${coinSymbol}?timeframe=${selectedTimeframe}`);
 
 			if (!response.ok) {
-				toast.error(response.status === 404 ? 'Coin not found' : 'Failed to load coin data');
+				toast.error(translateText(response.status === 404 ? m.coin_not_found() : m.failed_to_load_coin_data()));
 				return;
 			}
 
@@ -233,7 +228,7 @@
 			}
 		} catch (e) {
 			console.error('Failed to fetch coin data:', e);
-			toast.error('Failed to load coin data');
+			toast.error(m.failed_to_load_coin_data());
 		}
 	}
 
@@ -393,10 +388,6 @@
 		}
 	}
 
-	let currentTimeframeLabel = $derived(
-		timeframeOptions.find((option) => option.value === selectedTimeframe)?.label || '1 minute'
-	);
-
 	let chartContainer = $state<HTMLDivElement>();
 	let chart: IChartApi | null = null;
 	let candlestickSeries: any = null;
@@ -405,8 +396,8 @@
 
 	function chartColors(isDark: boolean) {
 		return isDark
-			? { grid: '#2B2B43', border: '#71649C', text: '#666666' }
-			: { grid: '#e9e9ee', border: '#d4d4dc', text: '#666666' };
+			? { grid: '#26292c', border: '#33383a', text: '#a0a6a5' }
+			: { grid: '#eceeea', border: '#dcdfda', text: '#5d6266' };
 	}
 
 	$effect(() => {
@@ -458,7 +449,7 @@
 				attributionLogo: false,
 				panes: {
 					separatorColor: colors.grid,
-					separatorHoverColor: 'rgba(107, 114, 142, 0.3)',
+					separatorHoverColor: 'rgba(120, 126, 124, 0.3)',
 					enableResize: true
 				}
 			},
@@ -483,20 +474,20 @@
 			handleScroll: { vertTouchDrag: false },
 			crosshair: {
 				mode: 1,
-				vertLine: { color: '#758696', width: 1, style: 2, visible: true, labelVisible: true },
-				horzLine: { color: '#758696', width: 1, style: 2, visible: true, labelVisible: true }
+				vertLine: { color: '#878d8b', width: 1, style: 2, visible: true, labelVisible: true },
+				horzLine: { color: '#878d8b', width: 1, style: 2, visible: true, labelVisible: true }
 			}
 		});
 		chart = activeChart;
 
 		candlestickSeries = activeChart.addSeries(CandlestickSeries, {
-			upColor: '#26a69a',
-			downColor: '#ef5350',
+			upColor: '#1f9d5b',
+			downColor: '#dd4437',
 			borderVisible: true,
-			borderUpColor: '#26a69a',
-			borderDownColor: '#ef5350',
-			wickUpColor: '#26a69a',
-			wickDownColor: '#ef5350',
+			borderUpColor: '#1f9d5b',
+			borderDownColor: '#dd4437',
+			wickUpColor: '#1f9d5b',
+			wickDownColor: '#dd4437',
 			priceFormat: window.matchMedia('(max-width: 639px)').matches
 				? { type: 'custom', minMove: 0.00000001, formatter: formatCompactChartPrice }
 				: { type: 'price', precision: 8, minMove: 0.00000001 }
@@ -603,7 +594,7 @@
 			return {
 				time: candle.time,
 				value: volumeByTime.get(candle.time) ?? 0,
-				color: candle.close >= candle.open ? '#26a69a' : '#ef5350'
+				color: candle.close >= candle.open ? '#1f9d5b' : '#dd4437'
 			};
 		});
 	}
@@ -614,7 +605,7 @@
 		return `${mins}:${secs.toString().padStart(2, '0')}`;
 	}
 
-		let isCreator = $derived(coin && $USER_DATA && coin.creatorId === Number($USER_DATA.id));
+	let isCreator = $derived(coin && $USER_DATA && coin.creatorId === Number($USER_DATA.id));
 
 
 	let isTradingLocked = $derived(coin?.isLocked && countdown !== null && countdown > 0);
@@ -627,6 +618,19 @@
 	);
 	let canBuy = $derived(!!$USER_DATA && !!coin?.isListed && canTrade);
 	let canSell = $derived(canBuy && userHolding > 0);
+
+	let stats = $derived(
+		coin
+			? [
+					{ label: m.market_cap_2(), value: formatMarketCap(coin.marketCap) },
+					{ label: m.volume_24h_2(), value: formatMarketCap(coin.volume24h) },
+					{ label: m.liquidity(), value: formatMarketCap(Number(coin.poolBaseCurrencyAmount) * 2) },
+					{ label: m.circulating(), value: formatSupply(coin.circulatingSupply) },
+					{ label: m.in_the_pool(), value: formatSupply(coin.poolCoinAmount) },
+					{ label: m.burned(), value: formatSupply(coin.initialSupply - coin.circulatingSupply) }
+				]
+			: []
+	);
 
 	function handleShortcut(event: KeyboardEvent) {
 		if (event.defaultPrevented || event.repeat) return;
@@ -654,9 +658,9 @@
 <SEO
 	title={coin
 		? browser
-			? `$${formatPrice(coin.currentPrice)} · *${coin.symbol} · ${coin.name} - Catplay`
-			: `${coin.name} (*${coin.symbol}) - Catplay`
-		: `Loading ${coinSymbol.toUpperCase()} - Catplay`}
+			? m.currentprice_symbol_name_catplay({ currentPrice: formatPrice(coin.currentPrice), symbol: coin.symbol, name: coin.name })
+			: m.name_symbol_catplay({ name: coin.name, symbol: coin.symbol })
+		: m.loading_coinsymbol_catplay({ coinSymbol: coinSymbol.toUpperCase() })}
 	description={coin
 		? `Trade ${coin.name} (*${coin.symbol}) in the Catplay simulation game. Current price: $${formatPrice(coin.currentPrice)}, Market cap: ${formatMarketCap(coin.marketCap)}, 24h change: ${coin.change24h >= 0 ? '+' : ''}${coin.change24h.toFixed(2)}%.`
 		: `Virtual cryptocurrency trading page for ${coinSymbol.toUpperCase()} in the Catplay simulation game.`}
@@ -681,7 +685,6 @@
 		{userHolding}
 		onSuccess={handleTradeSuccess}
 	/>
-	<!-- (marking here with a change for my development later) -->
 	<TradeModal
 		bind:open={burnModalOpen}
 		type="BURN"
@@ -690,446 +693,503 @@
 		onSuccess={handleBurnSuccess}
 	/>
 {/if}
-<div class="container mx-auto max-w-7xl py-6 sm:px-6">
+<div class="page">
 	{#if !coin}
-		<div class="flex h-96 items-center justify-center">
-			<div class="text-center">
-				<div class="text-muted-foreground mb-4 text-xl">Coin not found</div>
-				<Button onclick={() => goto('/')}>Go Home</Button>
-			</div>
-		</div>
+		<h1>{m.coin_not_found()}</h1>
+		<p class="note-8">{m.nothing_trades_under_coinsymbol({ coinSymbol: coinSymbol.toUpperCase() })}</p>
+		<Button href="/market">{m.browse_coins_2()}</Button>
 	{:else}
-		<!-- Header Section -->
-		<header class="mb-8">
-			<div class="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-				<div class="flex items-center gap-3 sm:gap-4">
-					<CoinIcon
-						icon={coin.icon}
-						symbol={coin.symbol}
-						name={coin.name}
-						size={12}
-						class="border sm:size-16"
-					/>
-					<div class="min-w-0 flex-1">
-						<h1 class="max-w-200 truncate text-2xl font-bold sm:text-4xl">{coin.name}</h1>
-						<div class="mt-1 flex flex-wrap items-center gap-2">
-							<Badge variant="outline" class="text-sm sm:text-lg">*{coin.symbol}</Badge>
-							{#if $isConnectedStore}
-								<Badge
-									variant="outline"
-									class="animate-pulse border-green-500 text-xs text-green-500"
+		<header class="header-2">
+			<div class="inline-box-9">
+				<CoinIcon icon={coin.icon} symbol={coin.symbol} name={coin.name} size={12} class="avatar" />
+				<div class="sized-2">
+					<h1 class="ellipsis-2">{coin.name}</h1>
+					<p class="inline-box-10">
+						<span class="copy-11">*{coin.symbol}</span>
+						{#if coin.creatorName}
+							<span>{m.created_by()}</span>
+							<HoverCard.Root>
+								<HoverCard.Trigger
+									href="/user/{coin.creatorUsername}"
+									class="coin-coin-symbol-hover-card-trigger"
 								>
-									{$_('global.live')}
-								</Badge>
-							{/if}
-							{#if isTradingLocked}
-								<Badge variant="secondary" class="text-xs">
-									TRADING LOCKED {countdown !== null ? formatCountdown(countdown) : ''}
-								</Badge>
-							{/if}
-							{#if !coin.isListed}
-								<Badge variant="destructive">{$_('coin.delisted')}</Badge>
-							{/if}
-							<Button
-								variant="outline"
-								size="sm"
-								class="h-7 gap-1.5 px-2 text-xs"
-								aria-pressed={watched}
-								disabled={watchBusy}
-								onclick={toggleWatch}
-							>
-								<HugeiconsIcon
-									icon={StarIcon}
-									class="h-3.5 w-3.5 {watched ? 'fill-yellow-400 text-yellow-500' : ''}"
-								/>
-								{watched ? 'Watching' : 'Watch'}
-							</Button>
-						</div>
-					</div>
-				</div>
-				<div class="flex flex-col items-start gap-2 sm:items-end sm:text-right">
-					<div class="relative">
-						<p class="text-2xl font-bold sm:text-3xl">
-							${formatPrice(coin.currentPrice)}
-						</p>
-					</div>
-					<div class="flex items-center gap-2">
-						{#if coin.change24h >= 0}
-							<HugeiconsIcon icon={TradeUpIcon} class="h-4 w-4 text-green-500" />
-						{:else}
-							<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4 text-red-500" />
+									<UserName
+										name={coin.creatorName}
+										nameColor={coin.creatorNameColor}
+										username={coin.creatorUsername}
+									/>
+								</HoverCard.Trigger>
+								<HoverCard.Content class="hover-card-content" side="bottom" sideOffset={3}>
+									<UserProfilePreview userId={coin.creatorId} />
+								</HoverCard.Content>
+							</HoverCard.Root>
 						{/if}
-						<Badge variant={coin.change24h >= 0 ? 'success' : 'destructive'} class="text-sm">
-							{coin.change24h >= 0 ? '+' : ''}{Number(coin.change24h).toFixed(2)}%
-						</Badge>
-					</div>
+						{#if !coin.isListed}
+							<Badge variant="destructive">{m.delisted()}</Badge>
+						{/if}
+						<button
+							type="button"
+							class="button-3"
+							aria-pressed={watched}
+							disabled={watchBusy}
+							onclick={toggleWatch}
+						>
+							<HugeiconsIcon
+								icon={StarIcon}
+								class="coin-coin-symbol-icon-16 {watched ? 'coin-coin-symbol-icon' : ''}"
+							/>
+							{watched ? m.watching() : m.watch()}
+						</button>
+					</p>
 				</div>
 			</div>
-
-			<!-- Creator Info -->
-			{#if coin.creatorName}
-				<div class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-					<span>{$_('coin.createdBy')}</span>
-
-					<HoverCard.Root>
-						<HoverCard.Trigger
-							role="link"
-							tabindex={0}
-							class="flex max-w-[200px] min-w-0 cursor-pointer items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-8 sm:max-w-[250px]"
-							onclick={() => goto(`/user/${coin.creatorUsername}`)}
-							onkeydown={(event) => {
-								if (event.key === 'Enter') {
-									event.preventDefault();
-									void goto(`/user/${coin.creatorUsername}`);
-								}
-							}}
-						>
-							<Avatar.Root class="h-4 w-4 flex-shrink-0">
-								<Avatar.Image src={getPublicUrl(coin.creatorImage)} alt={coin.creatorName} />
-								<Avatar.Fallback>{coin.creatorName.charAt(0)}</Avatar.Fallback>
-							</Avatar.Root>
-							<span class="block truncate font-medium"
-								><UserName name={coin.creatorName} nameColor={coin.creatorNameColor} username={coin.creatorUsername} /> (@{coin.creatorUsername})</span
-							>
-						</HoverCard.Trigger>
-						<HoverCard.Content class="w-80" side="bottom" sideOffset={3}>
-							<UserProfilePreview userId={coin.creatorId} />
-						</HoverCard.Content>
-					</HoverCard.Root>
-				</div>
-			{/if}
+			<p class="copy-12">
+				<span class="figure-4">
+					${formatPrice(coin.currentPrice)}
+				</span>
+				<span
+					class="copy-13 {coin.change24h >= 0
+						? 'tone-up-2'
+						: 'tone-down-2'}"
+				>
+					{m.change24h_change24h2_in_24h({ change24h: coin.change24h >= 0 ? '+' : '', change24h2: Number(coin.change24h).toFixed(2) })}
+				</span>
+			</p>
 		</header>
 
-		<div class="grid grid-cols-1 gap-6">
-			<!-- Price Chart with Trading Actions -->
-			<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-				<!-- Chart (2/3 width) -->
-				<div class="lg:col-span-2">
-					<Card.Root class="flex h-full flex-col">
-						<Card.Header class="pb-4">
-							<div class="flex items-center justify-between">
-								<Card.Title class="flex items-center gap-2">
-									<HugeiconsIcon icon={Analytics01Icon} class="h-5 w-5" />
-									{$_('coin.priceChart.0').replace('{{time}}', selectedTimeframe)}
-								</Card.Title>
-								<div class="w-24">
-									<Select.Root
-										type="single"
-										bind:value={selectedTimeframe}
-										onValueChange={handleTimeframeChange}
-										disabled={chartLoading}
-									>
-										<Select.Trigger class="w-full">
-											{currentTimeframeLabel}
-										</Select.Trigger>
-										<Select.Content>
-											<Select.Group>
-												{#each timeframeOptions as option}
-													<Select.Item value={option.value} label={option.label}>
-														{option.label}
-													</Select.Item>
-												{/each}
-											</Select.Group>
-										</Select.Content>
-									</Select.Root>
-								</div>
-							</div>
-						</Card.Header>
-						<Card.Content class="flex-1 pt-0">
-							{#if chartData.length === 0}
-								<div class="flex h-full min-h-[320px] items-center justify-center sm:min-h-[500px]">
-									<p class="text-muted-foreground">{$_('coin.priceChart.7')}</p>
-								</div>
-							{:else}
-								<div
-									class="h-full min-h-[320px] w-full transition-opacity sm:min-h-[500px] {chartLoading
-										? 'pointer-events-none opacity-40'
-										: ''}"
-									aria-busy={chartLoading}
-									bind:this={chartContainer}
-								></div>
-							{/if}
-						</Card.Content>
-					</Card.Root>
-				</div>
-
-				<!-- Right side - Trading Actions + Liquidity Pool + Top Holders (1/3 width) -->
-				<div class="space-y-6 lg:col-span-1">
-					<!-- Trading Actions -->
-					<Card.Root class={userHolding > 0 || isTradingLocked ? '' : 'hidden lg:flex'}>
-						<Card.Header>
-							<Card.Title>{$_('coin.trade.title').replace('{{symbol}}', coin.symbol)}</Card.Title>
-							{#if userHolding > 0}
-								<p class="text-muted-foreground text-sm">
-									{$_('coin.trade.youOwn')
-										.replace('{{shares}}', formatSupply(userHolding))
-										.replace('{{symbol}}', coin.symbol)}
-								</p>
-								<div class="bg-muted/50 mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg p-3 text-sm">
-									<span class="text-muted-foreground">Value</span>
-									<span class="text-right font-mono font-medium">
-										{formatMarketCap(positionValue)}
-									</span>
-									{#if positionProfit !== null && positionProfitPercent !== null}
-										<span class="text-muted-foreground">Avg buy</span>
-										<span class="text-right font-mono">
-											${formatPrice(userCostBasis / userHolding)}
-										</span>
-										<span class="text-muted-foreground">P&L</span>
-										<span
-											class="text-right font-mono font-medium {positionProfit >= 0
-												? 'text-success'
-												: 'text-red-500'}"
-										>
-											{positionProfit >= 0 ? '+' : '-'}{formatMarketCap(Math.abs(positionProfit))}
-											({positionProfit >= 0 ? '+' : ''}{positionProfitPercent.toFixed(2)}%)
-										</span>
-									{/if}
-								</div>
-							{/if}
-							{#if isTradingLocked}
-								<p class="text-muted-foreground text-sm">
-									{$_(`coin.trade.lock.${isCreator ? '0' : '1'}`).replace(
-										'{{time}}',
-										countdown != null ? formatCountdown(countdown) : '0:00'
-									)}
-								</p>
-							{/if}
-						</Card.Header>
-						<Card.Content class="hidden lg:block">
-							{#if $USER_DATA}
-								<div class="space-y-3">
-									<Button
-										class="relative w-full"
-										variant="default"
-										size="lg"
-										onclick={() => openTrade('BUY')}
-										disabled={!canBuy}
-									>
-										<HugeiconsIcon icon={TradeUpIcon} class="h-4 w-4" />
-										{$_('coin.trade.buy.title').replace('{{symbol}}', coin.symbol)}
-										<Kbd class="absolute right-3 hidden border-current/30 opacity-70 lg:inline-flex">B</Kbd>
-									</Button>
-									<Button
-										class="relative w-full"
-										variant="outline"
-										size="lg"
-										onclick={() => openTrade('SELL')}
-										disabled={!canSell}
-									>
-										<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4" />
-										{$_('coin.trade.sell.title').replace('{{symbol}}', coin.symbol)}
-										<Kbd class="absolute right-3 hidden border-current/30 opacity-70 lg:inline-flex">S</Kbd>
-									</Button>
-									<Button
-										class="w-full"
-										variant="outline"
-										size="lg"
-										onclick={() => (burnModalOpen = true)}
-										disabled={!coin.isListed || userHolding <= 0 || !canTrade}
-									>
-										<HugeiconsIcon icon={Coins01Icon} class="h-4 w-4" />
-										{$_('coin.trade.burn.title').replace('{{symbol}}', coin.symbol)}
-									</Button>
-								</div>
-							{:else}
-								<div class="py-4 text-center">
-									<p class="text-muted-foreground mb-3 text-sm">{$_('sign_in.trade')}</p>
-									<Button onclick={() => (shouldSignIn = true)}>{$_('sign_in.sign_in')}</Button>
-								</div>
-							{/if}
-						</Card.Content>
-					</Card.Root>
-					<!-- Liquidity Pool -->
-					<Card.Root>
-						<Card.Content>
-							<div class="space-y-4">
-								<div>
-									<h4 class="mb-3 font-medium">Pool Composition</h4>
-									<div class="space-y-2">
-										<div class="flex justify-between">
-											<span class="text-muted-foreground text-sm">{coin.symbol}:</span>
-											<span class="font-mono text-sm">
-												{formatSupply(coin.poolCoinAmount)}
-											</span>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-muted-foreground text-sm">Base Currency:</span>
-											<span class="font-mono text-sm">
-												${Number(coin.poolBaseCurrencyAmount).toLocaleString()}
-											</span>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-muted-foreground text-sm">Burned Coins:</span>
-											<span class="font-mono text-sm">
-												{formatSupply(+Number(1_000_000_000 - coin.circulatingSupply).toFixed(2))}
-											</span>
-										</div>
-									</div>
-								</div>
-								<div>
-									<h4 class="mb-3 font-medium">Pool Stats</h4>
-									<div class="space-y-2">
-										<div class="flex justify-between">
-											<span class="text-muted-foreground text-sm">Total Liquidity:</span>
-											<span class="font-mono text-sm">
-												${(Number(coin.poolBaseCurrencyAmount) * 2).toLocaleString()}
-											</span>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-muted-foreground text-sm">Current Price:</span>
-											<span class="font-mono text-sm">${formatPrice(coin.currentPrice)}</span>
-										</div>
-									</div>
-								</div>
-							</div>
-						</Card.Content>
-					</Card.Root>
-					<!-- Top Holders -->
-					<TopHolders coinSymbol={coin.symbol} refreshKey={holdersRefreshKey} />
-				</div>
-			</div>
-
-			<!-- Statistics Grid -->
-			<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-				<!-- Market Cap -->
-				<Card.Root class="gap-1">
-					<Card.Header>
-						<Card.Title class="flex items-center gap-2 text-sm font-medium">
-							<HugeiconsIcon icon={MoneyBag02Icon} class="h-4 w-4" />
-							Market Cap
-						</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<p class="text-xl font-bold">
-							{formatMarketCap(coin.marketCap)}
-						</p>
-					</Card.Content>
-				</Card.Root>
-
-				<!-- 24h Volume -->
-				<Card.Root class="gap-1">
-					<Card.Header>
-						<Card.Title class="flex items-center gap-2 text-sm font-medium">
-							<HugeiconsIcon icon={Analytics01Icon} class="h-4 w-4" />
-							24h Volume
-						</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<p class="text-xl font-bold">
-							{formatMarketCap(coin.volume24h)}
-						</p>
-					</Card.Content>
-				</Card.Root>
-
-				<!-- Circulating Supply -->
-				<Card.Root class="gap-1">
-					<Card.Header>
-						<Card.Title class="flex items-center gap-2 text-sm font-medium">
-							<HugeiconsIcon icon={Coins01Icon} class="h-4 w-4" />
-							Circulating Supply
-						</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<p class="text-xl font-bold">
-							{formatSupply(coin.circulatingSupply)}<span
-								class="text-muted-foreground block text-xs font-normal sm:ml-1 sm:inline sm:font-bold"
+		<div class="grid-box-5">
+			<div class="coin-coin-symbol-stack">
+				<section class="panel" aria-label={m.price_chart()}>
+					<div class="inline-box-11" role="group" aria-label={m.candle_size()}>
+						{#each timeframeOptions as option (option.value)}
+							<button
+								type="button"
+								class="button-4 {selectedTimeframe ===
+								option.value
+									? 'highlighted'
+									: 'state'}"
+								aria-pressed={selectedTimeframe === option.value}
+								aria-label="{option.value} ({option.label})"
+								disabled={chartLoading}
+								onclick={() => handleTimeframeChange(option.value)}
 							>
-								of {formatSupply(coin.initialSupply)} total
-							</span>
+								{option.value}
+							</button>
+						{/each}
+					</div>
+					{#if chartData.length === 0}
+						<p class="inline-box-12">
+							{m.no_trading_data_available_yet()}
 						</p>
-					</Card.Content>
-				</Card.Root>
+					{:else}
+						<div
+							class="coin-coin-symbol-sized {chartLoading
+								? 'coin-coin-symbol-dimmed'
+								: ''}"
+							aria-busy={chartLoading}
+							bind:this={chartContainer}
+							role="application"
+							tabindex="0"
+							aria-label={m.price_chart()}
+							onkeydown={(event) => handleChartKey(event, chart)}
+						></div>
+					{/if}
+				</section>
 
-				<!-- 24h Change -->
-				<Card.Root class="gap-1">
-					<Card.Header>
-						<Card.Title class="text-sm font-medium">24h Change</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<div class="flex items-center gap-2">
-							{#if coin.change24h >= 0}
-								<HugeiconsIcon icon={TradeUpIcon} class="h-4 w-4 text-green-500" />
-							{:else}
-								<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4 text-red-500" />
-							{/if}
-							<Badge variant={coin.change24h >= 0 ? 'success' : 'destructive'} class="text-sm">
-								{coin.change24h >= 0 ? '+' : ''}{Number(coin.change24h).toFixed(2)}%
-							</Badge>
+				<dl class="panel facts">
+					{#each stats as stat (stat.label)}
+						<div class="bar-7">
+							<dt class="tone-muted">{stat.label}</dt>
+							<dd class="copy-7">{stat.value}</dd>
 						</div>
-					</Card.Content>
-				</Card.Root>
+					{/each}
+				</dl>
+
+				<CommentSection {coinSymbol} />
 			</div>
 
-			<!-- Comments Section -->
-			<CommentSection {coinSymbol} />
+			<aside class="card-content-3">
+				<section
+					class="panel {userHolding > 0 || isTradingLocked
+						? ''
+						: 'coin-coin-symbol-state'}"
+				>
+					{#if userHolding > 0}
+						<div class="spaced-5">
+							<p class="bar-8">
+								<span class="figure-5">{formatMarketCap(positionValue)}</span>
+								{#if positionProfit !== null && positionProfitPercent !== null}
+									<span class="copy-8">
+										{positionProfit >= 0 ? '+' : '-'}{formatMarketCap(Math.abs(positionProfit))}
+										({positionProfit >= 0 ? '+' : ''}{positionProfitPercent.toFixed(2)}%)
+									</span>
+								{/if}
+							</p>
+							<p class="title">
+								{formatSupply(userHolding)} {coin.symbol}{#if userCostBasis > 0}{m.bought_at_usercostbasis({ userCostBasis: formatPrice( userCostBasis / userHolding ) })}{/if}
+							</p>
+						</div>
+					{/if}
+					{#if isTradingLocked}
+						<p class="note-2">
+							{isCreator ? m.creator_only_period_time_remaining({ time: countdown != null ? formatCountdown(countdown) : '0:00' }) : m.trading_unlocks_in_time({ time: countdown != null ? formatCountdown(countdown) : '0:00' })}
+						</p>
+					{/if}
+					<div class="part-9">
+						{#if $USER_DATA}
+							<div bind:this={ticketElement}>
+								<TradeTicket
+									bind:type={tradeType}
+									switchable
+									{coin}
+									{userHolding}
+									disabled={!canBuy}
+									onSuccess={handleTradeSuccess}
+								/>
+							</div>
+							{#if userHolding > 0 && canBuy}
+								<Button variant="link" size="sm" class="coin-coin-symbol-button" onclick={() => (burnModalOpen = true)}>
+									{m.burn_symbol_tokens({ symbol: coin.symbol })}
+								</Button>
+							{/if}
+						{:else}
+							<p class="note-2">{m.sign_in_to_start_trading()}</p>
+							<Button class="button" onclick={() => (shouldSignIn = true)}>{m.sign_in()}</Button>
+						{/if}
+					</div>
+				</section>
+				<TopHolders coinSymbol={coin.symbol} refreshKey={holdersRefreshKey} />
+			</aside>
 		</div>
 
 		<div
-			class="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky bottom-0 z-20 -mx-4 mt-6 border-t px-4 pb-3 pt-3 backdrop-blur max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:-mx-10 sm:px-10 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden [:root[data-typing]_&]:max-md:hidden"
+			class="coin-coin-symbol-box"
 		>
-			{#if $USER_DATA && userHolding > 0}
-				<div class="text-muted-foreground mb-2 flex items-center justify-between gap-3 text-xs">
-					<span class="truncate">
-						You own
-						<span class="text-foreground font-mono font-medium">{formatSupply(userHolding)}</span>
-						· {formatMarketCap(positionValue)}
-					</span>
-					{#if positionProfit !== null && positionProfitPercent !== null}
-						<span
-							class="shrink-0 font-mono font-medium {positionProfit >= 0
-								? 'text-success'
-								: 'text-red-500'}"
-						>
-							P&L {positionProfit >= 0 ? '+' : ''}{positionProfitPercent.toFixed(2)}%
-						</span>
-					{/if}
-				</div>
-			{/if}
-			<div class="flex items-center gap-2">
-				<div class="min-w-0 flex-1">
-					<p class="truncate font-mono text-base font-bold leading-tight">
-						${formatPrice(coin.currentPrice)}
-					</p>
-					<p
-						class="truncate text-xs font-medium leading-tight {coin.change24h >= 0
-							? 'text-success'
-							: 'text-red-500'}"
-					>
-						{coin.change24h >= 0 ? '+' : ''}{Number(coin.change24h).toFixed(2)}% · 24h
-					</p>
-				</div>
-				{#if $USER_DATA}
-					<Button
-						variant="outline"
-						size="lg"
-						class="h-11 px-5"
-						disabled={!canSell}
-						onclick={() => openTrade('SELL')}
-					>
-						<HugeiconsIcon icon={TradeDownIcon} class="h-4 w-4" />
-						Sell
-					</Button>
-					<Button
-						size="lg"
-						class="h-11 px-6"
-						disabled={!canBuy}
-						onclick={() => openTrade('BUY')}
-					>
-						<HugeiconsIcon icon={TradeUpIcon} class="h-4 w-4" />
-						Buy
-					</Button>
-				{:else}
-					<Button size="lg" class="h-11" onclick={() => (shouldSignIn = true)}>
-						Sign in to trade
-					</Button>
-				{/if}
-			</div>
 			{#if isTradingLocked && !isCreator}
-				<p class="text-muted-foreground mt-2 text-xs">
-					🔒 Trading unlocks in {countdown !== null ? formatCountdown(countdown) : ''}
+				<p class="note-9">
+					{m.trading_unlocks_in_countdown({ countdown: countdown !== null ? formatCountdown(countdown) : '' })}
 				</p>
 			{/if}
+			<div class="inline-box-3">
+				{#if $USER_DATA}
+					<Button variant="outline" class="coin-coin-symbol-button-2" disabled={!canSell} onclick={() => openTrade('SELL')}>
+						{m.sell_2()}
+					</Button>
+					<Button variant="buy" class="coin-coin-symbol-button-2" disabled={!canBuy} onclick={() => openTrade('BUY')}>
+						{m.buy_2()}
+					</Button>
+				{:else}
+					<Button class="coin-coin-symbol-button-2" onclick={() => (shouldSignIn = true)}>{m.sign_in_to_trade()}</Button>
+				{/if}
+			</div>
 		</div>
 	{/if}
 </div>
+
+<style>
+	.note-8 {
+		margin-top: 0.5rem;
+		margin-bottom: 1rem;
+		color: var(--muted-foreground);
+	}
+
+	.header-2 {
+		margin-bottom: 1.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		column-gap: 2rem;
+		row-gap: 1rem;
+	}
+
+	.inline-box-9 {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.inline-box-10 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	.copy-11 {
+		font-weight: 500;
+		color: var(--foreground);
+	}
+
+	:global(.coin-coin-symbol-hover-card-trigger) {
+		max-width: 15rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		text-underline-offset: 4px;
+	}
+
+	@media (hover: hover) {
+		:global(.coin-coin-symbol-hover-card-trigger:hover) {
+			text-decoration-line: underline;
+		}
+	}
+
+	.button-3 {
+		display: flex;
+		cursor: pointer;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	@media (hover: hover) {
+		.button-3:hover {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.coin-coin-symbol-icon-16) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.copy-12 {
+		text-align: right;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.figure-4 {
+		display: block;
+		font-size: 1.875rem;
+		line-height: 1.2;
+		font-weight: 700;
+		letter-spacing: -0.025em;
+	}
+
+	@media (width >= 40rem) {
+		.figure-4 {
+			font-size: 2.25rem;
+			line-height: 1.1111;
+		}
+	}
+
+	.copy-13 {
+		margin-top: 0.375rem;
+		display: block;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 1.5rem;
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: minmax(0,1fr) 20rem;
+		}
+	}
+
+	:global(.coin-coin-symbol-stack) {
+		min-width: 0;
+	}
+
+	:global(:where(.coin-coin-symbol-stack > :not(:last-child))) {
+		margin-bottom: 1.5rem;
+	}
+
+	.inline-box-11 {
+		margin-bottom: 0.75rem;
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	.button-4 {
+		cursor: pointer;
+		border-radius: 9999px;
+		padding-inline: 0.75rem;
+		padding-block: 0.25rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 700;
+	}
+
+	.button-4:disabled {
+		cursor: default;
+	}
+
+	.inline-box-12 {
+		display: flex;
+		height: 20rem;
+		align-items: center;
+		color: var(--muted-foreground);
+	}
+
+	@media (width >= 40rem) {
+		.inline-box-12 {
+			height: 30rem;
+		}
+	}
+
+	:global(.coin-coin-symbol-sized) {
+		height: 20rem;
+		width: 100%;
+		transition-property: opacity;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (width >= 40rem) {
+		:global(.coin-coin-symbol-sized) {
+			height: 30rem;
+		}
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 2rem;
+		padding-block: 0.5rem !important;
+	}
+
+	@media (width >= 40rem) {
+		.facts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.bar-7 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		column-gap: 0.75rem;
+		border-bottom-style: solid;
+		border-bottom-width: 1px;
+		padding-block: 0.625rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+	}
+
+	.spaced-5 {
+		margin-bottom: 1rem;
+		border-radius: var(--radius);
+		background-color: var(--highlight);
+		padding-inline: 0.875rem;
+		padding-block: 0.625rem;
+		color: var(--highlight-foreground);
+	}
+
+	.bar-8 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.figure-5 {
+		font-size: 1.25rem;
+		line-height: 1.4;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (width < 64rem) {
+		.part-9 {
+			display: none;
+		}
+	}
+
+	:global(.coin-coin-symbol-button) {
+		margin-top: 0.25rem;
+		padding-inline: 0;
+	}
+
+	:global(.coin-coin-symbol-box) {
+		position: sticky;
+		bottom: 0;
+		z-index: 20;
+		margin-inline: -1rem;
+		margin-top: 1.5rem;
+		border-top-style: solid;
+		border-top-width: 1px;
+		background-color: var(--background);
+		padding-inline: 1rem;
+		padding-block: 0.75rem;
+	}
+
+	@media (width < 48rem) {
+		:global(.coin-coin-symbol-box) {
+			bottom: calc(3.5rem + env(safe-area-inset-bottom));
+		}
+	}
+
+	@media (width >= 64rem) {
+		:global(.coin-coin-symbol-box) {
+			display: none;
+		}
+	}
+
+	:global(:root[data-typing] .coin-coin-symbol-box) {
+		display: none;
+	}
+
+	.note-9 {
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		color: var(--muted-foreground);
+	}
+
+	:global(.coin-coin-symbol-button-2) {
+		height: 2.75rem;
+		flex: 1;
+	}
+
+	:global(.coin-coin-symbol-icon) {
+		fill: var(--highlight);
+		color: var(--foreground);
+	}
+
+	.tone-up-2 {
+		color: var(--success);
+	}
+
+	.tone-down-2 {
+		color: var(--destructive);
+	}
+
+	.highlighted {
+		background-color: var(--accent);
+		color: var(--accent-foreground);
+	}
+
+	.state {
+		color: var(--muted-foreground);
+	}
+
+	@media (hover: hover) {
+		.state:hover {
+			color: var(--foreground);
+		}
+	}
+
+	:global(.coin-coin-symbol-dimmed) {
+		pointer-events: none;
+		opacity: 40%;
+	}
+
+	@media (width < 64rem) {
+		:global(.coin-coin-symbol-state) {
+			display: none;
+		}
+	}
+</style>

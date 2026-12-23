@@ -1,89 +1,54 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import HomeSeasonSkeleton from './HomeSeasonSkeleton.svelte';
-
-	let { showSeason = false }: { showSeason?: boolean } = $props();
 </script>
 
-<div class="container mx-auto">
-	<div class="grid grid-cols-1 gap-5 lg:grid-cols-4">
-		<div class={showSeason ? 'lg:col-span-3' : 'lg:col-span-4'}>
-			<div>
-				<Skeleton class="mb-2 h-5 w-28" />
-				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-					{#each Array(6) as _}
-						<div class="bg-card flex flex-col gap-2 rounded-xl border p-3">
-							<div class="flex items-center gap-2.5">
-								<Skeleton class="h-8 w-8 shrink-0 rounded-full" />
-								<div class="min-w-0 flex-1 space-y-1">
-									<Skeleton class="h-4 w-3/4" />
-									<Skeleton class="h-3 w-12" />
-								</div>
-								<Skeleton class="h-5 w-14 rounded-full" />
-							</div>
-							<div class="flex items-center justify-between gap-3">
-								<Skeleton class="h-7 w-24" />
-								<Skeleton class="h-9 w-28" />
-							</div>
-							<div class="flex justify-between gap-2">
-								<Skeleton class="h-3 w-20" />
-								<Skeleton class="h-3 w-16" />
-							</div>
-						</div>
-					{/each}
-				</div>
+<div class="grid-box-5">
+	<div class="card-content-2">
+		<Skeleton class="home-skeleton-skeleton" />
+		{#each Array(10) as _}
+			<div class="inline-box-2">
+				<Skeleton class="home-skeleton-skeleton-2" />
+				<Skeleton class="home-skeleton-skeleton-3" />
+				<Skeleton class="home-skeleton-skeleton-4" />
 			</div>
-		</div>
-
-		{#if showSeason}
-			<div class="lg:col-span-1">
-				<HomeSeasonSkeleton />
-			</div>
-		{/if}
+		{/each}
 	</div>
-
-	<div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-			{#each Array(3) as _}
-				<div class="bg-card rounded-xl border p-3">
-					<Skeleton class="mb-2.5 h-5 w-24" />
-					{#each Array(5) as _}
-						<div class="flex items-center gap-2 py-1.5">
-							<Skeleton class="h-5 w-5 shrink-0 rounded-full" />
-							<Skeleton class="h-4 flex-1" />
-							<Skeleton class="h-4 w-12" />
-						</div>
-					{/each}
-				</div>
-			{/each}
-		</div>
-
-	<!-- Market Overview Skeleton -->
-	<div class="mt-6">
-		<Skeleton class="mb-2 h-5 w-32" />
-		<Card.Root class="py-2">
-			<Card.Content class="p-0">
-				<div class="px-3 py-2">
-					<div class="mb-3 grid grid-cols-[minmax(180px,2fr)_repeat(4,minmax(80px,1fr))] gap-4">
-						{#each Array(5) as _}
-							<Skeleton class="h-4 w-16" />
-						{/each}
-					</div>
-					{#each Array(10) as _}
-						<div class="flex items-center gap-4 border-b py-4 last:border-b-0">
-							<Skeleton class="h-8 w-8 rounded-full" />
-							<div class="flex-1">
-								<Skeleton class="h-4 w-24" />
-								<Skeleton class="mt-1 h-3 w-16" />
-							</div>
-							<Skeleton class="h-4 w-16" />
-							<Skeleton class="h-4 w-16" />
-							<Skeleton class="h-4 w-20" />
-							<Skeleton class="h-4 w-20" />
-						</div>
-					{/each}
-				</div>
-			</Card.Content>
-		</Card.Root>
-	</div>
+	<HomeSeasonSkeleton />
 </div>
+
+<style>
+	.grid-box-5 {
+		display: grid;
+		grid-template-columns: repeat(1, minmax(0, 1fr));
+		gap: 2.5rem;
+	}
+
+	@media (width >= 64rem) {
+		.grid-box-5 {
+			grid-template-columns: minmax(0,1fr) 19rem;
+		}
+	}
+
+	:global(.home-skeleton-skeleton) {
+		height: 1.5rem;
+		width: 10rem;
+	}
+
+	:global(.home-skeleton-skeleton-2) {
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 9999px;
+	}
+
+	:global(.home-skeleton-skeleton-3) {
+		height: 1.25rem;
+		width: 10rem;
+	}
+
+	:global(.home-skeleton-skeleton-4) {
+		margin-left: auto;
+		height: 1.25rem;
+		width: 12rem;
+	}
+</style>

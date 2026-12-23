@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { currentLocale } from '$lib/i18n';
+	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/stores';
 	import * as Card from '$lib/components/ui/card';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
@@ -10,45 +12,103 @@
 	let expiresLabel = $derived.by(() => {
 		if (!expiresAt) return null;
 		const date = new Date(expiresAt);
-		return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
+		return Number.isNaN(date.getTime()) ? null : date.toLocaleString(currentLocale());
 	});
 </script>
 
-<div class="container mx-auto max-w-2xl py-20">
-	<Card.Root class="border-primary">
-		<Card.Header class="text-center">
+<div class="page page-narrow">
+	<Card.Root class="banned-card">
+		<Card.Header class="part-2">
 			<div
-				class="bg-primary/10 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
+				class="center-3"
 			>
-				<HugeiconsIcon icon={Alert02Icon} class="text-primary h-8 w-8" />
+				<HugeiconsIcon icon={Alert02Icon} class="banned-icon-32" />
 			</div>
-			<Card.Title class="text-primary text-2xl">Account Suspended</Card.Title>
+			<Card.Title>{m.account_suspended()}</Card.Title>
 		</Card.Header>
-		<Card.Content class="space-y-4 text-center">
-			<p class="text-muted-foreground">
-				REASON PROVIDED BY ADMINS: {reason}
+		<Card.Content class="banned-card-content">
+			<p class="tone-muted">
+				{m.reason_provided_by_admins_reason({ reason })}
 			</p>
 			{#if expiresLabel}
-				<p class="text-muted-foreground text-sm">
-					This suspension is temporary and ends on <strong>{expiresLabel}</strong>. Your account will
-					be available again automatically after that time.
+				<p class="note">
+					{m.this_suspension_is_temporary_and_ends()} <strong>{expiresLabel}</strong>{m.your_account_will_be_available_again()}
 				</p>
 			{/if}
-			<p class="text-muted-foreground text-sm">
-				If you believe this is an error, <a
+			<p class="note">
+				{m.if_you_believe_this_is_an()} <a
 					href={DISCORD_INVITE}
-					class="text-primary underline">please contact support</a
-				>. You can also email us at
-				<a href={`mailto:${CONTACT_EMAIL}`} class="text-primary underline">{CONTACT_EMAIL}</a>
-				if you cannot access Discord.
+					class="link">{m.please_contact_support()}</a
+				>{m.you_can_also_email_us_at()}
+				<a href={`mailto:${CONTACT_EMAIL}`} class="link">{CONTACT_EMAIL}</a>
+				{m.if_you_cannot_access_discord()}
 			</p>
 			<a
 				href={`mailto:${CONTACT_EMAIL}?subject=Account%20suspension%20appeal`}
-				class="border-input bg-background hover:bg-accent mx-auto flex w-fit items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors"
+				class="link-2"
 			>
-				<HugeiconsIcon icon={Mail01Icon} class="h-4 w-4" />
-				Email support
+				<HugeiconsIcon icon={Mail01Icon} class="icon-16" />
+				{m.email_support()}
 			</a>
 		</Card.Content>
 	</Card.Root>
 </div>
+
+<style>
+	:global(.banned-card) {
+		border-color: var(--primary);
+	}
+
+	.center-3 {
+		margin-inline: auto;
+		margin-bottom: 1rem;
+		display: flex;
+		height: 4rem;
+		width: 4rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 9999px;
+		background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+	}
+
+	:global(.banned-icon-32) {
+		height: 2rem;
+		width: 2rem;
+		color: var(--primary);
+	}
+
+	:global(.banned-card-content) {
+		text-align: center;
+	}
+
+	:global(:where(.banned-card-content > :not(:last-child))) {
+		margin-bottom: 1rem;
+	}
+
+	.link-2 {
+		margin-inline: auto;
+		display: flex;
+		width: fit-content;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		border-style: solid;
+		border-width: 1px;
+		border-color: var(--input);
+		background-color: var(--background);
+		padding-inline: 1rem;
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+		line-height: 1.4286;
+		font-weight: 500;
+		transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 150ms;
+	}
+
+	@media (hover: hover) {
+		.link-2:hover {
+			background-color: var(--accent);
+		}
+	}
+</style>

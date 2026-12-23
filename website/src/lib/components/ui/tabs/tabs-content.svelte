@@ -12,6 +12,17 @@
 <TabsPrimitive.Content
 	bind:ref
 	data-slot="tabs-content"
-	class={cn("text-sm flex-1 outline-none", className)}
+	class={cn("tabs-content", className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.tabs-content) {
+			flex: 1;
+			font-size: 0.875rem;
+			line-height: 1.4286;
+			outline-style: none;
+		}
+	}
+</style>

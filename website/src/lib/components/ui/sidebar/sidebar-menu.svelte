@@ -14,8 +14,20 @@
 	bind:this={ref}
 	data-slot="sidebar-menu"
 	data-sidebar="menu"
-	class={cn('flex w-full min-w-0 flex-col gap-1', className)}
+	class={cn('sidebar-menu-list', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </ul>
+
+<style>
+	@layer ui {
+		:global(.sidebar-menu-list) {
+			display: flex;
+			width: 100%;
+			min-width: 0;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+	}
+</style>

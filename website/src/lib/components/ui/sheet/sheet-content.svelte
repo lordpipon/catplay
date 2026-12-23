@@ -1,17 +1,17 @@
 <script lang="ts" module>
+	import { cn, variants, type VariantProps, type WithoutChildrenOrChild } from '$lib/utils.js';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { Cancel01Icon } from '@hugeicons/core-free-icons';
-	import { tv, type VariantProps } from 'tailwind-variants';
-	export const sheetVariants = tv({
-		base: 'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
+	export const sheetVariants = variants({
+		base: 'sheet-content-base',
 		variants: {
 			side: {
-				top: 'data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b',
+				top: 'sheet-content-top',
 				bottom:
-					'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t',
-				left: 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
+					'sheet-content-bottom',
+				left: 'sheet-content-left',
 				right:
-					'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm'
+					'sheet-content-right'
 			}
 		},
 		defaultVariants: {
@@ -23,10 +23,11 @@
 </script>
 
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Dialog as SheetPrimitive } from 'bits-ui';
 	import type { Snippet } from 'svelte';
 	import SheetOverlay from './sheet-overlay.svelte';
-	import { cn, type WithoutChildrenOrChild } from '$lib/utils.js';
+	
 
 	let {
 		ref = $bindable(null),
@@ -52,10 +53,153 @@
 	>
 		{@render children?.()}
 		<SheetPrimitive.Close
-			class="ring-offset-background focus-visible:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
+			class="sheet-content-sheet-close"
 		>
-			<HugeiconsIcon icon={Cancel01Icon} class="size-4" />
-			<span class="sr-only">Close</span>
+			<HugeiconsIcon icon={Cancel01Icon} class="sheet-content-icon-16" />
+			<span class="sr-only">{m.close()}</span>
 		</SheetPrimitive.Close>
 	</SheetPrimitive.Content>
 </SheetPrimitive.Portal>
+
+<style>
+	@layer ui {
+		:global(.sheet-content-sheet-close) {
+			position: absolute;
+			top: 1rem;
+			right: 1rem;
+			border-radius: 0.125rem;
+			opacity: 70%;
+			transition-property: opacity;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+			transition-duration: 150ms;
+		}
+
+		@media (hover: hover) {
+			:global(.sheet-content-sheet-close:hover) {
+				opacity: 100%;
+			}
+		}
+
+		:global(.sheet-content-sheet-close:focus-visible) {
+			box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+			outline-style: none;
+		}
+
+		@media (forced-colors: active) {
+			:global(.sheet-content-sheet-close:focus-visible) {
+				outline: 2px solid transparent;
+				outline-offset: 2px;
+			}
+		}
+
+		:global(.sheet-content-sheet-close:disabled) {
+			pointer-events: none;
+		}
+
+		:global(.sheet-content-icon-16) {
+			width: 1rem;
+			height: 1rem;
+		}
+
+		:global(.sheet-content-base) {
+			position: fixed;
+			z-index: 50;
+			display: flex;
+			flex-direction: column;
+			gap: 1rem;
+			background-color: var(--background);
+			box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+			transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
+			transition-duration: 150ms;
+			transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		:global(.sheet-content-base[data-state="closed"]) {
+			animation: exit 300ms cubic-bezier(0.4, 0, 0.2, 1) 0s 1 normal none;
+			transition-duration: 300ms;
+		}
+
+		:global(.sheet-content-base[data-state="open"]) {
+			animation: enter 500ms cubic-bezier(0.4, 0, 0.2, 1) 0s 1 normal none;
+			transition-duration: 500ms;
+		}
+
+		:global(.sheet-content-top) {
+			inset-inline: 0;
+			top: 0;
+			height: auto;
+			border-bottom-style: solid;
+			border-bottom-width: 1px;
+		}
+
+		:global(.sheet-content-top[data-state="closed"]) {
+			--exit-translate-y: -100%;
+		}
+
+		:global(.sheet-content-top[data-state="open"]) {
+			--enter-translate-y: -100%;
+		}
+
+		:global(.sheet-content-bottom) {
+			inset-inline: 0;
+			bottom: 0;
+			height: auto;
+			border-top-style: solid;
+			border-top-width: 1px;
+		}
+
+		:global(.sheet-content-bottom[data-state="closed"]) {
+			--exit-translate-y: 100%;
+		}
+
+		:global(.sheet-content-bottom[data-state="open"]) {
+			--enter-translate-y: 100%;
+		}
+
+		:global(.sheet-content-left) {
+			inset-block: 0;
+			left: 0;
+			height: 100%;
+			width: 75%;
+			border-right-style: solid;
+			border-right-width: 1px;
+		}
+
+		:global(.sheet-content-left[data-state="closed"]) {
+			--exit-translate-x: -100%;
+		}
+
+		:global(.sheet-content-left[data-state="open"]) {
+			--enter-translate-x: -100%;
+		}
+
+		@media (width >= 40rem) {
+			:global(.sheet-content-left) {
+				max-width: 24rem;
+			}
+		}
+
+		:global(.sheet-content-right) {
+			inset-block: 0;
+			right: 0;
+			height: 100%;
+			width: 75%;
+			border-left-style: solid;
+			border-left-width: 1px;
+		}
+
+		:global(.sheet-content-right[data-state="closed"]) {
+			--exit-translate-x: 100%;
+		}
+
+		:global(.sheet-content-right[data-state="open"]) {
+			--enter-translate-x: 100%;
+		}
+
+		@media (width >= 40rem) {
+			:global(.sheet-content-right) {
+				max-width: 24rem;
+			}
+		}
+	}
+</style>

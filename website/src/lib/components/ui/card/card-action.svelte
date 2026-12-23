@@ -13,8 +13,20 @@
 <div
 	bind:this={ref}
 	data-slot="card-action"
-	class={cn('col-start-2 row-span-2 row-start-1 self-start justify-self-end', className)}
+	class={cn('card-action-part', className)}
 	{...restProps}
 >
 	{@render children?.()}
 </div>
+
+<style>
+	@layer ui {
+		:global(.card-action-part) {
+			grid-column-start: 2;
+			grid-row: span 2 / span 2;
+			grid-row-start: 1;
+			align-self: flex-start;
+			justify-self: flex-end;
+		}
+	}
+</style>

@@ -12,6 +12,15 @@
 <SheetPrimitive.Title
 	bind:ref
 	data-slot="sheet-title"
-	class={cn('text-foreground font-semibold', className)}
+	class={cn('sheet-title', className)}
 	{...restProps}
 />
+
+<style>
+	@layer ui {
+		:global(.sheet-title) {
+			font-weight: 700;
+			color: var(--foreground);
+		}
+	}
+</style>

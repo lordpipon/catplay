@@ -2,6 +2,7 @@ import { auth } from '$lib/auth';
 import { db } from '$lib/server/db';
 import { userInventory } from '$lib/server/db/schema';
 import { user } from '$lib/server/db/schema';
+import { hasActiveVip } from '$lib/server/crates';
 import { eq } from 'drizzle-orm';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
@@ -12,7 +13,7 @@ export const GET: RequestHandler = async ({ request }) => {
 
 	const userId = Number(session.user.id);
 
-	const [userData, items] = await Promise.all([
+	const [userData, items, isVip] = await Promise.all([
 		db.query.user.findFirst({
 			where: eq(user.id, userId),
 			columns: { gems: true }
@@ -20,11 +21,13 @@ export const GET: RequestHandler = async ({ request }) => {
 		db.query.userInventory.findMany({
 			where: eq(userInventory.userId, userId),
 			columns: { itemType: true, itemKey: true }
-		})
+		}),
+		hasActiveVip(db, userId)
 	]);
 
 	return json({
 		gems: userData?.gems ?? 0,
+		isVip,
 		nameColors: items.filter((i) => i.itemType === 'namecolor').map((i) => i.itemKey)
 	});
 };
